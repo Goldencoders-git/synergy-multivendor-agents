@@ -1,0 +1,62 @@
+TOTAL files: 107059  total: 381.83 MB
+--- top-level rollup ---
+| node_modules | 103344 | 364.96 MB |
+| vendor | 3614 | 13.54 MB |
+| languages | 3 | 1.88 MB |
+| package-lock.json | 1 | 0.56 MB |
+| tests | 32 | 0.35 MB |
+| src | 13 | 0.25 MB |
+| templates | 37 | 0.18 MB |
+| composer.lock | 1 | 0.08 MB |
+| docs | 3 | 0.02 MB |
+| .phpunit.result.cache | 1 | 0.01 MB |
+| post-cleanup-audit-tmp | 1 | 0 MB |
+| .babelrc | 1 | 0 MB |
+| package.json | 1 | 0 MB |
+| phpunit.xml.dist | 1 | 0 MB |
+| composer.json | 1 | 0 MB |
+| cypress.config.js | 1 | 0 MB |
+| tailwind.config.js | 1 | 0 MB |
+| webpack.config.js | 1 | 0 MB |
+| postcss.config.js | 1 | 0 MB |
+| synergy-multivendor-agents.php | 1 | 0 MB |
+--- key dir second-level rollup ---
+| assets/(ROOT-LEVEL ONLY) | 0 | 0 MB | dir exists, EMPTY or files only at that level
+| build/(ROOT-LEVEL ONLY) | 0 | 0 MB | dir exists, EMPTY or files only at that level
+| cypress/(ROOT-LEVEL ONLY) | 0 | 0 MB | dir exists, EMPTY or files only at that level
+| src/(top-level files) | 13 | 0.25 MB | 
+| tests/(top-level files) | 5 | 0.06 MB | 
+| tests/integration | 7 | 0.07 MB | 
+| tests/integration-http | 7 | 0.1 MB | 
+| tests/js | 1 | 0 MB | 
+| tests/unit | 12 | 0.11 MB | 
+| templates/(top-level files) | 10 | 0.09 MB | 
+| templates/account | 2 | 0 MB | 
+| templates/admin | 14 | 0.07 MB | 
+| templates/global | 11 | 0.01 MB | 
+| docs/testing | 3 | 0.02 MB | 
+| languages/(top-level files) | 3 | 1.88 MB | 
+--- extensions ---
+| .js | 50339 | 182.85 MB |
+| .map | 3700 | 74.35 MB |
+| .ts | 35405 | 32.13 MB |
+| .json | 1667 | 15.18 MB |
+| .md | 1490 | 12.52 MB |
+| .php | 2047 | 10.24 MB |
+| .svg | 5626 | 9 MB |
+| .mjs | 212 | 7.21 MB |
+| .cjs | 888 | 6.53 MB |
+| .exe | 4 | 4.89 MB |
+| .zip | 1 | 4.31 MB |
+| .wasm | 5 | 4.01 MB |
+| .css | 879 | 3.96 MB |
+| (none) | 1029 | 1.74 MB |
+| .yml | 150 | 1.67 MB |
+| .scss | 499 | 1.31 MB |
+| .mts | 92 | 1.21 MB |
+| .po | 1 | 0.82 MB |
+| .inc | 641 | 0.8 MB |
+| .flow | 79 | 0.66 MB |
+--- assets/ full listing ---
+--- build/ full listing ---
+--- cypress/ full listing ---

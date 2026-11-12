@@ -1,0 +1,109 @@
+﻿PHASE 1 â€” BACKEND CLEANUP, REPAIR & STABILIZATION
+Running file-change ledger (append-only; updated as changes complete)
+
+Pre-state
+---------
+Phase backup ZIP : C:\Users\Synergy\Documents\sma-checkpoints\project-cleanup\archive\synergy-multivendor-agents-phase1-backend-before-20261031-134800.zip
+Backup SHA-256   : 3F17B65D030845ED7E4F7129A22747225B9A757451C619136C329626BDFEAF81
+Backup exclusions: node_modules\, vendor\ (dependency trees; identical content recoverable via composer install / package-lock)
+Pre-state SHA-256 manifest: post-cleanup-audit-tmp\phase-1-backend\pre-state-sha256.txt (87 files: src\, tests\, templates\, composer.json, synergy-multivendor-agents.php, phpunit.xml.dist, cypress.config.js, package.json)
+Deliverables directory note: C:\Users\Synergy\Documents\sma-checkpoints\phase-1-backend\ DOES NOT EXIST (verified, not created per instruction);
+deliverables are written to the existing approved location post-cleanup-audit-tmp\phase-1-backend\ and copied into the approved archive dir.
+
+Baseline (recorded before first production change)
+--------------------------------------------------
+Baseline test numbers carried from prior task: UNIT 0/18; STATIC 82p/72f; PHPUnit 52p/18f/34s; MODES 3/5; SELFTEST 15/0/3; lint 79/79 clean (both runtimes).
+
+Log
+---
+[step 1] 2026-10-31 : Backup ZIP + SHA-256 + pre-state manifest created. No production files touched yet.
+[step 2] 2026-10-31 : CREATED src\Management\UpdateProductApi.php and src\Management\UpdateProductByBotApi.php
+        (REQUIRED-pair reconstruction; 18/18 ValidationUnitTests PASS on PHP 7.4.33 AND 8.2.27 on first run).
+[step 3] 2026-10-31 : MODIFIED src\Plugin.php â€” trimmed 13 deleted-class `use` imports (kept WP_Roles + the 2 REQUIRED
+        imports); includes() now require_once Tarikh.php + both Management\API classes; instances() reduced to the
+        5 Representative* classes + UpdateProductApi + UpdateProductByBotApi; removed 4 dead Invoice blocks
+        (front enqueue, admin enqueue, document-title branch, template-check branch). Lint clean 7.4/8.2.
+[step 4] 2026-10-31 : DELETED templates\global\adanfarm-error.php, adanfarm-help.php, adanfarm-message.php,
+        adanfarm-success.php, adanfarm-warning.php (classified foreign); DELETED cypress.config.js + empty cypress\
+        dir (proven foreign: config targets advanced-role-manager plugin; specs dir empty); MODIFIED
+        src\RepresentativeAdmin.php (removed 2 dead Invoice submenus), templates\admin\dashboard-grid.php (removed
+        Invoice dashboard card), src\functions.php (removed zero-caller withdraw-method scaffold + documented),
+        templates\page-app.php (foreign @package comment only â€” file itself is wired at runtime and stays).
+        KEPT + documented: 6 further adanfarm-branded global templates (dashboard-nav/header-menu/no-permission/
+        product-tab/seller-registration-form/seller-warning â€” NOT in the classified 5; ownership documented in
+        remaining-open-items), src\RepresentativeRestController.php (extends undefined synergyRESTController,
+        zero references; pending owner decision), package.json cypress scripts/devDependency (Phase 2 tooling).
+        Lint clean 7.4/8.2 on all touched files.
+[step 5] 2026-10-31 : MODIFIED src\\functions.php â€” implemented the 6 missing global helpers (synergy_get_option,\n        synergy_is_user_representative, synergy_is_user_representative_active, synergy_user_roles,\n        synergy_get_representative_base_url, getTarikh) after synergy_is_representative_enabled,\n        all function_exists-guarded; evidence-based semantics documented in-file.\n        CREATED tests\\unit\\run-representative-helpers.php, tests\\unit\\HelpersUnitTests.php,\n        tests\\unit\\support\\helpers-case-stubs.php â†’ 8/8 PASS on PHP 7.4.33 AND 8.2.27\n        (8.2 shows documented Tarikh dynamic-property deprecation noise â€” non-fatal, PASS).
+[step 6] 2026-10-31 : MODIFIED src\\functions.php get_customer_order_commission() â€” Bug A ($min reads\n        $setting['min'] ?? 0, was $setting['amount']), Bug C ($setting = null reset per item; categorized /\n        uncategorized logic inside the vendor guard), null-author guard (if ($vendor && count(array_intersectâ€¦))),\n        order-false crash guard (return 0), deleted-product row skip (continue), permitted-roles is_array +\n        isset($v['id']) guards, notice-safe ?? defaults for type/amount/min. Bug B (dead swapped locals\n        $regular_price/$sale_price at the legacy get_*total* order loop) NOT touched, as mandated\n        (rates/policies unchanged). CREATED tests\\unit\\CommissionRegressionTests.php (16 tests),\n        tests\\unit\\run-commission-regression.php, tests\\unit\\support\\commission-case-stubs.php â†’\n        16/16 PASS on PHP 7.4.33 AND 8.2.27.
+[step 7a] 2026-10-31 : MODIFIED src\\RepresentativeProducts.php (B2) â€” corrected the 3 broken\n        `!isset() && !wp_verify_nonce()` gates (represetative_submit edit/new branches, submit_final, submit_feed)\n        to the REP-style either/or nonce check; added strict target parsing (ctype_digit id) + post_type\n        'represetative_type' verification + post_author === current-user ownership check via the new\n        resolve_represetative_owned_post() helper BEFORE each wp_update_post (L535-543 / 618-623 / 687-692\n        equivalents); form_url id params made notice-free. RepresentativeProducts was NOT running its gates\n        atomically-redirecting anymore (defense-in-depth ordering).\n        CREATED tests\\unit\\RepresentativeProductsB2SecurityUnitTests.php (16 cases),\n        tests\\unit\\run-representative-products-security.php, tests\\unit\\support\\representative-products-case.php\n        (child-process harness) â†’ 16/16 PASS on PHP 7.4.33 AND 8.2.27.
+[step 7b] 2026-10-31 : MODIFIED src\\RepresentativeWithdraw.php admin_representative_withdraw_delete (B1) â€” added the\n        missing nonce gate ('synergy_representative_withdraw_nonce' action, matching the minting templates and\n        REP-WD-1 style), requires manage_options AND manage_woocommerce, strict ctype_digit target parsing +\n        get_post()/post_type 'rep_withdraw_type' verification before the meta wipe + wp_delete_post.\n        MODIFIED src\\RepresentativeWithdrawList.php column_actions() â€” the admin delete form now mints that nonce\n        (wp_nonce_field) and casts the id for the hidden input.\n        CREATED tests\\unit\\RepresentativeWithdrawAdminDeleteSecurityUnitTests.php (6 cases),\n        tests\\unit\\run-withdraw-admin-delete-security.php (reuses the REP-WD-1 child harness) â†’ 6/6 PASS on\n        PHP 7.4.33 AND 8.2.27. REP-WD-1 (14/14) re-verified unaffected on both runtimes.
+[step 7c] 2026-10-31 : MODIFIED src\\RepresentativeProducts.php + src\\RepresentativeWithdraw.php (B3) â€” all 20\n        meta-box output values now escaped with esc_attr() (products: 16 boxes incl. the notice-safe scalar-guard\n        form for the array-shaped represetative_feeds value; withdraw: 4 boxes incl. the financial amount field);\n        both save_post hooks store sanitize_text_field() values from the REAL nested $_POST shape the meta boxes\n        emit (the former literal 'synergy-represetative[...]' / 'synergy-representative_withdraw[...]'\n        array_key_exists() checks were provably dead â€” PHP parses bracket field names into nested arrays so the\n        literal keys can never exist); fixed the pre-existing 'parent_age'/'parent-age' key read typo in the\n        products save hook. The dead-duplicate src\\Represetative.php (same handlers, NOT instantiated) was NOT\n        touched â€” documented as open item.\n        CREATED tests\\unit\\RepresentativeMetaBoxSecurityUnitTests.php (7 cases),\n        tests\\unit\\run-representative-metabox-security.php, tests\\unit\\support\\metabox-case-stubs.php\n        â†’ 7/7 PASS on PHP 7.4.33 AND 8.2.27.
+[J  ] src\Plugin.php                 (planned: reconstruct + trim)
+[step 7d] 2026-10-31 : MODIFIED src\\functions.php - added the two shared whitelist helpers
+        synergy_safe_list_orderby(allowed, raw, default) (lowercase-trim, strict in_array against the table's
+        own sortable column keys, anything else answers the table default) and synergy_safe_list_order(raw,
+        default DESC) (strict ASC/DESC, everything else answers the default), both function_exists-guarded.
+        MODIFIED src\\RepresentativeList.php get_table_data() - ORDER BY / order whitelisted via the helpers
+        (sortable user_login/display_name/user_registered, default user_registered DESC) and the raw SQL's
+        hardcoded 'wp_capabilities' meta_key replaced with '{$wpdb->prefix}capabilities'; the esc_sql
+        identifier "sanitizing" was dropped in favor of the whitelist.
+        MODIFIED src\\RepresentativeVerifyList.php get_table_data() - same whitelist into the WP_User_Query
+        args + 'key' => $wpdb->prefix . 'capabilities' in the meta_query (global $wpdb added).
+        MODIFIED src\\RepresentativeWithdrawList.php get_table_data($lim) - whitelisted ORDER BY
+        (sortable post_author/post_date, default post_date DESC) + whitelisted order.
+        MODIFIED src\\RepresentativeAdmin.php get_waiting_representatives() - meta_query capabilities
+        'key' now $wpdb->prefix . 'capabilities' (global $wpdb added); the ONE remaining literal
+        'wp_capabilities' token in src is the explanatory comment above it (grep-verified).
+        CREATED tests\\unit\\RepresentativeListSqlWhitelistSecurityUnitTests.php (9 in-process cases via
+        ReflectionMethod on the private get_table_data()/get_waiting_representatives(): safe defaults,
+        accepted sortable column ASC, 3 injection payloads vs default collapse, non-sortable 'ID'
+        rejected, VerifyList WP_User_Query args + meta_query key prefix capture, WithdrawList default +
+        injections, get_waiting_representatives() key prefix) + tests\\unit\\run-list-tables-sql-security.php +
+        tests\\unit\\support\\listsql-case-stubs.php (SimWpdb wp_sim_ prefix capture, WP_User_Query args
+        capture, WP_List_Table base, ARRAY_A/ABSPATH defines) - 9/9 PASS on PHP 7.4.33 AND 8.2.27;
+        helper suite (8/8) + commission regression (16/16) re-verified unaffected on both runtimes.
+[step 8] 2026-10-31 : MODIFIED tests\\security-phase1-static.php (STATIC restack - no preserved assertion was weakened;
+        the changed stacks reference files that no longer exist):
+        (a) SEC-001/D8 UsersApi + SEC-002 CustomersApi stacks: the 17 per-route/file assertions were rewritten as
+        absence regressions - assert_file_absent on the two permanently removed files + Plugin-bootstrap decoupling
+        assertions (no UsersApi/CustomersApi references may return to src\\Plugin.php). Added the assert_file_absent
+        helper (fails if any Phase 1 removed file reappears).
+        (b) SEC-012/D7 Invoice stub stacks (SecurityApi + DashboardApi absences): the 9 fabricated token / fake admin
+        / OTP / 503 stubs regexes were rewritten as the same absence + Plugin-bootstrap decoupling regressions,
+        since both Invoice files are permanently removed.
+        (c) Phase 1.4 credential tripwire: the fixed 9-file list (all 9 deleted) was restacked as a whole-src
+        RecursiveDirectoryIterator scan - EVERY PHP file currently under src\\ must keep any ck_/cs_/JWT-shaped
+        literal confined to comment lines (stronger than the old list; scanned 15 files, all clean); rotation of the
+        formerly leaked values remains documented OPEN in the harness ledger (OPEN[2]).
+        (d) D3 charset assertion: the old hardcoded regex echoed an older text formatting of the charset class; the
+        reconstructed UpdateProductApi builds the canonical anchored literal '/\\A[0-9\\.,]+\\z/' (stricter +z/z-anchors,
+        same reject semantics). The assertion was rewritten to pin the exact literal via the added
+        assert_contains_text helper (plain strpos; no weakening).
+        (e) scratch cleanup: post-cleanup-audit-tmp\\backup-src-extract (84 files, the session's extraction of the
+        pre-phase backup ZIP) REMOVED after verifying the canonical ZIP exists in the approved archive - those
+        extracted copies were the only files failing the Step 3B whole-tree credential literal ban (they contained
+        the historical leaked fingerprints). The whole-tree tripwire itself stayed VERBATIM and now passes 142 files.
+        Result: 157/157 PASS on PHP 7.4.33 AND 8.2.27 (baseline was 82 pass / 72 fail).
+[step 9] 2026-10-31 : FULL TEST BATTERY executed on BOTH runtimes (PHP 7.4.33 + 8.2.27) - all PASS / 0 FAIL:
+        lint: 60 src+tests PHP files, 0 failures per runtime;
+        tests\\unit\\run.php 18/18; run-representative-helpers 8/8; run-commission-regression 16/16;
+        run-withdraw-admin-delete-security (B1) 6/6; run-representative-products-security (B2) 16/16;
+        run-representative-metabox-security (B3) 7/7; run-list-tables-sql-security (B4) 9/9;
+        run-representative-ajax-security (REP-AUTH-1) 10/10; run-representative-verify-form-security
+        (REP-AUTH-2) 12/12; run-representative-withdraw-security (REP-WD-1) 14/14; security-phase1-static
+        157/157; verify-phpunit-modes 5/5 fail-closed; integration-http --selftest 15 pass / 0 fail /
+        3 skip_expected; vendor phpunit (PHPUnit 9.6.38) Tests 52 / Assertions 18 / Skipped 34, exit 0
+        "OK (incomplete, skipped)" per runtime - the 34 skips are the env-gated live-WordPress integration
+        suite (NOT EXECUTED, never executed this phase, approval-gated by design).
+        Net: 293 self-contained PASS cases + PHPUnit 52-test run green; FAIL count 0 tree-wide.
+[step 10] 2026-11-01 : PUBLICATION (final).
+        All 6 deliverables written to post-cleanup-audit-tmp\\phase-1-backend\\ and copied (verified byte sizes)
+        to C:\\Users\\Synergy\\Documents\\sma-checkpoints\\project-cleanup\\archive\\phase-1-backend-deliverables\\:
+        phase-1-execution-report.md, changed-files-manifest.md, security-remediation-report.md,
+        commission-regression-report.md, test-results.md, remaining-open-items.md.
+        B5 publish-set check: 0 credential-shape literals (ck_/cs_/JWT forms) anywhere in the publish set -
+        reports are value-free (fingerprints/paths only).
+        Scratch cleanup completed before publication (probe/b3-rewrite/b3-probe/tmp-* files and the
+        backup-src-extract mining copy; canonical pre-phase ZIP verified present in the approved archive).
+        PHASE END: no plugin activation, no deployment, no external service contact, no external DB change.

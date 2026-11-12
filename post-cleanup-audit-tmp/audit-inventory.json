@@ -1,0 +1,320 @@
+﻿{
+    "root":  "D:\\wamp64\\www\\wordpressProjects\\wp-content\\plugins\\synergy-multivendor-agents",
+    "generatedAt":  "2026-10-30T16:03:10.7728854+03:30",
+    "totals":  {
+                   "files":  107059,
+                   "bytes":  400381254,
+                   "MB":  381.83
+               },
+    "topRollup":  [
+                      {
+                          "seg":  "node_modules",
+                          "files":  103344,
+                          "MB":  364.96
+                      },
+                      {
+                          "seg":  "vendor",
+                          "files":  3614,
+                          "MB":  13.54
+                      },
+                      {
+                          "seg":  "languages",
+                          "files":  3,
+                          "MB":  1.88
+                      },
+                      {
+                          "seg":  "package-lock.json",
+                          "files":  1,
+                          "MB":  0.56
+                      },
+                      {
+                          "seg":  "tests",
+                          "files":  32,
+                          "MB":  0.35
+                      },
+                      {
+                          "seg":  "src",
+                          "files":  13,
+                          "MB":  0.25
+                      },
+                      {
+                          "seg":  "templates",
+                          "files":  37,
+                          "MB":  0.18
+                      },
+                      {
+                          "seg":  "composer.lock",
+                          "files":  1,
+                          "MB":  0.08
+                      },
+                      {
+                          "seg":  "docs",
+                          "files":  3,
+                          "MB":  0.02
+                      },
+                      {
+                          "seg":  ".phpunit.result.cache",
+                          "files":  1,
+                          "MB":  0.01
+                      },
+                      {
+                          "seg":  "post-cleanup-audit-tmp",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  ".babelrc",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "package.json",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "phpunit.xml.dist",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "composer.json",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "cypress.config.js",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "tailwind.config.js",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "webpack.config.js",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "postcss.config.js",
+                          "files":  1,
+                          "MB":  0
+                      },
+                      {
+                          "seg":  "synergy-multivendor-agents.php",
+                          "files":  1,
+                          "MB":  0
+                      }
+                  ],
+    "keyDirRollup":  [
+                         {
+                             "dir":  "assets",
+                             "sub":  "(ROOT-LEVEL ONLY)",
+                             "files":  0,
+                             "MB":  0,
+                             "note":  "dir exists, EMPTY or files only at that level"
+                         },
+                         {
+                             "dir":  "build",
+                             "sub":  "(ROOT-LEVEL ONLY)",
+                             "files":  0,
+                             "MB":  0,
+                             "note":  "dir exists, EMPTY or files only at that level"
+                         },
+                         {
+                             "dir":  "cypress",
+                             "sub":  "(ROOT-LEVEL ONLY)",
+                             "files":  0,
+                             "MB":  0,
+                             "note":  "dir exists, EMPTY or files only at that level"
+                         },
+                         {
+                             "dir":  "src",
+                             "sub":  "(top-level files)",
+                             "files":  13,
+                             "MB":  0.25,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "tests",
+                             "sub":  "(top-level files)",
+                             "files":  5,
+                             "MB":  0.06,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "tests",
+                             "sub":  "integration",
+                             "files":  7,
+                             "MB":  0.07,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "tests",
+                             "sub":  "integration-http",
+                             "files":  7,
+                             "MB":  0.1,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "tests",
+                             "sub":  "js",
+                             "files":  1,
+                             "MB":  0,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "tests",
+                             "sub":  "unit",
+                             "files":  12,
+                             "MB":  0.11,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "templates",
+                             "sub":  "(top-level files)",
+                             "files":  10,
+                             "MB":  0.09,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "templates",
+                             "sub":  "account",
+                             "files":  2,
+                             "MB":  0,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "templates",
+                             "sub":  "admin",
+                             "files":  14,
+                             "MB":  0.07,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "templates",
+                             "sub":  "global",
+                             "files":  11,
+                             "MB":  0.01,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "docs",
+                             "sub":  "testing",
+                             "files":  3,
+                             "MB":  0.02,
+                             "note":  ""
+                         },
+                         {
+                             "dir":  "languages",
+                             "sub":  "(top-level files)",
+                             "files":  3,
+                             "MB":  1.88,
+                             "note":  ""
+                         }
+                     ],
+    "extStats":  [
+                     {
+                         "ext":  ".js",
+                         "files":  50339,
+                         "MB":  182.85
+                     },
+                     {
+                         "ext":  ".map",
+                         "files":  3700,
+                         "MB":  74.35
+                     },
+                     {
+                         "ext":  ".ts",
+                         "files":  35405,
+                         "MB":  32.13
+                     },
+                     {
+                         "ext":  ".json",
+                         "files":  1667,
+                         "MB":  15.18
+                     },
+                     {
+                         "ext":  ".md",
+                         "files":  1490,
+                         "MB":  12.52
+                     },
+                     {
+                         "ext":  ".php",
+                         "files":  2047,
+                         "MB":  10.24
+                     },
+                     {
+                         "ext":  ".svg",
+                         "files":  5626,
+                         "MB":  9
+                     },
+                     {
+                         "ext":  ".mjs",
+                         "files":  212,
+                         "MB":  7.21
+                     },
+                     {
+                         "ext":  ".cjs",
+                         "files":  888,
+                         "MB":  6.53
+                     },
+                     {
+                         "ext":  ".exe",
+                         "files":  4,
+                         "MB":  4.89
+                     },
+                     {
+                         "ext":  ".zip",
+                         "files":  1,
+                         "MB":  4.31
+                     },
+                     {
+                         "ext":  ".wasm",
+                         "files":  5,
+                         "MB":  4.01
+                     },
+                     {
+                         "ext":  ".css",
+                         "files":  879,
+                         "MB":  3.96
+                     },
+                     {
+                         "ext":  "(none)",
+                         "files":  1029,
+                         "MB":  1.74
+                     },
+                     {
+                         "ext":  ".yml",
+                         "files":  150,
+                         "MB":  1.67
+                     },
+                     {
+                         "ext":  ".scss",
+                         "files":  499,
+                         "MB":  1.31
+                     },
+                     {
+                         "ext":  ".mts",
+                         "files":  92,
+                         "MB":  1.21
+                     },
+                     {
+                         "ext":  ".po",
+                         "files":  1,
+                         "MB":  0.82
+                     },
+                     {
+                         "ext":  ".inc",
+                         "files":  641,
+                         "MB":  0.8
+                     },
+                     {
+                         "ext":  ".flow",
+                         "files":  79,
+                         "MB":  0.66
+                     }
+                 ]
+}

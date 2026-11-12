@@ -1,0 +1,40 @@
+PHPUnit mode-selection contract (phpunit.xml.dist + tests/bootstrap.php)
+php used for phpunit: D:\wamp64\bin\php\php7.4.33\php.exe
+------------------------------------------------------------------------
+  [FAIL] A1 default full run: exit 0, unit catalogue executed, 34 skips, no silent empty suite
+         - exit code 1 (expected 0)
+         - output missing: OK
+         --- output tail ---
+         |    │
+         |    │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+         |    │
+         |    │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+         |    │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+         |    │
+         | 
+         | Time: 00:00.186, Memory: 10.00 MB
+         | 
+         | 
+         | FAILURES!
+         | Tests: 52, Assertions: 18, Failures: 18, Skipped: 34.
+  [PASS] A2 default integration suite: exit 0, exactly 34 skips with the bring-up message
+  [FAIL] A3 default unit suite: exit 0, real tests executed (PHPUnit port runs)
+         - exit code 1 (expected 0)
+         - output missing: OK
+         --- output tail ---
+         |    │
+         |    │ testNormalizePriceFractionalBoundaries: Class 'SMA\Management\UpdateProductApi' not found
+         |    │
+         |    │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+         |    │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+         |    │
+         | 
+         | Time: 00:00.083, Memory: 8.00 MB
+         | 
+         | 
+         | FAILURES!
+         | Tests: 18, Assertions: 18, Failures: 18.
+  [PASS] D integration requested, bootstrap unset: FAIL CLOSED (exit 2), never a green 31-skip run
+  [PASS] E integration requested, non-WP bootstrap file: FAIL CLOSED (exit 3), never a green 31-skip run
+------------------------------------------------------------------------
+Contract cases: 5 total, 3 passed, 2 failed

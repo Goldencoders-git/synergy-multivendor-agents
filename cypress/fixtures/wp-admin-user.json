@@ -1,0 +1,11 @@
+{
+    "note": "Cypress E2E fixture prerequisites are supplied ONLY via environment variables (dedicated test WP instance). No secret value may ever be written into this file.",
+    "requiredEnv": {
+        "SMA_E2E_BASE_URL": "e.g. https://wp-fixture.local — dedicated WordPress test instance",
+        "SMA_E2E_ADMIN_PATH": "default /wp-admin/",
+        "SMA_E2E_ADMIN_SLUG": "default sma-admin",
+        "SMA_E2E_USER": "admin username for the DEDICATED test instance",
+        "SMA_E2E_PASSWORD": "admin password for the DEDICATED test instance"
+    },
+    "contractNote": "Without SMA_E2E_BASE_URL every E2E test self-skips with the explicit reason (cypress/support/e2e-gate.js). Skipped is never a pass."
+}

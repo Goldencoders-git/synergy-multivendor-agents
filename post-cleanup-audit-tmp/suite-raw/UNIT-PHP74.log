@@ -1,0 +1,112 @@
+SMA unit tests (production implementations, WP-free)
+------------------------------------------------------------
+  [FAIL] testProductIdKeepsValidPositiveIntegers: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testProductIdNormalisesLeadingZerosAndWhitespace: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testProductIdRejectsNegativeZeroDecimal: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testProductIdRejectsMalformedAndScientific: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testProductIdRejectsStructuredTypes: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testProductIdOverflowClampsToMaxInt: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testBotProductIdMatchesUpdateProductApiSemantics: Class 'SMA\Management\UpdateProductByBotApi' not found
+  [FAIL] testNormalizePriceAcceptsValidDefaultLocale: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceRejectsInvalidDefaultLocale: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceKeepConsistencyBoundaryZero: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceHonorsCommaDecimalSiteLocale: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceFallsBackWhenSeparatorsBroken: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testProductIdPaddedZeroChainsAndIdempotence: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testProductIdControlCharsAndUnicodeDigits: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceRejectsNonFiniteFloats: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceExtremeButFiniteMagnitudes: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceRejectsNonFiniteOverflowStrings: Class 'SMA\Management\UpdateProductApi' not found
+  [FAIL] testNormalizePriceFractionalBoundaries: Class 'SMA\Management\UpdateProductApi' not found
+------------------------------------------------------------
+Passed: 0, Failed: 18, Total: 18
+
+FAIL testProductIdKeepsValidPositiveIntegers
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(152): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdKeepsValidPositiveIntegers()
+#2 {main}
+
+FAIL testProductIdNormalisesLeadingZerosAndWhitespace
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(163): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdNormalisesLeadingZerosAndWhitespace()
+#2 {main}
+
+FAIL testProductIdRejectsNegativeZeroDecimal
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(175): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdRejectsNegativeZeroDecimal()
+#2 {main}
+
+FAIL testProductIdRejectsMalformedAndScientific
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(185): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdRejectsMalformedAndScientific()
+#2 {main}
+
+FAIL testProductIdRejectsStructuredTypes
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(199): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdRejectsStructuredTypes()
+#2 {main}
+
+FAIL testProductIdOverflowClampsToMaxInt
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(214): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdOverflowClampsToMaxInt()
+#2 {main}
+
+FAIL testBotProductIdMatchesUpdateProductApiSemantics
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(249): SMA\Tests\Unit\ValidationUnitTests::bot()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testBotProductIdMatchesUpdateProductApiSemantics()
+#2 {main}
+
+FAIL testNormalizePriceAcceptsValidDefaultLocale
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(264): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceAcceptsValidDefaultLocale()
+#2 {main}
+
+FAIL testNormalizePriceRejectsInvalidDefaultLocale
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(289): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceRejectsInvalidDefaultLocale()
+#2 {main}
+
+FAIL testNormalizePriceKeepConsistencyBoundaryZero
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(333): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceKeepConsistencyBoundaryZero()
+#2 {main}
+
+FAIL testNormalizePriceHonorsCommaDecimalSiteLocale
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(344): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceHonorsCommaDecimalSiteLocale()
+#2 {main}
+
+FAIL testNormalizePriceFallsBackWhenSeparatorsBroken
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(370): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceFallsBackWhenSeparatorsBroken()
+#2 {main}
+
+FAIL testProductIdPaddedZeroChainsAndIdempotence
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(394): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdPaddedZeroChainsAndIdempotence()
+#2 {main}
+
+FAIL testProductIdControlCharsAndUnicodeDigits
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(418): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testProductIdControlCharsAndUnicodeDigits()
+#2 {main}
+
+FAIL testNormalizePriceRejectsNonFiniteFloats
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(437): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceRejectsNonFiniteFloats()
+#2 {main}
+
+FAIL testNormalizePriceExtremeButFiniteMagnitudes
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(455): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceExtremeButFiniteMagnitudes()
+#2 {main}
+
+FAIL testNormalizePriceRejectsNonFiniteOverflowStrings
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(481): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceRejectsNonFiniteOverflowStrings()
+#2 {main}
+
+FAIL testNormalizePriceFractionalBoundaries
+#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationUnitTests.php(502): SMA\Tests\Unit\ValidationUnitTests::api()
+#1 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\run.php(90): SMA\Tests\Unit\ValidationUnitTests->testNormalizePriceFractionalBoundaries()
+#2 {main}

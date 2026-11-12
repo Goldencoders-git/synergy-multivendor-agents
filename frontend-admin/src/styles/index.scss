@@ -1,0 +1,33 @@
+/**
+ * Global stylesheet for the administration app.
+ * Logical (inline-start / margin-block) only — the RTL mirror is generated
+ * by rtlcss-webpack-plugin from THIS file, nothing is re-authored.
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --sma-font: 'Vazirmatn', 'IRANSans', 'Segoe UI', Tahoma, sans-serif;
+}
+
+body.wp-admin {
+    font-family: var(--sma-font);
+}
+
+#sma-admin-root {
+    margin-inline: -20px -12px; /* absorb wp-admin content paddings */
+    min-height: calc(100vh - 32px);
+}
+
+/* Neutralize WP-admin menu collisions with the hosted app shell scanner. */
+#sma-admin-root .sma-scroll-area {
+    overflow-x: hidden;
+}
+
+@media (max-width: 960px) {
+    #sma-admin-root {
+        margin-inline: -12px -10px;
+    }
+}

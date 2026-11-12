@@ -1,0 +1,432 @@
+PHPUnit 9.6.38 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 7.4.33
+Configuration: D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\phpunit.xml.dist
+
+Validation (SMA\Tests\Unit\Validation)
+ ✘ Validation catalogue with data set "testProductIdKeepsValidPositiveIntegers" [8.41 ms]
+   │
+   │ testProductIdKeepsValidPositiveIntegers: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testProductIdNormalisesLeadingZerosAndWhitespace" [0.95 ms]
+   │
+   │ testProductIdNormalisesLeadingZerosAndWhitespace: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testProductIdRejectsNegativeZeroDecimal" [0.93 ms]
+   │
+   │ testProductIdRejectsNegativeZeroDecimal: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testProductIdRejectsMalformedAndScientific" [0.93 ms]
+   │
+   │ testProductIdRejectsMalformedAndScientific: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testProductIdRejectsStructuredTypes" [2.31 ms]
+   │
+   │ testProductIdRejectsStructuredTypes: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testProductIdOverflowClampsToMaxInt" [0.88 ms]
+   │
+   │ testProductIdOverflowClampsToMaxInt: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testBotProductIdMatchesUpdateProductApiSemantics" [1.18 ms]
+   │
+   │ testBotProductIdMatchesUpdateProductApiSemantics: Class 'SMA\Management\UpdateProductByBotApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceAcceptsValidDefaultLocale" [0.99 ms]
+   │
+   │ testNormalizePriceAcceptsValidDefaultLocale: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceRejectsInvalidDefaultLocale" [0.88 ms]
+   │
+   │ testNormalizePriceRejectsInvalidDefaultLocale: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceKeepConsistencyBoundaryZero" [1.16 ms]
+   │
+   │ testNormalizePriceKeepConsistencyBoundaryZero: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceHonorsCommaDecimalSiteLocale" [0.93 ms]
+   │
+   │ testNormalizePriceHonorsCommaDecimalSiteLocale: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceFallsBackWhenSeparatorsBroken" [0.89 ms]
+   │
+   │ testNormalizePriceFallsBackWhenSeparatorsBroken: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testProductIdPaddedZeroChainsAndIdempotence" [0.88 ms]
+   │
+   │ testProductIdPaddedZeroChainsAndIdempotence: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testProductIdControlCharsAndUnicodeDigits" [1.06 ms]
+   │
+   │ testProductIdControlCharsAndUnicodeDigits: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceRejectsNonFiniteFloats" [0.91 ms]
+   │
+   │ testNormalizePriceRejectsNonFiniteFloats: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceExtremeButFiniteMagnitudes" [0.90 ms]
+   │
+   │ testNormalizePriceExtremeButFiniteMagnitudes: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceRejectsNonFiniteOverflowStrings" [1.22 ms]
+   │
+   │ testNormalizePriceRejectsNonFiniteOverflowStrings: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ✘ Validation catalogue with data set "testNormalizePriceFractionalBoundaries" [0.97 ms]
+   │
+   │ testNormalizePriceFractionalBoundaries: Class 'SMA\Management\UpdateProductApi' not found
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\unit\ValidationTest.php:65
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+Capability Grant (SMA\Tests\Integration\CapabilityGrant)
+ ↩ Manage options alone does not grant manage woocommerce [1.34 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\CapabilityGrantTest.php:45
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Explicit manage woocommerce holder is untouched [0.80 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\CapabilityGrantTest.php:45
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Plugin registers no user has cap callback [0.71 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\CapabilityGrantTest.php:45
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+Representative Ajax Extended (SMA\Tests\Integration\RepresentativeAjaxExtended)
+ ↩ Malformed data falls back to self [0.51 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Whitespace padded digit data resolves to target [0.54 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Repeated self conversion is idempotent [0.57 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Denied requests leave target state untouched [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Unknown target by admin fails explicitly [0.61 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+Representative Ajax (SMA\Tests\Integration\RepresentativeAjax)
+ ↩ Missing nonce denies and converts nobody [0.53 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Invalid nonce denies [0.51 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Foreign action nonce denies [0.51 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Logged out is denied [0.74 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Valid self conversion preserves other roles [0.58 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Non privileged cannot convert others [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Edit users holder conversion paths [0.66 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+Rest Security Extended (SMA\Tests\Integration\RestSecurityExtended)
+ ↩ Updateproduct rejects malformed ids [0.52 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct rejects nonexistent product [0.53 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct rejects invalid stock flag [0.51 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct rejects malformed price [0.54 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct sale price tri state [0.62 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct sale price when regular missing [0.65 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproductbybot route gates [0.55 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproductbybot validation and meta idempotence [0.53 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Customers route gates and response hygiene [0.53 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct rejects wrong http method [0.53 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct repeated authorized requests idempotent [0.52 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+Rest Security (SMA\Tests\Integration\RestSecurity)
+ ↩ Updateproduct route rejects anonymous and insufficient roles [0.89 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct denies cross vendor edit and leaves state intact [0.58 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct allows owner edit [0.57 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct variation authorization follows parent [0.56 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Updateproduct fails closed for missing parent [0.53 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Getusers requires list users and filters privileged [0.59 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Getcode endpoint is disabled for everyone [0.54 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+ ↩ Verify endpoint is disabled for everyone [0.54 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │ phpvfscomposer://D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\vendor\phpunit\phpunit\phpunit:106
+   │
+
+Time: 00:00.154, Memory: 10.00 MB
+
+
+FAILURES!
+Tests: 52, Assertions: 18, Failures: 18, Skipped: 34.

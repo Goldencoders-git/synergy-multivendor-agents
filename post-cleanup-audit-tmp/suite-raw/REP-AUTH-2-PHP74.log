@@ -1,0 +1,16 @@
+SMA representative verify-form security tests (REP-AUTH-2, child-process cases)
+------------------------------------------------------------
+  [PASS] testPersonalSelfGarbageNonceRejected
+  [PASS] testPersonalCrossUserGarbageNonceRejected
+  [PASS] testPersonalCrossUserValidNonceRejected
+  [PASS] testPersonalSelfMissingNonceRejected
+  [PASS] testPersonalSelfValidNonceSuccess
+  [PASS] testPersonalSelfValidNonceInvalidFieldNoWrite
+  [PASS] testAddressCrossUserGarbageNonceRejected
+  [PASS] testAddressCrossUserValidNonceRejected
+  [PASS] testAddressSelfGarbageNonceRejected
+  [PASS] testAddressSelfMissingNonceRejected
+  [PASS] testAddressSelfValidNonceSuccess
+  [PASS] testAddressSelfValidNonceInvalidFieldNoWrite
+------------------------------------------------------------
+Passed: 12, Failed: 0, Total: 12

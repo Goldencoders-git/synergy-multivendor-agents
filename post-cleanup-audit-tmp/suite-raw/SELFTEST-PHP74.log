@@ -1,0 +1,24 @@
+SELFTEST — mock client, no HTTP, no WP, no fixtures
+base_url (nothing contacted): (none)
+
+[SKIP-EXPECTED] Dokan vendor cannot edit another vendor product (PHPUnit: test_updateproduct_denies_cross_vendor_edit_and_leaves_state_intact)
+[SKIP-EXPECTED] Dokan vendor updates own product (PHPUnit: test_updateproduct_allows_owner_edit)
+[SKIP-EXPECTED] Variation editing authorization follows the parent for Dokan vendors (PHPUnit: test_updateproduct_variation_authorization_follows_parent)
+[PASS] updateproduct route: 401 anonymous / 403 insufficient role (PHPUnit: test_updateproduct_route_rejects_anonymous_and_insufficient_roles)
+[PASS] gettotalusers: 401 anonymous / 403 without list_users / edit_users accounts hidden (PHPUnit: test_getusers_requires_list_users_and_filters_privileged)
+[PASS] invoice/get-code disabled for every caller, no token material (PHPUnit: test_getcode_endpoint_is_disabled_for_everyone)
+[PASS] invoice/verify disabled, no OTP material (PHPUnit: test_verify_endpoint_is_disabled_for_everyone)
+[PASS] updateproduct fails closed for a broken-parent variation (PHPUnit: test_updateproduct_fails_closed_for_missing_parent)
+[PASS] AJAX missing nonce denies and converts nobody (PHPUnit: test_missing_nonce_denies_and_converts_nobody)
+[PASS] AJAX invalid nonce denies (PHPUnit: test_invalid_nonce_denies)
+[PASS] nonce minted for a foreign session/action denies (PHPUnit: test_foreign_action_nonce_denies)
+[PASS] logged-out caller denied before any conversion (PHPUnit: test_logged_out_is_denied)
+[PASS] self-service conversion succeeds and preserves unrelated roles (PHPUnit: test_valid_self_conversion_preserves_other_roles)
+[PASS] non-privileged caller cannot convert another account, target untouched (PHPUnit: test_non_privileged_cannot_convert_others)
+[PASS] edit_users holder converts others; unknown target answers 400 (PHPUnit: test_edit_users_holder_conversion_paths)
+[PASS] updateproductbybot route: 401 anonymous / 403 without manage_woocommerce (Phase 1.4; PHPUnit: RestSecurityExtendedTest.php::test_updateproductbybot_route_gates)
+[PASS] repeated self conversion is idempotent: second call answers success again, no role churn (Phase 1.4; PHPUnit: RepresentativeAjaxExtendedTest.php::test_repeated_self_conversion_is_idempotent)
+[PASS] malformed data falls back to SELF: garbage/negative/decimal values convert the caller, not a fabricated target (Phase 1.4; PHPUnit: RepresentativeAjaxExtendedTest.php::test_malformed_data_falls_back_to_self)
+
+mock request log entries: 51
+TOTALS: pass=15 fail=0 skip_expected=3 of 18

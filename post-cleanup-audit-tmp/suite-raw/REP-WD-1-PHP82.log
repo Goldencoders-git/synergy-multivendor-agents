@@ -1,0 +1,18 @@
+SMA representative withdraw security tests (REP-WD-1, child-process cases)
+------------------------------------------------------------
+  [PASS] testFrontDeleteOwnGarbageNonceRejected
+  [PASS] testFrontDeleteForeignGarbageNonceRejected
+  [PASS] testFrontDeleteForeignValidNonceRejected
+  [PASS] testFrontDeleteArbitraryPostRejected
+  [PASS] testFrontDeleteOwnNonPendingRejected
+  [PASS] testFrontDeleteOwnPendingValidNonceSucceeds
+  [PASS] testFrontSubmitGarbageNonceRejected
+  [PASS] testFrontSubmitCallerIdRejected
+  [PASS] testFrontSubmitValidNonceInsertsOwnRecord
+  [PASS] testFrontSubmitOverBalanceRejected
+  [PASS] testAdminSubmitWithoutCapabilityRejected
+  [PASS] testAdminSubmitGarbageNonceRejected
+  [PASS] testAdminSubmitAdminValidNonceSuccess
+  [PASS] testAdminSubmitUpdateOwnWithdrawOnly
+------------------------------------------------------------
+Passed: 14, Failed: 0, Total: 14

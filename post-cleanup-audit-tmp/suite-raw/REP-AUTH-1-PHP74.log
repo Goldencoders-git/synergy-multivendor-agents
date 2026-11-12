@@ -1,0 +1,14 @@
+SMA representative-AJAX security tests (REP-AUTH-1, child-process cases)
+------------------------------------------------------------
+  [PASS] testVerifyStatusInvalidNonceIsRejected
+  [PASS] testVerifyStatusMissingNonceIsRejected
+  [PASS] testVerifyStatusValidNonceWithoutCapabilityRejected
+  [PASS] testVerifyStatusUnauthenticatedRejected
+  [PASS] testVerifyStatusAdminValidNonceApprovedSucceeds
+  [PASS] testVerifyStatusAdminValidNonceUnknownStatusRejected
+  [PASS] testRepresentativeStatusNonAdminRejected
+  [PASS] testRepresentativeStatusAdminNonceAccepted
+  [PASS] testRepresentativeRequestStatusNonAdminRejected
+  [PASS] testRepresentativeRequestStatusAdminNonceAccepted
+------------------------------------------------------------
+Passed: 10, Failed: 0, Total: 10

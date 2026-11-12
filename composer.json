@@ -1,0 +1,35 @@
+{
+    "name": "babakmasroornia/synergy-multivendor-agents",
+    "description": "Synergy WooCommerce Agents Plugin to work with mutivendor woocommerce shop agents",
+    "license": "GPL-2.0+",
+    "version": "1.0.0",
+    "keywords": [
+        "wordpress",
+        "plugin"
+    ],
+    "require": {
+        "php": ">=7.4.0"
+    },
+    "require-dev": {
+        "wp-coding-standards/wpcs": "^2.3",
+        "phpcompatibility/phpcompatibility-wp": "^2.1",
+        "phpunit/phpunit": "^9.6"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    },
+    "authors": [
+        {
+            "name": "Babak Masroornia",
+            "email": "babmasroor@gmail.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "SMA\\": "src/",
+            "SMA\\Tests\\": "tests/"
+        }
+    }
+}
