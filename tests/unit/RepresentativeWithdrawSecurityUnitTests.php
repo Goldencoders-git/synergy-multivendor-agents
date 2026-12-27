@@ -312,172 +312,27 @@ final class RepresentativeWithdrawSecurityUnitTests {
 
 	/* ------------------------------------------------------------- cases -- */
 
-	// --- representative_withdraw_delete (front) ---
+	// --- retired front handlers (PO decision 2026-12-17) ---
 
 	/**
-	 * Case 1: own id + garbage nonce must be rejected
-	 * (RED: the broken gate let the deletion through).
+	 * The three legacy Representative withdraw pages and their
+	 * admin-post handlers (representative_withdraw_submit /
+	 * representative_withdraw_delete) are retired. Their former
+	 * security cases are replaced by a retirement contract: the
+	 * handlers must not exist in the production class and the
+	 * legacy templates must not exist. The admin decision path
+	 * cases below stay unchanged.
 	 */
-	public function testFrontDeleteOwnGarbageNonceRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_delete',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontDeletePost( self::ID_OWN_PENDING, 'garbage-wd-nonce-1' )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'own pending withdraw with garbage nonce must be rejected' );
-	}
-
-	/**
-	 * Case 2 (was RED): foreign id + garbage nonce must be rejected without
-	 * deleting the foreign record.
-	 */
-	public function testFrontDeleteForeignGarbageNonceRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_delete',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontDeletePost( self::ID_FOREIGN_PEND, 'garbage-wd-nonce-2' )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'foreign withdraw with garbage nonce must be rejected' );
-	}
-
-	/**
-	 * Case 3 (was RED): foreign id + VALID nonce must still be rejected —
-	 * the form contract is own-records only.
-	 */
-	public function testFrontDeleteForeignValidNonceRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_delete',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontDeletePost( self::ID_FOREIGN_PEND, self::SIM_VALID_NONCE )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'foreign withdraw with valid nonce must be rejected' );
-	}
-
-	/**
-	 * Case 4 (was RED): a NON-withdraw post (any arbitrary post id) must be
-	 * refused — the arbitrary-post deletion primitive.
-	 */
-	public function testFrontDeleteArbitraryPostRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_delete',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontDeletePost( self::ID_FOREIGN_POST, self::SIM_VALID_NONCE )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'arbitrary non-withdraw post id must be refused' );
-	}
-
-	/**
-	 * Case 5 (was RED): own but non-pending (status 2) withdraw must be
-	 * refused — the UI only ever posts deletes for status==1 rows.
-	 */
-	public function testFrontDeleteOwnNonPendingRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_delete',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontDeletePost( self::ID_OWN_PAID, self::SIM_VALID_NONCE )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'own non-pending withdraw must be refused' );
-	}
-
-	/**
-	 * Case 6 (baseline, must stay green): own + pending + valid nonce
-	 * deletes meta and the record, redirects with a success fragment.
-	 */
-	public function testFrontDeleteOwnPendingValidNonceSucceeds() {
-		$case = self::baseCase(
-			'representative_withdraw_delete',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontDeletePost( self::ID_OWN_PENDING, self::SIM_VALID_NONCE )
-		);
-		$res = self::runCase( $case );
-		$url = self::redirectUrl( $res );
-		self::assert( false !== strpos( $url, 'result=success' ), 'legitimate delete flow — expected success redirect, got: ' . $url );
-		self::assertOp( $res, 'delete_post_meta', [ 'id' => self::ID_OWN_PENDING, 'key' => 'representative_withdraw_status' ], 'legitimate delete flow' );
-		self::assertOp( $res, 'wp_delete_post', [ 'id' => self::ID_OWN_PENDING ], 'legitimate delete flow' );
-	}
-
-	// --- representative_withdraw_submit (front) ---
-
-	/**
-	 * Case 7 (was RED): garbage nonce must be rejected without creating a
-	 * withdraw record.
-	 */
-	public function testFrontSubmitGarbageNonceRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_submit',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontSubmitPost( 'garbage-wd-nonce-3' )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'withdraw request with garbage nonce must be rejected' );
-	}
-
-	/**
-	 * Case 8 (was RED): a caller-supplied id must be rejected — the my-
-	 * account form never sends one, and the id branch allowed updating an
-	 * ARBITRARY post and attaching withdraw meta to it.
-	 */
-	public function testFrontSubmitCallerIdRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_submit',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontSubmitPost( self::SIM_VALID_NONCE, [ 'id' => (string) self::ID_FOREIGN_POST ] )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'caller-supplied id in the front withdraw form must be rejected' );
-	}
-
-	/**
-	 * Case 9 (baseline, must stay green): valid nonce, no id, valid amount
-	 * (within the simulated balance) inserts a record bound to the current
-	 * user with a pending status.
-	 */
-	public function testFrontSubmitValidNonceInsertsOwnRecord() {
-		$case = self::baseCase(
-			'representative_withdraw_submit',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontSubmitPost( self::SIM_VALID_NONCE )
-		);
-		$res = self::runCase( $case );
-		$url = self::redirectUrl( $res );
-		self::assert( false !== strpos( $url, 'result=success' ), 'legitimate front insert — expected success redirect, got: ' . $url );
-		self::assertOp( $res, 'wp_insert_post', [ 'post_type' => 'rep_withdraw_type' ], 'legitimate front insert' );
-		$userId = null;
-		$newId  = null;
-		foreach ( $res['ops'] as $op ) {
-			if ( is_array( $op ) && isset( $op['op'], $op['key'] ) && 'update_post_meta' === $op['op'] && 'representative_withdraw_user' === $op['key'] ) {
-				$userId = $op['value'];
-				$newId  = $op['id'];
-			}
+	public function testRetiredFrontWithdrawHandlersAndTemplatesAreAbsent() {
+		$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/src/RepresentativeWithdraw.php' );
+		self::assert( false === strpos( $source, 'admin_post_representative_withdraw_submit' ), 'front withdraw submit hook must be retired' );
+		self::assert( false === strpos( $source, 'admin_post_representative_withdraw_delete' ), 'front withdraw delete hook must be retired' );
+		self::assert( false === strpos( $source, 'function representative_withdraw_submit(' ), 'front withdraw submit method must be retired' );
+		self::assert( false === strpos( $source, 'function representative_withdraw_delete(' ), 'front withdraw delete method must be retired' );
+		foreach ( [ 'new', 'list', 'archive' ] as $kind ) {
+			self::assert( ! file_exists( dirname( __DIR__, 2 ) . '/templates/representative-withdraw-' . $kind . '.php' ), 'legacy withdraw template must be removed: ' . $kind );
 		}
-		self::assert( null !== $userId && strval( $userId ) === '5', 'front insert must bind the withdraw user meta to the CURRENT user, got: ' . json_encode( $res['ops'] ) );
-		foreach ( $res['ops'] as $op ) {
-			if ( is_array( $op ) && isset( $op['op'], $op['key'] ) && 'update_post_meta' === $op['op'] && 'representative_withdraw_status' === $op['key'] ) {
-				self::assert( strval( $op['value'] ) === '1', 'front insert must set the pending status 1, got: ' . json_encode( $op ) );
-			}
-		}
-		self::assert( null !== $newId, 'front insert must write the withdraw user meta, got: ' . json_encode( $res['ops'] ) );
 	}
-
-	/**
-	 * Case 10: an over-balance amount must be refused (validation branch
-	 * preserved).
-	 */
-	public function testFrontSubmitOverBalanceRejected() {
-		$case = self::baseCase(
-			'representative_withdraw_submit',
-			[ 'logged_in' => true, 'current_user_id' => 5 ],
-			self::frontSubmitPost( self::SIM_VALID_NONCE, [ 'amount' => '999999' ] )
-		);
-		$res = self::runCase( $case );
-		self::assertRejected( $res, 'over-balance withdraw request must be refused' );
-	}
-
 	// --- admin_representative_withdraw_submit ---
 
 	/**
@@ -552,5 +407,114 @@ final class RepresentativeWithdrawSecurityUnitTests {
 		// the case asserts the update is NOT silently converted into a
 		// phantom insert (the update branch must preserve the submitted id).
 		self::assertOp( $res, 'wp_update_post', [ 'id' => self::ID_FOREIGN_POST ], 'admin edit keeps the submitted id (no phantom insert)' );
+	}
+
+	// --- P7.5-S5: validation-core behavioral regressions (2026-11-16) ---
+
+	/**
+	 * One p75_check_validation case (optionally against a BASELINE tree for
+	 * the red/green demonstration).
+	 *
+	 * @param array  $data   The synergy-representative-withdraw data array.
+	 * @param string $plugin Plugin root ('' = the live tree).
+	 * @return array{ops: array, exit: int}
+	 */
+	private static function validationCase( array $data, $plugin = '' ) {
+		$case = self::baseCase( 'p75_check_validation', [], [] );
+		$case['data'] = $data;
+		if ( '' !== $plugin ) {
+			$case['plugin'] = $plugin;
+		}
+		return $case;
+	}
+
+	/**
+	 * Extracts the single p75_validation_result record.
+	 *
+	 * @param array $res runCase() result.
+	 * @return array The record.
+	 */
+	private static function validationResult( array $res ) {
+		$ops = array_values(
+			array_filter(
+				$res['ops'],
+				function ( $op ) {
+					return is_array( $op ) && isset( $op['op'] ) && 'p75_validation_result' === $op['op'];
+				}
+			)
+		);
+		self::assert( 1 === count( $ops ), 'expected exactly one p75_validation_result record, got: ' . json_encode( $res['ops'] ) );
+		return $ops[0];
+	}
+
+	/**
+	 * P7.5-S5: a NON-SCALAR amount (array) must be rejected by the explicit
+	 * guard and must not disturb the validation core. Pre-fix the rejection
+	 * was only accidental (array > non-array comparison is always true in
+	 * PHP); post-fix it is an explicit, runtime-independent guard.
+	 */
+	public function testP75ValidationNonScalarAmountRejectedWithoutCrash() {
+		$res = self::runCase(
+			self::validationCase( [ 'submit' => 'sim-submit', 'amount' => [ 'sim-non-scalar' ] ] )
+		);
+		self::assert( 0 === $res['exit'], 'non-scalar amount must NOT crash the validation core (child exit ' . $res['exit'] . ')' );
+		$record = self::validationResult( $res );
+		self::assert(
+			in_array( 'amount', $record['codes'], true ),
+			'a non-scalar amount must produce the amount error code, got: ' . json_encode( $record['codes'] )
+		);
+	}
+
+	/**
+	 * P7.5-S5 (RED proven 2026-11-16 against the verified pre-fix backup
+	 * tree, PHP 7.4.33): a non-NUMERIC scalar amount ('not-a-number') was
+	 * ACCEPTED by the validation core on PHP 7.4 (implicit numeric coercion
+	 * → 0 > balance false → no error) and then STORED as the withdraw
+	 * amount meta — where number_format() on a non-numeric string is a
+	 * fatal TypeError on PHP 8 pages (list/edit). On PHP 8 the same input
+	 * was rejected only ACCIDENTALLY (non-numeric string vs number
+	 * comparison casts the number to string; 'not-a-number' > '500' →
+	 * true), never by an actual numericity check. Post-fix: both runtimes
+	 * reject via the explicit is_numeric guard.
+	 */
+	public function testP75ValidationNonNumericAmountRejectedWithoutCrash() {
+		$res = self::runCase(
+			self::validationCase( [ 'submit' => 'sim-submit', 'amount' => 'not-a-number' ] )
+		);
+		self::assert( 0 === $res['exit'], 'non-numeric amount must NOT crash the validation core (child exit ' . $res['exit'] . ')' );
+		$record = self::validationResult( $res );
+		self::assert(
+			in_array( 'amount', $record['codes'], true ),
+			'a non-numeric amount must produce the amount error code, got: ' . json_encode( $record['codes'] )
+		);
+	}
+
+	/**
+	 * P7.5-S5 (legacy decisions preserved): a numeric over-balance amount
+	 * still gets the balance error, and a numeric within-balance amount
+	 * still passes the amount branch (no amount code). The empty/'0'
+	 * rejection semantics are covered by the front-submit suite cases
+	 * (amount '' and the balance cases) — here we pin the branch outcome.
+	 */
+	public function testP75ValidationNumericAmountKeepsLegacyBalanceDecision() {
+		$over = self::runCase(
+			self::validationCase( [ 'submit' => 'sim-submit', 'amount' => '600' ] )
+		);
+		self::assert( 0 === $over['exit'], 'numeric validation must not crash (child exit ' . $over['exit'] . ')' );
+		$record = self::validationResult( $over );
+		self::assert(
+			in_array( 'amount', $record['codes'], true ),
+			'an over-balance amount must still produce the amount error, got: ' . json_encode( $record['codes'] )
+		);
+
+		$within = self::runCase(
+			self::validationCase( [ 'submit' => 'sim-submit', 'amount' => '400' ] )
+		);
+		self::assert( 0 === $within['exit'], 'numeric validation must not crash (child exit ' . $within['exit'] . ')' );
+		$record = self::validationResult( $within );
+		self::assert(
+			! in_array( 'amount', $record['codes'], true ),
+			'a within-balance amount must NOT produce the amount error, got: ' . json_encode( $record['codes'] )
+		);
 	}
 }

@@ -171,7 +171,6 @@ class RepresentativeList extends WP_List_Table {
     function column_actions($item) {
         /*
         <a onclick="change_representative_request_status(<?php echo  $item['ID'] ?>)" href="#" class="btn btn-sm btn-outline-secondary  change-representative-request-status mb-1" ><?php echo  __('Change Document Status', 'synergy-ma-trans') ?></a>
-        <a href="<?php echo get_admin_url().'admin.php?page=representative-data&uid='.$item['ID'] ?>" class="btn btn-sm btn-outline-secondary mb-1" ><?php echo __('Edit & Docs', 'synergy-ma-trans') ?></a>
         */
         ?>
         <div class="d-flex flex-column justify-content-center">

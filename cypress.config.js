@@ -15,8 +15,14 @@
  */
 
 const { defineConfig } = require('cypress');
-const baseWebpackConfig = require('./webpack.config');
+const webpackCompilers = require('./webpack.config');
 const path = require('path');
+
+/* webpack.config.js exports an ARRAY (Phase 8.2: admin app + Synergy portal
+ * are independent compilers). Component tests bundle against the SAME
+ * shared rules/aliases as the admin app, so the first compiler is the
+ * reference — unchanged behaviour for every pre-8.2 spec. */
+const baseWebpackConfig = Array.isArray(webpackCompilers) ? webpackCompilers[0] : webpackCompilers;
 
 /* TEST-ONLY module-boundary shims (the jest.mock dashboard/reports chart
  * equivalents). Exact-PATH alias keys replace the resolved production
@@ -57,6 +63,9 @@ module.exports = defineConfig({
     expose: {
         smaE2eAdminSlug: process.env.SMA_E2E_ADMIN_SLUG || 'sma-admin',
         smaE2eAdminPath: process.env.SMA_E2E_ADMIN_PATH || '/wp-admin/',
+        /* Optional configuration marker for the audited Dokan-absent window;
+         * the gated spec self-skips with an explicit reason otherwise. */
+        smaDokanState: process.env.SMA_DOKAN_STATE || null,
     },
     e2e: {
         baseUrl: process.env.SMA_E2E_BASE_URL || null,
@@ -65,6 +74,17 @@ module.exports = defineConfig({
         fixturesFolder: 'cypress/fixtures',
         viewportWidth: 1280,
         viewportHeight: 800,
+        /* Live-instance budgets. The local WordPress REST bootstrap answers in
+         * ~2-3s and a full admin screen (bundle + principals + context
+         * validation + data) needs ~25s, so Cypress' 4s/5s defaults abort
+         * every assertion before the app can render. These are waited-for
+         * budgets only: no assertion is relaxed or skipped. */
+        defaultCommandTimeout: 25000,
+        requestTimeout: 45000,
+        responseTimeout: 60000,
+        /* The local host answers in 1-25 s per request; a full admin screen
+         * can exceed 60 s under load. This is a wait budget only. */
+        pageLoadTimeout: 120000,
         /* The WP admin app needs a real host; anything else is skipped,
          * never counted as pass. */
         setupNodeEvents(on, config) {

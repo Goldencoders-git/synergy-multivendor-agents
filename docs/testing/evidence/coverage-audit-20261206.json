@@ -1,0 +1,173 @@
+{
+  "audit": "product-wide-test-coverage",
+  "plugin": "synergy-multivendor-agents",
+  "date": "2026-12-06",
+  "environment": {
+    "wordpress": "7.1.5",
+    "php": "8.2.27",
+    "mysql": "9.1.0",
+    "woocommerce": "10.4.3",
+    "dokan": "4.2.4 (active)",
+    "site": "http://projects.test",
+    "wplang": "fa_IR",
+    "test_admin_user_id": 181
+  },
+  "backup": {
+    "path": "../_backups/p10-testaug-20261206-195942",
+    "files": 171,
+    "sha256_verified_ok": 171,
+    "sha256_failed": 0,
+    "sha256_exit": 0,
+    "scope": ["cypress/", "tests/", "docs/testing/"]
+  },
+  "baseline": {
+    "php": {
+      "runners": 42,
+      "failures": 0,
+      "assertions": 3046
+    },
+    "cypress_component": {
+      "specs": 33,
+      "tests": 217,
+      "passing": 210,
+      "failing": 7,
+      "exit_code": 7
+    },
+    "cypress_e2e": {
+      "specs": 12,
+      "tests": 31,
+      "passing": 30,
+      "failing": 1,
+      "pending": 0,
+      "exit_code": 1
+    }
+  },
+  "final": {
+    "php": {
+      "runners": 42,
+      "failures": 0,
+      "assertions": 3046,
+      "sources_changed": false
+    },
+    "cypress_component": {
+      "specs": 36,
+      "tests": 234,
+      "passing": 234,
+      "failing": 0,
+      "exit_code": 0,
+      "specs_added": 3,
+      "tests_added": 17
+    },
+    "cypress_e2e": {
+      "specs": 14,
+      "tests": 40,
+      "passing": 35,
+      "failing": 1,
+      "pending": 4,
+      "exit_code": 1,
+      "specs_added": 2,
+      "tests_added": 9,
+      "active_tests_added": 5,
+      "gated_tests_added": 4
+    },
+    "eslint_project_scope": {
+      "command": "npx eslint frontend-admin frontend-portal",
+      "errors": 0,
+      "warnings": 9,
+      "exit_code": 0
+    }
+  },
+  "dokan_absent_window": {
+    "mechanism": "C:/Users/Synergy/AppData/Local/Temp/sma-dokan-toggle.php",
+    "active_plugins_digest_before": "c04d9f60f242ef6840dbfdb60cfca98550acfb21f1dc95fe69dbaccfc96ef8ec",
+    "active_plugins_digest_absent": "a07f3941c453dc35510ec6c418f720619f6b1e61b5b077c11df31d25d3a91ac5",
+    "active_plugins_digest_restored": "c04d9f60f242ef6840dbfdb60cfca98550acfb21f1dc95fe69dbaccfc96ef8ec",
+    "restore": "exact",
+    "adapter_capabilities_absent": {
+      "available": false,
+      "operational": false,
+      "vendor_lookup": false,
+      "store_lookup": false
+    },
+    "vendor_id_for_user_181_absent": 0,
+    "home_http_status": 200,
+    "php_suites_absent": {
+      "run-p82-dokan-adapter": "5/5",
+      "run-p81-access": "22/22",
+      "run-p85-notifications": "10/10",
+      "run-p9-notifications": "139/139",
+      "run-p82-portal": "37/37",
+      "run-p84-client": "12/12",
+      "run-core-kernel": "12/12",
+      "security-phase1-static": "738/738"
+    },
+    "e2e_absent": {
+      "spec": "16-dokan-absent-fallback.spec.cy.js",
+      "tests": 4,
+      "passing": 4,
+      "exit_code": 0
+    },
+    "state_transition_verified": {
+      "vendor_route_status_after_restore": 200,
+      "surface": "dokan",
+      "principals": 3
+    }
+  },
+  "dokan_active": {
+    "vendor_e2e_spec": "15-vendor-notifications-dokan.spec.cy.js",
+    "tests": 5,
+    "passing": 5,
+    "exit_code": 0,
+    "surface": "dokan",
+    "anonymous_status": 401,
+    "forged_notification_read_status": 404
+  },
+  "test_data_residue": {
+    "principals_created_by_live_read": ["provider:dokan:181"],
+    "principals_total": 3,
+    "notifications_rows": 5,
+    "notification_queue_rows": 4,
+    "notification_audit_rows": 4392,
+    "note": "The durable notification rows come from the pre-existing live spec 14 bulk-execute test; the audit chain is hash-linked and was not edited or pruned."
+  },
+  "defects": [
+    {
+      "id": "AUD-01",
+      "severity": "low-medium",
+      "area": "Notification analytics CSV export",
+      "source": "frontend-admin/src/features/NotificationAnalytics.jsx",
+      "expected": "The screen documentation says the export is fetched on demand via refetch(); no CSV should be requested when the screen opens.",
+      "actual": "The export query is a useQuery with skip only on missing Principal, so opening the screen issued 2 GET /notifications/analytics/export requests before the operator clicked Export.",
+      "evidence": "Cypress component run /tmp/ct-new.log (test 'exports CSV only on demand...' saw 2 export requests on mount). The test now records the deviation instead of asserting the intended contract.",
+      "recommendation": "Convert the export endpoint to a lazy query (lazy: true) or gate it behind skip until clicked."
+    },
+    {
+      "id": "AUD-02",
+      "severity": "medium",
+      "area": "Notification configuration screen",
+      "source": "frontend-admin/src/features/NotificationSettings.jsx",
+      "expected": "A failed config read shows an error state with retry, like every other management screen.",
+      "actual": "The render condition `if (query.isLoading || !config)` shows a spinner forever after a failed read (no ErrorState, no retry). Verified by source inspection; no automated test asserts a failure state because the screen has none.",
+      "evidence": "Source lines in NotificationSettings.jsx; the settings component spec covers success/no-Principal/save-failure only.",
+      "recommendation": "Render ErrorState with query.refetch when query.error is present."
+    },
+    {
+      "id": "AUD-03",
+      "severity": "medium",
+      "area": "Verification workflow E2E (legacy)",
+      "source": "cypress/e2e/05-verification-workflow.spec.cy.js",
+      "expected": "Confirming a status change finds the dialog confirm button labelled 'تأیید'.",
+      "actual": "Button never appears within the 25s command budget; the other verification assertions pass. Reproduced in both the baseline and final full runs.",
+      "evidence": "cypress/screenshots/05-verification-workflow.spec.cy.js/*.png; /tmp/final-e2e.log",
+      "recommendation": "Owner triage: confirm the intended confirm-label/i18n key, then correct the spec or the screen."
+    }
+  ],
+  "blocked_or_not_executed": [
+    "Client portal E2E: live DB has 0 customer-role users and 0 customer orders (read-only probe), so no real client journey exists.",
+    "Agent portal E2E as a Representative: user 183 exists but no credentials were provided for a representative session.",
+    "Dokan 'not installed': the plugin directory is present on disk; removing it would be destructive.",
+    "Vendor dashboard UI: this repository mounts no vendor-dashboard screen; the inbox is a REST surface plus a Dokan-hosted surface. E2E covers the REST contract on the real browser session.",
+    "Real MySQL multi-process durable-ledger guarantees and real payment-provider execution remain BLOCKED (documented by the PHP durable suites; contract simulators only).",
+    "PHPUnit integration suite: still requires a dedicated WP test environment; not executed."
+  ]
+}

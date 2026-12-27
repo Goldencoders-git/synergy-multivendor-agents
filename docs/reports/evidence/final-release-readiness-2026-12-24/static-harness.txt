@@ -1,0 +1,10 @@
+=== Static security harness 2026-12-25T01:42:27Z ===
+--- PHP 8.2.27 ---
+Passed: 745
+All assertions passed.
+EXIT=0
+--- PHP 7.4.33 ---
+Passed: 745
+All assertions passed.
+EXIT=0
+STATIC_DONE 2026-12-25T01:43:49Z

@@ -65,15 +65,25 @@ describe('hash router (msw integration)', () => {
         });
     });
 
-    it('an unknown hash falls back to the dashboard content (catch-all route)', () => {
+    it('an unknown hash resolves to the dashboard route (catch-all redirect)', () => {
         shellRoutes('#/no-such-screen');
         assertCountText('پیشخوان', 1);
         cy.get('[data-testid="dashboard-echarts-mock"]').should('exist');
+        // PD-06: the fallback is a real navigation to the established
+        // dashboard, so an invalid hash never stays in the addressable URL.
+        cy.location('hash').should('eq', '#/dashboard');
+    });
+
+    it('a valid route with a path parameter is not swallowed by the fallback', () => {
+        shellRoutes('#/representatives/7');
+        // the parameterized detail route keeps its URL and does not redirect
+        cy.location('hash').should('eq', '#/representatives/7');
+        cy.get('[data-testid="dashboard-echarts-mock"]').should('not.exist');
     });
 });
 
 describe('AppShell navigation (msw integration)', () => {
-    it('sidebar lists the visible nav labels; commissions/settings is hidden', () => {
+    it('sidebar lists the visible nav labels, grouped by operator job', () => {
         shellRoutes('#/dashboard');
         // the sidebar is the labeled navigation (breadcrumb nav is separate)
         cy.get('[role="navigation"][aria-label="پیشخوان مدیریت"]').as('sidebar');
@@ -81,7 +91,12 @@ describe('AppShell navigation (msw integration)', () => {
         cy.get('@sidebar').contains('a', /تأیید مدارک/).should('exist');
         cy.get('@sidebar').contains('a', /برداشت‌ها/).should('exist');
         cy.get('@sidebar').contains('a', /محصولات/).should('exist');
-        cy.get('@sidebar').contains('a', /تنظیمات پورسانت دسته‌ها/).should('not.exist');
+        // the previously hidden settings entry is discoverable now
+        cy.get('@sidebar').contains('a', /تنظیمات پورسانت دسته‌ها/).should('exist');
+        // the new ecosystem groups are present
+        cy.get('@sidebar').contains('a', /کسب‌وکارها/).should('exist');
+        cy.get('@sidebar').contains('a', /تسویه/).should('exist');
+        cy.get('@sidebar').contains('a', /ماژول‌ها/).should('exist');
     });
 
     it('navigating updates the URL hash and mounts the destination chunk', () => {
@@ -110,13 +125,29 @@ describe('NAV_ITEMS contract', () => {
     it('matches the real route table (no fabricated entries)', () => {
         expect(NAV_ITEMS.map((item) => item.path)).to.deep.equal([
             '/dashboard',
+            '/principals',
             '/representatives',
-            '/verifications',
-            '/withdraws',
+            '/marketers',
+            '/affiliates',
+            '/customers',
+            '/agreements',
             '/commissions/orders',
+            '/commissions/obligations',
             '/commissions/settings',
+            '/settlement',
+            '/adjustments',
+            '/withdraws',
             '/products',
+            '/verifications',
+            '/notifications',
+            '/notifications/settings',
+            '/notifications/bulk',
+            '/notifications/analytics',
             '/reports',
+            '/modules',
+            '/settings',
+            '/audit',
+            '/help',
         ]);
     });
 });

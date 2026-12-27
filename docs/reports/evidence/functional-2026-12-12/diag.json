@@ -1,0 +1,150 @@
+{
+  "docScrollWidth": 1265,
+  "docClientWidth": 1265,
+  "bodyScrollWidth": 1265,
+  "skeletons": 0,
+  "boxWpContent": {
+    "x": 15,
+    "y": 32,
+    "w": 1105,
+    "h": 1383,
+    "position": "static",
+    "direction": "rtl",
+    "zIndex": "auto",
+    "overflow": "visible",
+    "marginInlineStart": "160px"
+  },
+  "boxAdminMenuWrap": {
+    "x": 1120,
+    "y": 32,
+    "w": 160,
+    "h": 1046,
+    "position": "relative",
+    "direction": "rtl",
+    "zIndex": "9990",
+    "overflow": "visible",
+    "marginInlineStart": "0px"
+  },
+  "boxRoot": {
+    "x": 15,
+    "y": 221,
+    "w": 1085,
+    "h": 1129,
+    "position": "static",
+    "direction": "rtl",
+    "zIndex": "auto",
+    "overflow": "hidden auto",
+    "marginInlineStart": "0px"
+  },
+  "horizontalScrollbar": false,
+  "htmlLang": "fa-IR",
+  "htmlDir": "rtl",
+  "rootDir": "rtl",
+  "hasAppBar": true,
+  "boxWpAdminMenu": {
+    "x": 1120,
+    "y": 44,
+    "w": 160,
+    "h": 1022,
+    "position": "static",
+    "direction": "rtl",
+    "zIndex": "auto",
+    "overflow": "visible",
+    "marginInlineStart": "0px"
+  },
+  "boxWpBody": {
+    "x": 15,
+    "y": 32,
+    "w": 1085,
+    "h": 1383,
+    "position": "static",
+    "direction": "rtl",
+    "zIndex": "auto",
+    "overflow": "visible",
+    "marginInlineStart": "0px"
+  },
+  "boxMain": {
+    "x": 15,
+    "y": 286,
+    "w": 817,
+    "h": 1064,
+    "position": "static",
+    "direction": "rtl",
+    "zIndex": "auto",
+    "overflow": "visible",
+    "marginInlineStart": "0px"
+  },
+  "boxAppBar": {
+    "x": 15,
+    "y": 253,
+    "w": 1085,
+    "h": 65,
+    "position": "sticky",
+    "direction": "rtl",
+    "zIndex": "1201",
+    "overflow": "visible",
+    "marginInlineStart": "0px"
+  },
+  "boxPermanentDrawer": {
+    "x": 832,
+    "y": 286,
+    "w": 268,
+    "h": 688,
+    "position": "static",
+    "direction": "rtl",
+    "zIndex": "auto",
+    "overflow": "visible",
+    "marginInlineStart": "0px"
+  },
+  "boxDrawerPaper": {
+    "x": 832,
+    "y": 286,
+    "w": 268,
+    "h": 688,
+    "position": "sticky",
+    "direction": "rtl",
+    "zIndex": "1200",
+    "overflow": "auto",
+    "marginInlineStart": "0px"
+  },
+  "consoleErrors": [],
+  "failed": [],
+  "responses": [
+    {
+      "url": "http://projects.test/wp-json/dokan/v1/admin/notices/promo",
+      "status": 200,
+      "body": "[]"
+    },
+    {
+      "url": "http://projects.test/wp-json/dokan/v1/admin/notices/admin?scope=global",
+      "status": 200,
+      "body": "[]"
+    },
+    {
+      "url": "http://projects.test/wp-json/wp/v2/users/me?context=edit&_locale=user",
+      "status": 200,
+      "body": "{\"id\":181,\"username\":\"sma_e2e_admin\",\"name\":\"SMA E2E Admin\",\"first_name\":\"\",\"last_name\":\"\",\"email\":\"sma-e2e-admin@example.test\",\"url\":\"\",\"description\":\"\",\"link\":\"http://projects.test/author/sma_e2e_admin/\",\"locale\":\"fa_IR\",\"nickname\":\"sma_e2e_admin\",\"slug\":\"sma_e2e_admin\",\"roles\":[\"administrator\"],\"registered_date\":\"2026-12-06T09:23:00+00:00\",\"capabilities\":{\"switch_themes\":true,\"edit_themes\":true"
+    },
+    {
+      "url": "http://projects.test/wp-json/sma-admin/v1/principals",
+      "status": 200,
+      "body": "{\"items\":[{\"key\":\"single_vendor:site:1\",\"mode\":\"single\",\"type\":\"single_vendor\",\"status\":\"active\",\"label\":\"Synergy Systems\",\"provider\":null,\"provider_state\":\"not_applicable\",\"available\":true,\"operations\":[\"context\",\"associate\"]}],\"total\":1,\"claimable\":[],\"current\":null}"
+    },
+    {
+      "url": "http://projects.test/wp-json/sma-admin/v1/withdraws?page=1&per_page=5",
+      "status": 200,
+      "body": "{\"items\":[{\"id\":714,\"date\":\"2026-12-06 11:20:55\",\"amount\":150000,\"status\":4,\"status_label\":\"رد شده\",\"user\":{\"id\":183,\"display_name\":\"SMA E2E Representative\"},\"description\":\"SMA E2E fixture\"}],\"total\":1,\"page\":1,\"per_page\":5,\"total_pages\":1}"
+    },
+    {
+      "url": "http://projects.test/wp-json/sma-admin/v1/stats/dashboard",
+      "status": 200,
+      "body": "{\"representatives\":{\"total\":1,\"active\":1,\"fully_verified\":0,\"pending_verify\":1,\"commissions\":0,\"remain\":0},\"withdraws\":{\"counts\":{\"1\":0,\"2\":0,\"3\":0,\"4\":1},\"amounts\":{\"1\":0,\"2\":0,\"3\":0,\"4\":150000},\"processing\":0}}"
+    },
+    {
+      "url": "http://projects.test/wp-json/sma-admin/v1/ecosystem/summary",
+      "status": 200,
+      "body": "{\"representatives\":{\"total\":1,\"active\":1,\"pending\":1,\"commissions\":0,\"remain\":0},\"withdraws\":{\"counts\":{\"1\":0,\"2\":0,\"3\":0,\"4\":1},\"amounts\":{\"1\":0,\"2\":0,\"3\":0,\"4\":150000},\"processing\":0},\"agreements\":{\"total\":0,\"by_status\":{\"active\":0,\"suspended\":0,\"expired\":0,\"terminated\":0},\"by_category\":{\"representatives\":0,\"affiliates\":0,\"marketers\":0}},\"marketers\":{\"total\":0},\"affiliates\":{\"total\":0},\"modules\""
+    }
+  ],
+  "bodyTextSample": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 10\n\n\nنوشته‌ها\nهمهٔ نوشته‌ها\nافزودن نوشته\nدسته‌ها\nبرچسب‌ها\n\n\nرسانه\nکتابخانه\nافزودن پروندهٔ رسانه‌ای\n\n\nبرگه‌ها\nهمهٔ برگه‌ها\nافزودن برگه\n\n\nدیدگاه‌ها\n\n\nSynergy Commerce Partners\nSynergy Commerce Partners\nنمایندگی ها\nتاییدات نمایندگان 1\nبرداشت نمایندگی\nSynergy Admin App\n\n\nسینرژی: مجوزها\n\n\nدکان\nداشبورد\nبرداشت\nReverse Withdrawal\nفروشنده‌ها\nماژول‌ھا\nوضیعت\nPro Features\nراهنما\nتنظیمات\nChat with us\n\n\nووکامرس\nخانه\nسفارش‌ها\nمشتریان\nکدهای تخفیف\nگزارش‌ها\nپیکربندی\nوضعیت\nافزودنی‌ها\n\n\nمحصولات\nهمه محصولات\nافزودن محصول جدید\nبرندها\nدسته‌بندی‌ها\nبرچسب‌ها\nویژگی‌ها\nنقد و بررسی‌ها\n\n\nپرداخت‌‌ها\n\n\nSynergy Order Rules\nDashboard\nAll Rules\nCreate Rule\nVisual Builder\nCart Testing\nSample Carts\nNew Sample Cart\nReports\nExecution History\nUser Guide\nAbout\nSettings\n\n\nتجزیه و تحلیل\nبررسی اجمالی\nمحصولات\nدرآمد\nسفارش‌ها\nمتغیر‌ها\nدسته‌ها\nکدهای تخفیف\nمالیات\nدانلودها\nانبار\nپیکربندی\n\n\nبازاریابی\nبررسی اجمالی\nکدهای تخفیف\n\n\nRule Test\nTest Screen\nSettings\n\n\nنمایش\nپوسته 4\nطراحی\nسفارشی‌سازی\nابزارک‌ها\nفونت‌ها\nفهرست‌ها\nویرایشگر پرونده پوسته\n\n\nافزونه‌ها 5\nافزونه‌های نصب‌شده\nافزودن افزونه\nویرایشگر پرونده افزونه\n\n\nکاربران\nهمه کاربران\nافزودن کاربر\nشناسنامه\n\n\nابزارها\nابزارهای دردسترس\nدرون‌ریزی\nبرون‌بری\nسلامت سایت\nبرون‌بری دادهٔ شخصی\nپاک‌سازی اطلاعات شخصی\nعملیات برنامه ریزی شده\n\n\nتنظیمات\nعمومی\nاتصال‌دهنده‌ها\nنوشتن\nخواندن\nگفت‌وگو\nرسانه\nپیوندهای یکتا\nحریم خصوصی\n\n\nFakerPress\nSettings\nComments\nPosts\nTerms\nUsers\nجمع‌کردن فهرست\nدرباره وردپرس\nSynergy Systems\nزنده\n10\n10 به‌ر"
+}

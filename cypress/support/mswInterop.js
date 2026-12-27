@@ -90,11 +90,77 @@ export const representativeDetailFixture = {
     },
 };
 
+export const ecosystemSettingsFixture = {
+    representative: { label: '', commission_type: '', commission: '', writable: true },
+    defaults: {
+        fields: ['label', 'commission_type', 'commission'],
+        commissionTypes: ['fixed', 'percent', 'percentage', 'flat'],
+        precedence: ['representatives', 'principals', 'system'],
+        layers: {
+            system: { label: '', commission_type: '', commission: '' },
+            principals: {},
+            representatives: {
+                101: { label: 'پیش‌فرض نماینده', commission_type: 'fixed', commission: '5000' },
+            },
+        },
+        appliesTo: 'new_records_only',
+    },
+    modules: { representatives: true, affiliates: false, marketers: false, attribution: false, settlements: true },
+    settlement: { toggleable: true, note: 'settlements' },
+    payment_gateway: {
+        adapter: 'test_adapter',
+        adapter_available: true,
+        adapter_label: 'Test adapter (isolated, network-free, NOT a real gateway)',
+        adapters: [
+            {
+                id: 'test_adapter',
+                label: 'Test adapter (isolated, network-free, NOT a real gateway)',
+                mode: 'test',
+                production: false,
+                description: 'Deterministic local test adapter. It performs no network I/O and cannot prove real gateway connectivity.',
+            },
+        ],
+        callback_url: '/wp-json/sma-commercial/v1/settlement/payment/callback',
+        callback_secret_configured: false,
+        real_gateway_connected: false,
+        note: 'No real payment provider is connected or verified.',
+    },
+};
+
 export const withdrawsFixture = [
-    { id: 55, date: '2025-08-12 10:30:00', user: { display_name: 'علی رضایی' }, amount: 150000, status: 1, description: 'درخواست اول' },
-    { id: 56, date: '2025-08-14 12:00:00', user: { display_name: 'مریم صادقی' }, amount: 90000, status: 2, description: '' },
-    { id: 57, date: '2025-08-20 09:45:00', user: { display_name: 'حسین کاظمی' }, amount: 315000, status: 3, description: 'پرداخت بانکی' },
-    { id: 58, date: '2025-08-22 18:20:00', user: { display_name: 'سارا نوری' }, amount: 45000, status: 4, description: 'رد به دلیل مغایرت' },
+    {
+        id: 55,
+        date: '2025-08-12 10:30:00',
+        user: { display_name: 'علی رضایی' },
+        amount: 150000,
+        status: 1,
+        description: 'درخواست اول',
+        decision: { reason: '', decided_by: 0, decided_by_name: '', decided_at: '' },
+        history: [],
+    },
+    {
+        id: 56,
+        date: '2025-08-14 12:00:00',
+        user: { display_name: 'مریم صادقی' },
+        amount: 90000,
+        status: 2,
+        description: '',
+        decision: { reason: 'بررسی شد', decided_by: 1, decided_by_name: 'مدیر', decided_at: '2025-08-15 08:00:00' },
+        history: [
+            {
+                status: 2,
+                status_label: 'تأییدشده',
+                previous_status: 1,
+                previous_label: 'ارسال‌شده',
+                actor_id: 1,
+                actor_name: 'مدیر',
+                has_reason: true,
+                at: '2025-08-15 08:00:00',
+            },
+        ],
+    },
+    { id: 57, date: '2025-08-20 09:45:00', user: { display_name: 'حسین کاظمی' }, amount: 315000, status: 3, description: 'پرداخت بانکی', decision: { reason: '', decided_by: 0, decided_by_name: '', decided_at: '' }, history: [] },
+    { id: 58, date: '2025-08-22 18:20:00', user: { display_name: 'سارا نوری' }, amount: 45000, status: 4, description: 'رد به دلیل مغایرت', decision: { reason: 'مغایرت مبلغ', decided_by: 1, decided_by_name: 'مدیر', decided_at: '2025-08-23 09:00:00' }, history: [] },
 ];
 
 export const withdrawStatusLabels = {
@@ -346,6 +412,50 @@ export function installFlowNetworkIsland() {
         }
     });
 
+    cy.intercept('GET', route(`${REST_ROOT}/ecosystem/settings`), (req) => {
+        const pathname = recordRest(req);
+        if (applyOverride(req, serverOverrides.failGet, pathname)) {
+            return;
+        }
+        req.reply(ecosystemSettingsFixture);
+    });
+
+    cy.intercept('POST', route(`${REST_ROOT}/ecosystem/settings/payment-gateway`), (req) => {
+        const pathname = pathnameOf(req.url);
+        if (applyOverride(req, serverOverrides.failPost, pathname)) {
+            return;
+        }
+        recordRest(req, undefined, req.body);
+        const body = req.body || {};
+        const known = (ecosystemSettingsFixture.payment_gateway.adapters || []).some((a) => a.id === body.adapter);
+        if (!known) {
+            req.reply({
+                statusCode: 400,
+                body: { code: 'sma_payment_gateway_invalid_adapter', message: 'Unknown payment adapter.' },
+            });
+            return;
+        }
+        const hasSecret = Boolean(body.clear_secret) ? false : Boolean(body.callback_secret) || ecosystemSettingsFixture.payment_gateway.callback_secret_configured;
+        req.reply({
+            saved: true,
+            changed: body.adapter !== ecosystemSettingsFixture.payment_gateway.adapter,
+            secret_changed: Boolean(body.callback_secret) || Boolean(body.clear_secret),
+            secret_cleared: Boolean(body.clear_secret),
+            ...ecosystemSettingsFixture.payment_gateway,
+            adapter: body.adapter,
+            callback_secret_configured: hasSecret,
+        });
+    });
+
+    cy.intercept('POST', route(`${REST_ROOT}/ecosystem/settings/representative-defaults`), (req) => {
+        const pathname = pathnameOf(req.url);
+        if (applyOverride(req, serverOverrides.failPost, pathname)) {
+            return;
+        }
+        recordRest(req, undefined, req.body);
+        req.reply({ saved: true, scope: req.body && req.body.scope, layers: ecosystemSettingsFixture.defaults.layers });
+    });
+
     cy.intercept('GET', route(`${REST_ROOT}/commissions/orders`), (req) => {
         const pathname = recordRest(req);
         if (applyOverride(req, serverOverrides.failGet, pathname)) {
@@ -404,17 +514,17 @@ export function installFlowNetworkIsland() {
         req.reply({ items, total: items.length });
     });
 
-    /* ---- Phase 1 product mutations (GET contracts, reused in place) -- */
-    cy.intercept('GET', route(`${REST_SYNERGY}/updateproduct`), (req) => {
-        const pathname = recordRest(req);
+    /* ---- Product mutations: canonical POST JSON bodies (D-08) -------- */
+    cy.intercept('POST', route(`${REST_SYNERGY}/updateproduct`), (req) => {
+        const pathname = recordRest(req, undefined, req.body);
         if (applyOverride(req, serverOverrides.failGet, pathname)) {
             return;
         }
         req.reply({ status: 'success', message: 'updated' });
     });
 
-    cy.intercept('GET', route(`${REST_SYNERGY}/updateproductbybot`), (req) => {
-        const pathname = recordRest(req);
+    cy.intercept('POST', route(`${REST_SYNERGY}/updateproductbybot`), (req) => {
+        const pathname = recordRest(req, undefined, req.body);
         if (applyOverride(req, serverOverrides.failGet, pathname)) {
             return;
         }

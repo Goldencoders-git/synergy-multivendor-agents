@@ -138,7 +138,7 @@ class AttributionSuiteTests {
 		sma_commercial_seed_post( 100, 'product', 10 );
 		sma_commercial_seed_post( 101, 'product', 10 );
 		sma_commercial_seed_post( 105, 'product', 11 );
-		$GLOBALS['sma_com_options']['representative_permitted_admin_roles'] = [ 'seller' ];
+		$GLOBALS['sma_com_options']['synergy_representative_setting'] = [ 'representative_permitted_admin_roles' => [ [ 'id' => 'seller' ] ] ];
 		$GLOBALS['sma_com_options']['sma_commercial_modules']               = [
 			'representatives' => false,
 			'affiliates'      => true,
@@ -224,7 +224,7 @@ class AttributionSuiteTests {
 
 		// Vendor 11's authorizing role must be inside the permitted list:
 		// REMOVE the gate option so the skill check fails for seller 11.
-		$GLOBALS['sma_com_options']['representative_permitted_admin_roles'] = [ 'administrator' ];
+		$GLOBALS['sma_com_options']['synergy_representative_setting'] = [ 'representative_permitted_admin_roles' => [ [ 'id' => 'administrator' ] ] ];
 
 		$enroll = $w['affiliates']->enroll( 20 );
 		$w['affiliateAgreements']->createAgreement( 11, 11, 20, [], [], AgreementVocabulary::STATUS_ACTIVE );

@@ -146,6 +146,7 @@ final class FinancialSchemaInstaller {
 				claimed_at BIGINT UNSIGNED NOT NULL,
 				updated_at BIGINT UNSIGNED NOT NULL,
 				PRIMARY KEY (idempotency_key),
+				KEY idx_id (id),
 				UNIQUE KEY uq_attempt (attempt_uid),
 				KEY idx_state (state)
 			) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci",

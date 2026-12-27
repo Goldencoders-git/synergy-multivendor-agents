@@ -1,0 +1,184 @@
+All PHP unit runners (PHP 8.2.27, UTC 2026-12-24T15:32:45Z)
+=== tests/unit/run-admin-app-audit.php exit=0
+[PASS] the representative collection supports server-side search
+------------------------------------------------------------
+Passed: 20, Failed: 0, Total: 20
+=== tests/unit/run-admin-app-locale.php exit=0
+[PASS] the pending filter matches the menu-badge definition
+------------------------------------------------------------
+Passed: 28, Failed: 0, Total: 28
+=== tests/unit/run-admin-app-rest.php exit=0
+  [PASS] test_commission_orders_requires_user_id_with_400
+------------------------------------------------------------
+Passed: 20, Failed: 0, Total: 20
+=== tests/unit/run-admin-audit-store.php exit=0
+[PASS] a missing store makes record() fail closed
+------------------------------------------------------------
+Passed: 27, Failed: 0, Total: 27
+=== tests/unit/run-admin-withdraw-edit.php exit=0
+[PASS] the decision payload names the decider and the time
+------------------------------------------------------------
+Passed: 24, Failed: 0, Total: 24
+=== tests/unit/run-commercial-affiliates.php exit=0
+  [PASS] testModuleDisabledFailsClosedEverywhere
+------------------------------------------------------------
+Passed: 14, Failed: 0, Total: 14
+=== tests/unit/run-commercial-attribution.php exit=0
+  [PASS] testParticipantViewIsolation
+------------------------------------------------------------
+Passed: 11, Failed: 0, Total: 11
+=== tests/unit/run-commercial-commission.php exit=0
+  [PASS] testReplayOfRegisteredIsIdempotentRead
+------------------------------------------------------------
+Passed: 20, Failed: 0, Total: 20
+=== tests/unit/run-commercial-financial.php exit=0
+  [PASS] testNotificationFailureNeverChangesStatus
+------------------------------------------------------------
+Passed: 9, Failed: 0, Total: 9
+=== tests/unit/run-commercial-marketers.php exit=0
+  [PASS] testModuleDisabledFailsClosedEverywhere
+------------------------------------------------------------
+Passed: 15, Failed: 0, Total: 15
+=== tests/unit/run-commercial-representatives.php exit=0
+  [PASS] testReadVisibilityIsolation
+------------------------------------------------------------
+Passed: 17, Failed: 0, Total: 17
+=== tests/unit/run-commercial-security.php exit=0
+  [PASS] testCrossCategoryConflictSurfaces403
+  [PASS] testUnknownAgreementIs404WithoutLeak
+  [PASS] testAgreementListEnvelope
+=== tests/unit/run-commercial-woo-lifecycle.php exit=0
+  [PASS] testUnknownOrderFailsSafeInsideCage
+------------------------------------------------------------
+Passed: 8, Failed: 0, Total: 8
+=== tests/unit/run-commission-regression.php exit=0
+  [PASS] testMalformedPermittedRoleEntriesSkipped
+------------------------------------------------------------
+Passed: 16, Failed: 0, Total: 16
+=== tests/unit/run-core-contracts.php exit=0
+  [PASS] testKernelServicesAndEventSystemUnchanged
+------------------------------------------------------------
+Passed: 15, Failed: 0, Total: 15
+=== tests/unit/run-core-events.php exit=0
+  [PASS] testRealBootstrapAndIdentityContractsUnchanged
+------------------------------------------------------------
+Passed: 15, Failed: 0, Total: 15
+=== tests/unit/run-core-financial-durable.php exit=0
+Reminder: this suite proves CONTRACT LOGIC against a simulated
+SQL surface. Real multi-process MySQL guarantees (claim races,
+1213/1205, disconnect semantics) are NOT proven here.
+=== tests/unit/run-core-financial-journal.php exit=0
+Reminder: this suite proves CONTRACT LOGIC against a simulated
+SQL surface. Real multi-process MySQL guarantees (claim races,
+1213/1205, disconnect semantics) are NOT proven here.
+=== tests/unit/run-core-financial-p72.php exit=0
+Reminder: the durable tier runs against the CONTRACT SIMULATOR
+(NOT MySQL). Real multi-process MySQL guarantees are NOT proven
+here and are reported separately.
+=== tests/unit/run-core-financial-p73.php exit=0
+  [PASS] non-admin 403
+  [PASS] admin passes
+  [PASS] REST eligibility read
+=== tests/unit/run-core-financial-p74.php exit=0
+isolated TestPaymentAdapter. Real MySQL multi-process guarantees
+and REAL provider execution are NOT proven here (BLOCKED) and
+are reported separately.
+=== tests/unit/run-core-financial.php exit=0
+  [PASS] testContractAndEventSystemRegression
+------------------------------------------------------------
+Passed: 18, Failed: 0, Total: 18
+=== tests/unit/run-core-identity.php exit=0
+  [PASS] testRepAjaxAdminGateRealContract
+------------------------------------------------------------
+Passed: 15, Failed: 0, Total: 15
+=== tests/unit/run-core-kernel.php exit=0
+  [PASS] testRealPluginActivateRegistersRolesThenIdempotent
+------------------------------------------------------------
+Passed: 12, Failed: 0, Total: 12
+=== tests/unit/run-core-modules.php exit=0
+  [PASS] testContractValidatorRegression
+------------------------------------------------------------
+Passed: 22, Failed: 0, Total: 22
+=== tests/unit/run-core-notifications.php exit=0
+  [PASS] testKernelRegistrationAndP41ToP46Regression
+------------------------------------------------------------
+Passed: 15, Failed: 0, Total: 15
+=== tests/unit/run-core-roles.php exit=0
+  [PASS] testMarkerOptionIsTheOnlyOptionTouched
+------------------------------------------------------------
+Passed: 8, Failed: 0, Total: 8
+=== tests/unit/run-help-center.php exit=0
+[PASS] affiliate is a resolved portal identity
+------------------------------------------------------------
+Passed: 88, Failed: 0, Total: 88
+=== tests/unit/run-list-tables-sql-security.php exit=0
+  [PASS] testGetWaitingRepresentativesCapabilitiesKeyUsesPrefix
+------------------------------------------------------------
+Passed: 9, Failed: 0, Total: 9
+=== tests/unit/run-p81-access.php exit=0
+  [PASS] testDokanPresentPathStillRenders
+------------------------------------------------------------
+Passed: 22, Failed: 0, Total: 22
+=== tests/unit/run-p82-dokan-adapter.php exit=0
+  [PASS] operational
+------------------------------------------------------------
+Passed: 5, Failed: 0, Total: 5
+=== tests/unit/run-p82-portal.php exit=0
+  [PASS] testMalformedOrUnauthorizedMarketersCannotReceiveContact
+------------------------------------------------------------
+Passed: 38, Failed: 0, Total: 38
+=== tests/unit/run-p82-principal.php exit=0
+  [PASS] testAdminApiLegacyReportUsesRecordedDecisionsOnly
+------------------------------------------------------------
+Passed: 17, Failed: 0, Total: 17
+=== tests/unit/run-p83-financials.php exit=0
+  [PASS] testFinancialsRouteIsTheOnlySixthReadOnlyRoute
+----------------------------------------------------------------
+Passed: 15, Failed: 0, Total: 15
+=== tests/unit/run-p84-client.php exit=0
+  [PASS] testAssetsAreScopedAndLocalized
+----------------------------------------------------------------
+Passed: 12, Failed: 0, Total: 12
+=== tests/unit/run-p85-notifications.php exit=0
+  [PASS] testVendorInboxUsesDokanProviderPrincipalWhenActive
+----------------------------------------------------------------
+Passed: 10, Failed: 0, Total: 10
+=== tests/unit/run-p9-notifications.php exit=0
+P9 notifications: 139 passed, 0 failed.
+=== tests/unit/run-principal-panel.php exit=0
+  [PASS] testPrincipalHelpGuideIsRoleScoped
+------------------------------------------------------------
+Passed: 7, Failed: 0, Total: 7
+=== tests/unit/run-representative-ajax-security.php exit=0
+  [PASS] testRepresentativeRequestStatusAdminNonceAccepted
+------------------------------------------------------------
+Passed: 10, Failed: 0, Total: 10
+=== tests/unit/run-representative-defaults.php exit=0
+[PASS] the legacy option is read, never written
+------------------------------------------------------------
+Passed: 24, Failed: 0, Total: 24
+=== tests/unit/run-representative-helpers.php exit=0
+  [PASS] testGetTarikhReturnsProductionCalendar
+------------------------------------------------------------
+Passed: 8, Failed: 0, Total: 8
+=== tests/unit/run-representative-metabox-security.php exit=0
+  [PASS] testSaveHooksInertWithoutFields
+------------------------------------------------------------
+Passed: 7, Failed: 0, Total: 7
+=== tests/unit/run-representative-products-security.php exit=0
+  [PASS] testSubmitFeedBadNonceRejected
+------------------------------------------------------------
+Passed: 16, Failed: 0, Total: 16
+=== tests/unit/run-representative-verify-form-security.php exit=0
+  [PASS] testAddressSelfValidNonceInvalidFieldNoWrite
+------------------------------------------------------------
+Passed: 12, Failed: 0, Total: 12
+=== tests/unit/run-representative-withdraw-security.php exit=0
+  [PASS] testP75ValidationNumericAmountKeepsLegacyBalanceDecision
+------------------------------------------------------------
+Passed: 8, Failed: 0, Total: 8
+=== tests/unit/run-withdraw-admin-delete-security.php exit=0
+  [PASS] testAdminDeleteForgedIdsRejected
+------------------------------------------------------------
+Passed: 6, Failed: 0, Total: 6
+TOTAL=46 FAIL=0

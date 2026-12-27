@@ -69,6 +69,7 @@ use SMA\Commercial\Shared\CommercialGateway;
 use SMA\Commercial\Shared\CommercialResult;
 use SMA\Core\Financial\Durable\FinancialChartOfAccounts;
 use SMA\Core\Financial\Durable\FinancialCurrencies;
+use SMA\Core\Financial\Durable\FinancialDbInterface;
 use SMA\Core\Financial\Durable\FinancialDurableLedger;
 use SMA\Core\Financial\Durable\FinancialJournalLedger;
 use SMA\Core\Financial\Durable\FinancialJournalRecovery;
@@ -123,6 +124,10 @@ if ( file_exists( $plugin_root . '/vendor/autoload.php' ) ) {
 require_once $plugin_root . '/tests/unit/support/commercial-wp-stubs.php';
 require_once $plugin_root . '/tests/unit/support/p72-journal-simulator.php';
 require_once $plugin_root . '/tests/unit/support/p72-refund-lease-db.php';
+// P7.4: the shared Representative funding control resolves through the
+// P7.3 settlement bridge (leases + rollup + records probe) — loaded,
+// never modified.
+require_once $plugin_root . '/tests/unit/support/p73-settlement-db.php';
 
 if ( ! class_exists( P72Identity::class ) ) {
 	/** Identity double with a programmable capability map. */
@@ -222,6 +227,156 @@ if ( ! class_exists( P72RecordingDispatcher::class ) ) {
 	}
 }
 
+if ( ! class_exists( P72RepLeaseOutageDb::class ) ) {
+	/**
+	 * J3 test support (P74-D4): delegating FinancialDbInterface bridge
+	 * that injects ONE scoped failure — the shared Representative lease
+	 * acquisition (GET_LOCK of the given name) is UNAVAILABLE (lock
+	 * system down, typed FinancialStorageException) while every other
+	 * statement forwards verbatim to the inner settlement bridge
+	 * (leases, rollup, records probe, engine queries). Models a
+	 * provider outage scoped to the rep lease: the refund must fail
+	 * closed AND release the per-obligation lease it already holds.
+	 */
+	class P72RepLeaseOutageDb implements FinancialDbInterface {
+
+		/** @var FinancialDbInterface The inner settlement bridge. */
+		private $inner;
+
+		/** @var string The rep lease name whose acquisition fails. */
+		private $repName;
+
+		/**
+		 * @param FinancialDbInterface $inner
+		 * @param string               $repName
+		 */
+		public function __construct( $inner, $repName ) {
+			$this->inner   = $inner;
+			$this->repName = (string) $repName;
+		}
+
+		/**
+		 * @param string                $sql
+		 * @param array<int,scalar|int> $params
+		 * @return array<int,array<string,mixed>>
+		 */
+		public function query( $sql, array $params = array() ) {
+			if ( strpos( (string) $sql, 'GET_LOCK' ) !== false
+				&& isset( $params[0] ) && (string) $params[0] === $this->repName ) {
+				throw new FinancialStorageException( 'rep lease system down', FinancialStorageException::OUTCOME_DEFINITE );
+			}
+
+			return $this->inner->query( $sql, $params );
+		}
+
+		/**
+		 * @param string                $sql
+		 * @param array<int,scalar|int> $params
+		 * @return int
+		 */
+		public function exec( $sql, array $params = array() ) {
+			return $this->inner->exec( $sql, $params );
+		}
+
+		/** @return void */
+		public function begin() {
+			$this->inner->begin();
+		}
+
+		/** @return void */
+		public function commit() {
+			$this->inner->commit();
+		}
+
+		/** @return void */
+		public function rollBack() {
+			$this->inner->rollBack();
+		}
+
+		/** @return void */
+		public function reconnect() {
+			$this->inner->reconnect();
+		}
+
+		/**
+		 * @return string
+		 */
+		public function prefix() {
+			return $this->inner->prefix();
+		}
+
+		/**
+		 * @return bool
+		 */
+		public function transactionInventoryProbe() {
+			return $this->inner->transactionInventoryProbe();
+		}
+
+		/**
+		 * @return int
+		 */
+		public function openTransactionsCount() {
+			return $this->inner->openTransactionsCount();
+		}
+	}
+}
+
+if ( ! class_exists( P72ThrowingRefundDispatcher::class ) ) {
+	/**
+	 * J3 test support (P74-D4): records every event, then THROWS on the
+	 * commission refund-processed event — models an outage in the
+	 * post-commit recording span (the durable engine already committed
+	 * and the allocation entry is already persisted). The refund's
+	 * finally must still release BOTH leases, and the replay must be
+	 * an idempotent read.
+	 */
+	class P72ThrowingRefundDispatcher implements EventDispatcherInterface {
+
+		/** @var array<int, mixed> */
+		public $events = [];
+
+		/**
+		 * @param object $event
+		 * @return EventResult
+		 */
+		public function dispatch( $event ) {
+			$this->events[] = $event;
+			if ( (string) $event->name() === AttributionVocabulary::EVENT_COMMISSION_REFUND_PROCESSED ) {
+				throw new \RuntimeException( 'recording span outage' );
+			}
+
+			return EventResult::notDispatchable( $event->name() );
+		}
+
+		/**
+		 * @param string   $eventName
+		 * @param callable $listener
+		 * @return void
+		 */
+		public function subscribe( $eventName, $listener ) {
+			unset( $eventName, $listener );
+		}
+
+		/**
+		 * @param callable $subscriber
+		 * @return void
+		 */
+		public function registerSubscriber( $subscriber ) {
+			unset( $subscriber );
+		}
+
+		/**
+		 * @param string $eventName
+		 * @return int
+		 */
+		public function listenerCount( $eventName ) {
+			unset( $eventName );
+
+			return 0;
+		}
+	}
+}
+
 /**
  * P7.2 financial integration suite.
  */
@@ -261,7 +416,7 @@ class P72FinancialSuite {
 		sma_commercial_seed_user( 1, [ 'administrator' ], [ 'manage_options' => true ] );
 		sma_commercial_seed_post( 100, 'product', 10 );
 		sma_commercial_seed_post( 105, 'product', 10 );
-		$GLOBALS['sma_com_options']['representative_permitted_admin_roles'] = [ 'seller' ];
+		$GLOBALS['sma_com_options']['synergy_representative_setting'] = [ 'representative_permitted_admin_roles' => [ [ 'id' => 'seller' ] ] ];
 		$GLOBALS['sma_com_options']['sma_commercial_modules']               = [
 			'representatives' => false,
 			'affiliates'      => true,
@@ -288,13 +443,21 @@ class P72FinancialSuite {
 		};
 
 		// P7.2 corrective: the refund service runs EVERY per-obligation
-		// allocation decision under the durable lease. The world wires a
-		// lease CONNECTION simulator (one connection per module instance;
-		// its static registry models the server's advisory-lock table and
-		// is reset per world).
+		// allocation decision under the durable lease. P7.4 corrective:
+		// the SAME provider also backs the Representative funding
+		// control (shared lease + authoritative posted-balance read +
+		// durable-key recovery probe), so the world wires the P7.3
+		// settlement bridge over the durable journal simulator — it
+		// models the advisory-lock registry (static, shared "server"),
+		// the payable rollup, the records probe AND falls through to
+		// the journal simulator's own GET_LOCK for the explicit
+		// per-obligation lease tests. Each world is its own "server".
 		\P72LeaseDb::$locks = [];
-		$leaseProvider = static function () {
-			return new \P72LeaseDb();
+		\P73SettlementDb::$locks = [];
+		$leaseProvider = static function () use ( $holder ) {
+			return new \P73SettlementDb(
+				$holder->db instanceof FinancialDbInterface ? $holder->db : new \JrnFakeDb()
+			);
 		};
 
 		$module = new AttributionModule( $dispatcher, $gateway, $identityProvider, $financialProvider, $leaseProvider );
@@ -377,6 +540,9 @@ class P72FinancialSuite {
 		$db      = new \JrnFakeDb();
 		$options = [];
 		$this->installer( $db )->install();
+		// P7.4: the world's lease/funding provider resolves to THIS
+		// durable handle once the durable world exists (see world()).
+		$w['holder']->db = $db;
 
 		$registry = new FinancialOperationRegistry();
 		$engine   = new FinancialEngine(
@@ -596,10 +762,20 @@ class P72FinancialSuite {
 	 * @param int   $product
 	 * @return int Obligation id.
 	 */
-	private function repFundedObligation( array $w, $orderId, $marketerId = 21, $repId = 55, $amount = 5.0, $line = 50.0, $product = 100 ) {
+	private function repFundedObligation( array $w, $orderId, $marketerId = 21, $repId = 55, $amount = 5.0, $line = 50.0, $product = 110 ) {
 		$GLOBALS['sma_com_options']['sma_commercial_modules']['marketers'] = true;
 		sma_commercial_seed_user( $marketerId, [] );
-		sma_commercial_seed_user( $repId, [ 'representative' ] );
+		// The rep holds the representative role AND a permitted seller
+		// role: the ONLY production path where payer=representative can
+		// ever reach status `calculated` (the qualifyingAgreement recheck
+		// requires agreement.vendor === attribution.vendor, and a
+		// rep-sponsored agreement's vendor IS the representative — so
+		// the item vendor must be the representative itself).
+		sma_commercial_seed_user( $repId, [ 'seller', 'representative' ] );
+		// The product belongs to the rep's own catalogue (post author =
+		// the rep), which is what makes the rep-sponsored agreement
+		// qualify at compute time.
+		sma_commercial_seed_post( $product, 'product', $repId );
 
 		$marketers   = new \SMA\Commercial\Marketers\MarketerEnrollmentService( $w['dispatcher'], $w['gateway'] );
 		$agreements  = new \SMA\Commercial\Marketers\MarketerAgreementService( $w['dispatcher'], $w['gateway'], $marketers );
@@ -1217,8 +1393,22 @@ class P72FinancialSuite {
 	}
 
 	public function t51_decreaseAdjustmentIsTheMirror() {
-		$w      = $this->world();
-		$w['engine'] = $this->engineFor( $w );
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+
+		// P7.4: a Representative DECREASE is gated on posted funding —
+		// seed it first through the SAME durable engine (increase =
+		// credit beneficiary_payable / representative:55).
+		$seed = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative',
+			'beneficiary'     => 55,
+			'direction'       => 'increase',
+			'amount'          => '3.00',
+			'currency'        => 'IRR',
+			'reason'          => 'funding seed',
+		], $durable['engine'] );
+		$this->assertSameValue( 'seed committed', true, $seed->isSuccess() );
+
 		$out = $w['adjustments']->create( 1, [
 			'beneficiaryType' => 'representative',
 			'beneficiary'     => 55,
@@ -1228,7 +1418,7 @@ class P72FinancialSuite {
 			'reason'          => 'duplicate payout correction',
 			'sourceKind'      => 'dispute',
 			'sourceRef'       => 'case-77',
-		], $w['engine'] );
+		], $durable['engine'] );
 
 		$this->assertSameValue( 'committed', true, $out->isSuccess() );
 		$record = $w['adjustments']->readForAdmin( (int) $out->value()['adjustment'] );
@@ -1703,22 +1893,29 @@ class P72FinancialSuite {
 	}
 
 	public function t71_adjustmentListingIsFiltered() {
-		$w      = $this->world();
-		$w['engine'] = $this->engineFor( $w );
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+
+		// P7.4: the Representative decrease is gated on posted funding —
+		// seed it first (this seed is ALSO a listed adjustment record).
+		$w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'increase',
+			'amount' => '5', 'currency' => 'IRR', 'reason' => 'funding seed',
+		], $durable['engine'] );
 		$w['adjustments']->create( 1, [
 			'beneficiaryType' => 'affiliate', 'beneficiary' => 20, 'direction' => 'increase',
 			'amount' => '1', 'currency' => 'IRR', 'reason' => 'one',
-		], $w['engine'] );
+		], $durable['engine'] );
 		$w['adjustments']->create( 1, [
 			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
 			'amount' => '2', 'currency' => 'IRR', 'reason' => 'two',
-		], $w['engine'] );
+		], $durable['engine'] );
 
 		$all  = $w['adjustments']->listForAdmin( [] );
-		$this->assertSameValue( 'two records listed', 2, count( $all ) );
+		$this->assertSameValue( 'three records listed', 3, count( $all ) );
 		$rep  = $w['adjustments']->listForAdmin( [ 'beneficiaryType' => 'representative' ] );
-		$this->assertSameValue( 'filtered listing', 1, count( $rep ) );
-		$this->assertSameValue( 'filter matches', 'decrease', $rep[0]['direction'] );
+		$this->assertSameValue( 'filtered listing', 2, count( $rep ) );
+		$this->assertSameValue( 'filter matches decrease', 'decrease', $rep[1]['direction'] );
 	}
 
 	/* ==================================================================
@@ -1750,11 +1947,21 @@ class P72FinancialSuite {
 		$durable = $this->durableWorld( $w );
 		$id      = $this->repFundedObligation( $w, 9601 );
 
+		// P7.4 Representative funding gate: seed the representative's
+		// posted funding (increase = credit beneficiary_payable /
+		// representative:55) — registration may commit at EXACT
+		// equality (5.00 available, 5.00 funded).
+		$seed = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'increase',
+			'amount' => '5.00', 'currency' => 'IRR', 'reason' => 'funding seed',
+		], $durable['engine'] );
+		$this->assertSameValue( 'funding seed committed', true, $seed->isSuccess() );
+
 		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
 		$this->assertSameValue( 'rep-funded registration commits', true, $register->isSuccess() && $register->value()['action'] === 'registered' );
-		$this->assertSameValue( 'one inline journal entry', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'seed + registration journal entries', 2, $durable['db']->entryCount() );
 
-		$uid  = (string) $durable['db']->recordRow( 1 )['attempt_uid'];
+		$uid  = (string) $durable['db']->recordRow( 2 )['attempt_uid'];
 		$journal = $durable['journal'];
 		$row     = $journal->entryRowForSourceAttempt( $uid );
 		$lines   = $journal->linesForEntry( (string) $row['entry_uid'] );
@@ -1868,20 +2075,52 @@ class P72FinancialSuite {
 		$durable = $this->durableWorld( $w );
 		$id      = $this->repFundedObligation( $w, 9605 );
 
-		$request = new FinancialOperationRequest( $this->admin(), [ 'obligation_id' => $id, 'order_id' => 9605 ], 'register' . $id );
-		$first   = $durable['engine']->execute( $request, AttributionModule::FIN_OP_ID );
-		$this->assertSameValue( 'first registration commits', FinancialOperationResult::STATUS_COMMITTED, $first->status() );
-		$this->assertSameValue( 'one journal entry', 1, $durable['db']->entryCount() );
+		// P7.4 Representative funding gate: seed posted funding first
+		// (5.00 available for a 5.00 registration — exact equality).
+		$seed = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'increase',
+			'amount' => '5.00', 'currency' => 'IRR', 'reason' => 'funding seed',
+		], $durable['engine'] );
+		$this->assertSameValue( 'funding seed committed', true, $seed->isSuccess() );
 
-		$second = $durable['engine']->execute( $request, AttributionModule::FIN_OP_ID );
-		$this->assertSameValue( 'replay is DUPLICATED (exactly-once key)', FinancialOperationResult::STATUS_DUPLICATED, $second->status() );
-		$this->assertSameValue( 'duplicate processing: still ONE journal entry (no second financial effect)', 1, $durable['db']->entryCount() );
-
-		// The service-level duplicate path refuses a registered obligation
-		// typed — never a second registration attempt.
 		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
-		$this->assertSameValue( 'service-level duplicate registration refused typed', AttributionVocabulary::ERR_INVALID_STATUS, $register->code() );
-		$this->assertSameValue( 'still ONE journal entry', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'first registration commits', true, $register->isSuccess() && $register->value()['action'] === 'registered' );
+		$this->assertSameValue( 'seed + one registration entry', 2, $durable['db']->entryCount() );
+
+		// Raw replay of the SAME exactly-once key with the BYTE-IDENTICAL
+		// service context (mirrors CommissionService::registerComputed):
+		// DUPLICATED — never a second financial effect.
+		$ob = $w['gateway']->readCommission( $id );
+		$context = [
+			'obligation_id' => $id,
+			'order_id'      => (int) $ob['order'],
+			'product_id'    => (int) $ob['product'],
+			'attribution_id' => (int) $ob['attribution'],
+			'party_id'      => (int) $ob['party'],
+			'level'         => (int) $ob['level'],
+			'agreement_id'  => (int) $ob['agreement'],
+			'mode'          => (string) $ob['mode'],
+			'type'          => (string) $ob['type'],
+			'amount'        => (string) (float) $ob['amount'],
+			'payer'         => (string) $ob['payer'],
+			'payer_vendor'  => (int) $ob['payerVendor'],
+			'payer_rep'     => (int) $ob['payerRep'],
+			'funding'       => (string) $ob['funding'],
+			'rule_version'  => AttributionVocabulary::RULE_VERSION,
+		];
+		$replay = $durable['engine']->execute(
+			new FinancialOperationRequest( $this->admin(), $context, CommissionService::FIN_OP_KEY_PREFIX . $id ),
+			AttributionModule::FIN_OP_ID
+		);
+		$this->assertSameValue( 'replay is DUPLICATED (exactly-once key)', FinancialOperationResult::STATUS_DUPLICATED, $replay->status() );
+		$this->assertSameValue( 'duplicate processing: still TWO journal entries (seed + registration, no second financial effect)', 2, $durable['db']->entryCount() );
+
+		// The service-level duplicate path is an IDEMPOTENT READ of the
+		// registered obligation (established behavior) — never a second
+		// registration attempt.
+		$again = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'service-level duplicate registration is an idempotent read', 'already_registered', $again->value()['action'] );
+		$this->assertSameValue( 'still TWO journal entries', 2, $durable['db']->entryCount() );
 	}
 
 	public function t86_bothPayerStaysUnresolvedAndNeverRegisters() {
@@ -1896,6 +2135,957 @@ class P72FinancialSuite {
 		$ob = $w['gateway']->readCommission( $id );
 		$this->assertSameValue( 'funding stays both_split_unresolved', AttributionVocabulary::FUNDING_BOTH_SPLIT_UNRESOLVED, (string) $ob['funding'] );
 		$this->assertSameValue( 'status stays pending_funding', AttributionVocabulary::COMM_STATUS_PENDING_FUNDING, (string) $ob['status'] );
+	}
+
+	/* ==================================================================
+	 * J2 — P7.4 Representative funding control (owner-approved
+	 * 2026-11-15): the registration gate, the shared rep lease and the
+	 * representative debit-adjustment gate.
+	 *
+	 * MODEL: the durable world wires the P7.3 settlement bridge as the
+	 * lease/funding provider (leases + posted-balance rollup + records
+	 * probe). Each world is its own "server" (static lock registry,
+	 * reset per world). Funding is seeded through the SAME durable
+	 * engine via an admin increase adjustment (a real posted credit to
+	 * the representative subledger — never a synthetic balance).
+	 * THE SIMULATOR IS NOT MYSQL: these tests exercise the gate/lease
+	 * LOGIC deterministically; real multi-process MySQL evidence
+	 * remains BLOCKED and is never claimed.
+	 * ============================================================== */
+
+	/**
+	 * The authoritative posted payable balance of ONE representative,
+	 * computed from the TEST side through the SAME bridge the services
+	 * use (P73SettlementDb intercepts the rollup shape; params:
+	 * currency, account, subledgerType, beneficiaryRef).
+	 *
+	 * @param \JrnFakeDb $db      Durable handle.
+	 * @param int        $repId
+	 * @param string     $currency
+	 * @return string DECIMAL(20,6)-shaped balance.
+	 */
+	private function repBalance( \JrnFakeDb $db, $repId, $currency = 'IRR' ) {
+		$bridge = new \P73SettlementDb( $db );
+		$rows   = $bridge->query(
+			'SELECT COALESCE(SUM(CASE WHEN l.direction = \'credit\' THEN l.amount ELSE -l.amount END), 0) AS balance'
+			. ' FROM ' . $bridge->prefix() . 'sma_financial_journal_lines l'
+			. ' INNER JOIN ' . $bridge->prefix() . 'sma_financial_journal_entries e ON e.entry_uid = l.entry_uid'
+			. ' WHERE e.status = \'posted\' AND e.currency = ?'
+			. ' AND l.account_code = ?'
+			. ' AND l.subledger_type = ? AND l.beneficiary_ref = ?',
+			[ $currency, FinancialChartOfAccounts::BENEFICIARY_PAYABLE, 'representative', (string) (int) $repId ]
+		);
+		if ( count( $rows ) !== 1 || ! isset( $rows[0]['balance'] ) ) {
+			throw new \Exception( 'fixture: representative rollup unavailable' );
+		}
+
+		return (string) $rows[0]['balance'];
+	}
+
+	/**
+	 * Hold the SHARED representative lease from ANOTHER session (a
+	 * fresh bridge instance = a fresh connection token; the static
+	 * registry is the shared "server"). The SAME instance must be
+	 * passed to releaseRepLease (session-scoped lock semantics).
+	 *
+	 * @param \P73SettlementDb $bridge The OTHER session's connection.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function holdRepLease( \P73SettlementDb $bridge ) {
+		return $bridge->query( 'SELECT GET_LOCK( ?, 0 ) AS lock_result', [ CommissionService::REP_LEASE_PREFIX . '55' ] );
+	}
+
+	/**
+	 * Release the SHARED representative lease (the SAME holder's
+	 * session — the lock dies with the connection, never across).
+	 *
+	 * @param \P73SettlementDb $bridge The SAME holder's connection.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function releaseRepLease( \P73SettlementDb $bridge ) {
+		return $bridge->query( 'SELECT RELEASE_LOCK( ? ) AS lock_result', [ CommissionService::REP_LEASE_PREFIX . '55' ] );
+	}
+
+	/**
+	 * Seed the representative's posted funding through the durable
+	 * engine (admin increase adjustment = a real posted credit).
+	 *
+	 * @param array  $w       world()
+	 * @param array  $durable durableWorld()
+	 * @param string $amount
+	 * @return CommercialResult
+	 */
+	private function seedRepFunding( array $w, array $durable, $amount ) {
+		$seed = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'increase',
+			'amount' => $amount, 'currency' => 'IRR', 'reason' => 'funding seed',
+		], $durable['engine'] );
+		if ( ! $seed->isSuccess() ) {
+			throw new \Exception( 'fixture: funding seed refused: ' . json_encode( $seed->value() ) );
+		}
+
+		return $seed;
+	}
+
+	public function t87_insufficientRepFundingRefusedTypedNoPosting() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repFundedObligation( $w, 9607 );
+
+		$this->seedRepFunding( $w, $durable, '2.00' ); // 2.00 < 5.00 asked.
+
+		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'insufficient funding refused typed', false, $register->isSuccess() );
+		$this->assertSameValue( 'typed code', AttributionVocabulary::ERR_INSUFFICIENT_REP_FUNDING, $register->code() );
+		$this->assertSameValue( 'typed detail', 'representative_funding', $register->detail() );
+		$this->assertSameValue( 'NO posting (seed only)', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'status stays calculated (recoverable)', AttributionVocabulary::COMM_STATUS_CALCULATED, (string) $w['gateway']->readCommission( $id )['status'] );
+		$this->assertSameValue( 'balance unchanged by the refusal', '2.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'shared lease released even on refusal', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	public function t88_exactBoundaryCommitsThenGateRefusesNotBusy() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repFundedObligation( $w, 9608 );
+
+		$this->seedRepFunding( $w, $durable, '5.00' ); // EXACT equality permitted.
+
+		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'exact-boundary registration commits', true, $register->isSuccess() && $register->value()['action'] === 'registered' );
+		$this->assertSameValue( 'funding fully consumed (resulting balance 0)', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+
+		// A SECOND rep-payer registration for the SAME representative
+		// must reach the FUNDING gate — NOT the lease-busy refusal. If
+		// the first registration had leaked its lease (each acquireLease
+		// call constructs a NEW bridge session, so a leaked lock stays
+		// held "server-side"), this would fail with ERR_REP_LEASE_BUSY.
+		// (The second fixture needs its own product: a product already
+		// assigned to one marketer network conflicts at attribution.)
+		$id2 = $this->repFundedObligation( $w, 9609, 22, 55, 5.0, 50.0, 111 );
+		$this->assertSameValue( 'second obligation is rep-funded', AgreementVocabulary::PAYER_REPRESENTATIVE, (string) $w['gateway']->readCommission( $id2 )['payer'] );
+
+		$second = $w['commissions']->registerComputed( $id2, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'second registration refused by the GATE (lease was released in finally)', AttributionVocabulary::ERR_INSUFFICIENT_REP_FUNDING, $second->code() );
+		$this->assertSameValue( 'refusal detail', 'representative_funding', $second->detail() );
+		$this->assertSameValue( 'no posting for the refusal (seed + first registration only)', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'second obligation stays calculated', AttributionVocabulary::COMM_STATUS_CALCULATED, (string) $w['gateway']->readCommission( $id2 )['status'] );
+	}
+
+	public function t89_contendedSharedLeaseRefusedTypedThenRecovers() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repFundedObligation( $w, 9612 );
+
+		$this->seedRepFunding( $w, $durable, '5.00' );
+
+		// Another "process" (fresh connection token) holds the SHARED
+		// representative lease — e.g. a concurrent rep debit adjustment.
+		$other = new \P73SettlementDb( $durable['db'] );
+		$this->assertSameValue( 'other session acquires the shared rep lease', '1', (string) $this->holdRepLease( $other )[0]['lock_result'] );
+
+		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'contended lease refused typed', false, $register->isSuccess() );
+		$this->assertSameValue( 'typed code', AttributionVocabulary::ERR_REP_LEASE_BUSY, $register->code() );
+		$this->assertSameValue( 'typed detail', 'funding_lease', $register->detail() );
+		$this->assertSameValue( 'NO posting while contended', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'status stays calculated', AttributionVocabulary::COMM_STATUS_CALCULATED, (string) $w['gateway']->readCommission( $id )['status'] );
+
+		// The holder releases: the SAME registration proceeds (recovery).
+		$this->releaseRepLease( $other );
+		$register2 = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'registration proceeds after the lease frees', true, $register2->isSuccess() && $register2->value()['action'] === 'registered' );
+		$this->assertSameValue( 'exactly one registration posting (seed + registration)', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'lease released after the commit (no leak)', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	public function t87b_unwiredLeaseProviderFailsClosed() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repFundedObligation( $w, 9613 );
+
+		// BARE construction (production wiring ALWAYS supplies the
+		// provider): the funding gate cannot run unserialized — the
+		// balance read is equally unavailable — so the rep-funded path
+		// is fail-closed, typed and recoverable.
+		$bare = new CommissionService( $w['dispatcher'], $w['gateway'], new CommissionCalculator() );
+		$register = $bare->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'unwired boundary refused typed', false, $register->isSuccess() );
+		$this->assertSameValue( 'typed code', AttributionVocabulary::ERR_REP_LEASE_UNAVAILABLE, $register->code() );
+		$this->assertSameValue( 'typed detail', 'funding_lease', $register->detail() );
+		$this->assertSameValue( 'NO posting at all', 0, $durable['db']->entryCount() );
+		$this->assertSameValue( 'status stays calculated', AttributionVocabulary::COMM_STATUS_CALCULATED, (string) $w['gateway']->readCommission( $id )['status'] );
+	}
+
+	public function t87c_crashRecoveryCommittedKeySkipsGateAndAnchors() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repFundedObligation( $w, 9614 );
+		$ob      = $w['gateway']->readCommission( $id );
+
+		// The CRASH window: the engine commits the funding debit BEFORE
+		// the commitRegistration anchor is written (direct durable
+		// engine execute — the obligation stays `calculated`, NO seed:
+		// the crash may happen after any funding state).
+		$direct = $durable['engine']->execute(
+			new FinancialOperationRequest( $this->admin(), [
+				'obligation_id' => $id,
+				'order_id'      => (int) $ob['order'],
+				'product_id'    => (int) $ob['product'],
+				'attribution_id' => (int) $ob['attribution'],
+				'party_id'      => (int) $ob['party'],
+				'level'         => (int) $ob['level'],
+				'agreement_id'  => (int) $ob['agreement'],
+				'mode'          => (string) $ob['mode'],
+				'type'          => (string) $ob['type'],
+				'amount'        => (string) (float) $ob['amount'],
+				'payer'         => (string) $ob['payer'],
+				'payer_vendor'  => (int) $ob['payerVendor'],
+				'payer_rep'     => (int) $ob['payerRep'],
+				'funding'       => (string) $ob['funding'],
+				'rule_version'  => AttributionVocabulary::RULE_VERSION,
+			], CommissionService::FIN_OP_KEY_PREFIX . $id ),
+			AttributionModule::FIN_OP_ID
+		);
+		$this->assertSameValue( 'direct execute commits (crash before the anchor)', FinancialOperationResult::STATUS_COMMITTED, $direct->status() );
+		$this->assertSameValue( 'funding debit posted WITHOUT any seed (crash state)', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'rep balance now negative (unrecovered crash)', '-5.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'obligation STILL calculated (anchor missing)', AttributionVocabulary::COMM_STATUS_CALCULATED, (string) $w['gateway']->readCommission( $id )['status'] );
+
+		// The service's recovery pass: the committed durable key is
+		// probed BEFORE the funding gate — the recovery must anchor to
+		// its own prior commitment, never be refused by it (the gate
+		// would refuse at balance 0: no seed) and never burn funding
+		// twice.
+		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'recovery anchors through DUPLICATED (already_registered)', true, $register->isSuccess() && $register->value()['action'] === 'already_registered' );
+		$this->assertSameValue( 'obligation registered (anchor written)', AttributionVocabulary::COMM_STATUS_REGISTERED, (string) $w['gateway']->readCommission( $id )['status'] );
+		$this->assertSameValue( 'NO second posting (exactly-once key)', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance unchanged by the recovery', '-5.000000', $this->repBalance( $durable['db'], 55 ) );
+	}
+
+	public function t87d_repRefundRestoresFundingBalance() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repFundedObligation( $w, 9615 );
+
+		$this->seedRepFunding( $w, $durable, '5.00' );
+		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'rep-funded registration commits', true, $register->isSuccess() && $register->value()['action'] === 'registered' );
+		$this->assertSameValue( 'funding fully consumed by the registration debit', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+
+		// The service refund path: the payer-aware reversal mirrors the
+		// ORIGINAL rep funding — debit the receiving marketer payable /
+		// credit the ORIGINAL representative subledger (bounded by the
+		// remaining refundable; once per allocation).
+		$w['holder']->engine = $durable['engine']; // Service resolves the durable engine.
+		sma_commercial_seed_refund( 8345, 9615, 50.0, [ [ 110, 1, 50.0 ] ] );
+		$out = $w['refunds']->processRefund( 9615, 8345 );
+		$this->assertSameValue( 'refund processed', 'reversed', (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'full refund reverses the full share', '5.00', (string) $out->value()['items'][0]['amount'] );
+		$this->assertSameValue( 'refund restores the representative funding balance', '5.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'every lease released after the refund', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/* ==================================================================
+	 * J3 — P74-D4 Representative-debiting refunds (owner-approved
+	 * 2026-11-16): the shared Representative lease extends to refund
+	 * operations that debit a representative beneficiary_payable
+	 * subledger.
+	 *
+	 * MODEL: the attribution engine only produces affiliate/marketer
+	 * beneficiary kinds today, so a Representative-beneficiary
+	 * obligation is built through DIRECT gateway inserts (mirrors the
+	 * p74 approvedRepBatch convention — DEFENSIVE reachability). The
+	 * vendor-payer refund posting debits
+	 * beneficiary_payable('representative', party) — exactly the shape
+	 * the shared lease guards. Contention uses a SECOND settlement
+	 * bridge instance (fresh connection token) over the SAME static
+	 * registry. THE SIMULATOR IS NOT MYSQL.
+	 * ============================================================== */
+
+	/**
+	 * ONE REGISTERED vendor-payer obligation whose BENEFICIARY is a
+	 * REPRESENTATIVE (direct gateway inserts): the refund posting
+	 * debits the representative payable subledger.
+	 *
+	 * @param array $w       world()
+	 * @param int   $orderId
+	 * @param float $amount  Commission amount.
+	 * @param float $line    Line total (allocation basis).
+	 * @param int   $product
+	 * @return int Obligation id.
+	 */
+	private function repBeneficiaryObligation( array $w, $orderId, $amount = 5.0, $line = 50.0, $product = 120 ) {
+		sma_commercial_seed_user( 55, [ 'seller', 'representative' ] );
+		sma_commercial_seed_post( $product, 'product', 10 );
+		sma_commercial_seed_order( $orderId, 'completed', [ [ $product, 1, $line ] ] );
+
+		$attributionId = $w['gateway']->insertAttribution( [
+			'order'       => $orderId,
+			'product'     => $product,
+			'vendor'      => 10,
+			'kind'        => 'representative',
+			'party'       => 55,
+			'agreement'   => 0,
+			'assignment'  => 0,
+			'sponsorRep'  => 0,
+			'sponsorType' => '',
+			'status'      => AttributionVocabulary::ATTR_STATUS_ATTRIBUTED,
+			'fingerprint' => 'fixture-rep-' . $orderId,
+			'history'     => [],
+		] );
+		if ( $attributionId === null ) {
+			throw new \Exception( 'fixture: rep attribution unpersistable' );
+		}
+
+		$obligationId = $w['gateway']->insertCommission( [
+			'order'       => $orderId,
+			'product'     => $product,
+			'attribution' => $attributionId,
+			'party'       => 55,
+			'level'       => 1,
+			'agreement'   => 0,
+			'mode'        => 'additive',
+			'type'        => 'fixed',
+			'amount'      => $amount,
+			'payer'       => AgreementVocabulary::PAYER_VENDOR,
+			'payerVendor' => 10,
+			'payerRep'    => 0,
+			'funding'     => AttributionVocabulary::FUNDING_RESOLVED,
+			'pool'        => 0.0,
+			'status'      => AttributionVocabulary::COMM_STATUS_REGISTERED,
+			'basis'       => [ 'line_total' => $line ],
+			'history'     => [],
+		] );
+		if ( $obligationId === null ) {
+			throw new \Exception( 'fixture: rep-beneficiary obligation unpersistable' );
+		}
+		$this->assertSameValue( 'fixture: rep-beneficiary obligation registered', AttributionVocabulary::COMM_STATUS_REGISTERED, (string) $w['gateway']->readCommission( $obligationId )['status'] );
+
+		return $obligationId;
+	}
+
+	/**
+	 * A RefundService over the SAME world wiring with test-injectable
+	 * boundaries (J3 failure-path injections). Each lease-provider
+	 * call resolves a FRESH settlement-bridge session (one connection
+	 * per acquire — exactly the world provider shape).
+	 *
+	 * @param array         $w             world()
+	 * @param callable|null $identity      fn(): IdentityInterface (defaults
+	 *      to the world admin identity; a throwing closure injects an
+	 *      exception inside the lease-held execution region).
+	 * @param callable|null $leaseProvider fn(): FinancialDbInterface
+	 *      (defaults to the world bridge; an outage wrapper injects a
+	 *      scoped lock-system failure).
+	 * @return RefundService
+	 */
+	private function j3RefundService( array $w, $identity = null, $leaseProvider = null ) {
+		$financial = static function () use ( $w ) {
+			return $w['holder']->engine instanceof FinancialEngine ? $w['holder']->engine : null;
+		};
+		$identity = $identity !== null ? $identity : static function () {
+			return new P72Identity( 1, [ 'manage_options' => true ] );
+		};
+		$leaseProvider = $leaseProvider !== null ? $leaseProvider : static function () use ( $w ) {
+			return new \P73SettlementDb(
+				$w['holder']->db instanceof FinancialDbInterface ? $w['holder']->db : new \JrnFakeDb()
+			);
+		};
+
+		return new RefundService( $w['dispatcher'], $w['gateway'], $identity, $financial, $leaseProvider );
+	}
+
+	/**
+	 * J3 seeded crash-recovery variant (owner-approved evidence
+	 * improvement): the SAME crash window as t87c, but the
+	 * representative's balance is SEEDED first, so the committed
+	 * funding debit keeps the posted balance NONNEGATIVE and the
+	 * recovery anchors without a duplicate debit.
+	 */
+	public function t87e_seededRepCrashRecoveryBalanceStaysNonnegative() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repFundedObligation( $w, 9618 );
+		$ob      = $w['gateway']->readCommission( $id );
+
+		// 1. Sufficient, nonnegative initial balance.
+		$this->seedRepFunding( $w, $durable, '5.00' );
+		$this->assertSameValue( 'seeded balance is sufficient and nonnegative', '5.000000', $this->repBalance( $durable['db'], 55 ) );
+
+		// 2. The funding debit commits BEFORE the status anchor (the
+		//    crash window: direct durable engine execute, no anchor).
+		$direct = $durable['engine']->execute(
+			new FinancialOperationRequest( $this->admin(), [
+				'obligation_id' => $id,
+				'order_id'      => (int) $ob['order'],
+				'product_id'    => (int) $ob['product'],
+				'attribution_id' => (int) $ob['attribution'],
+				'party_id'      => (int) $ob['party'],
+				'level'         => (int) $ob['level'],
+				'agreement_id'  => (int) $ob['agreement'],
+				'mode'          => (string) $ob['mode'],
+				'type'          => (string) $ob['type'],
+				'amount'        => (string) (float) $ob['amount'],
+				'payer'         => (string) $ob['payer'],
+				'payer_vendor'  => (int) $ob['payerVendor'],
+				'payer_rep'     => (int) $ob['payerRep'],
+				'funding'       => (string) $ob['funding'],
+				'rule_version'  => AttributionVocabulary::RULE_VERSION,
+			], CommissionService::FIN_OP_KEY_PREFIX . $id ),
+			AttributionModule::FIN_OP_ID
+		);
+		$this->assertSameValue( 'funding debit committed before the anchor', FinancialOperationResult::STATUS_COMMITTED, $direct->status() );
+		$this->assertSameValue( 'exactly one funding debit (seed + debit)', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance stays NONNEGATIVE after the crash debit', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'obligation STILL calculated (anchor missing)', AttributionVocabulary::COMM_STATUS_CALCULATED, (string) $w['gateway']->readCommission( $id )['status'] );
+
+		// 3./4. Recovery recognizes the committed durable key: anchors
+		//    without a second debit.
+		$register = $w['commissions']->registerComputed( $id, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'recovery anchors through DUPLICATED (already_registered)', true, $register->isSuccess() && $register->value()['action'] === 'already_registered' );
+		$this->assertSameValue( 'obligation registered (anchor written)', AttributionVocabulary::COMM_STATUS_REGISTERED, (string) $w['gateway']->readCommission( $id )['status'] );
+		$this->assertSameValue( 'NO duplicate debit (still seed + one debit)', 2, $durable['db']->entryCount() );
+
+		// 5. Final balance nonnegative.
+		$this->assertSameValue( 'final balance nonnegative', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+	}
+
+	/**
+	 * A Representative-beneficiary refund acquires BOTH leases (the
+	 * per-obligation lease AND the shared rep lease), posts the
+	 * reversal exactly once and releases BOTH (successful path).
+	 */
+	public function t90_repDebitingRefundHoldsBothLeasesReleasesBoth() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9700 );
+
+		// Seed the rep payable so the reversal keeps the posted balance
+		// at zero (the seed is a real posted credit through the engine).
+		$this->seedRepFunding( $w, $durable, '5.00' );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8360, 9700, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$out = $w['refunds']->processRefund( 9700, 8360 );
+		$this->assertSameValue( 'rep-debiting refund posts', 'reversed', (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'full reversal amount', '5.00', (string) $out->value()['items'][0]['amount'] );
+		$this->assertSameValue( 'rep balance drained to exactly zero', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'per-obligation lease released', false, isset( \P73SettlementDb::$locks[ RefundService::LEASE_PREFIX . $id ] ) );
+		$this->assertSameValue( 'shared rep lease released', false, isset( \P73SettlementDb::$locks[ RefundService::REP_LEASE_PREFIX . '55' ] ) );
+		$this->assertSameValue( 'every lease released', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * The shared rep lease BUSY: typed `rep_lease_busy` refusal, no
+	 * posting, no allocation entry, the per-obligation lease is
+	 * RELEASED (never leaked), and the refund proceeds once the lease
+	 * frees (recovery).
+	 */
+	public function t91_repLeaseBusyRefusesTypedReleasesObligationLeaseThenRecovers() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9701 );
+
+		// Another "process" holds the SHARED rep lease.
+		$other = new \P73SettlementDb( $durable['db'] );
+		$this->assertSameValue( 'other session acquires the shared rep lease', '1', (string) $this->holdRepLease( $other )[0]['lock_result'] );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8361, 9701, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$out = $w['refunds']->processRefund( 9701, 8361 );
+		$this->assertSameValue( 'typed rep_lease_busy', RefundService::LEASE_RESULT_REP_BUSY, (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'NO posting', 0, $durable['db']->entryCount() );
+		$this->assertSameValue( 'NO allocation entry', [], $w['gateway']->readCommissionRefundAlloc( $id ) );
+		$this->assertSameValue( 'obligation lease released (rep refusal does not leak it)', false, isset( \P73SettlementDb::$locks[ RefundService::LEASE_PREFIX . $id ] ) );
+		$this->assertSameValue( 'only the contending rep lease remains', 1, count( \P73SettlementDb::$locks ) );
+
+		// The holder releases: the SAME refund proceeds (recovery).
+		$this->releaseRepLease( $other );
+		$out2 = $w['refunds']->processRefund( 9701, 8361 );
+		$this->assertSameValue( 'refund proceeds after the lease frees', 'reversed', (string) $out2->value()['items'][0]['result'] );
+		$this->assertSameValue( 'exactly one refund posting', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'every lease released after recovery', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * The per-obligation lease BUSY: the established `allocation_busy`
+	 * precedence is retained — the rep lease is NOT even attempted
+	 * (acquisition order: obligation first, rep second), nothing
+	 * posts, and the refund proceeds after the contender releases.
+	 * (Also the refund-vs-refund race for one obligation: the second
+	 * process refuses typed while the first holds the lease.)
+	 */
+	public function t92_obligationLeaseBusyPrecedesRepLeaseAcquisition() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9702 );
+
+		// Another "process" holds THIS obligation's allocation lease
+		// (e.g. a concurrent refund for the same obligation).
+		$other = new \P73SettlementDb( $durable['db'] );
+		$this->assertSameValue( 'other session acquires the obligation lease', '1', (string) $other->query( 'SELECT GET_LOCK( ?, 0 ) AS lock_result', [ RefundService::LEASE_PREFIX . $id ] )[0]['lock_result'] );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8362, 9702, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$out = $w['refunds']->processRefund( 9702, 8362 );
+		$this->assertSameValue( 'established allocation_busy precedence', RefundService::LEASE_RESULT_BUSY, (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'NO posting', 0, $durable['db']->entryCount() );
+		$this->assertSameValue( 'rep lease was NOT attempted (deterministic order)', false, isset( \P73SettlementDb::$locks[ RefundService::REP_LEASE_PREFIX . '55' ] ) );
+
+		// The contender releases: the refund proceeds normally.
+		$other->query( 'SELECT RELEASE_LOCK( ? ) AS lock_result', [ RefundService::LEASE_PREFIX . $id ] );
+		$out2 = $w['refunds']->processRefund( 9702, 8362 );
+		$this->assertSameValue( 'refund proceeds after the contender releases', 'reversed', (string) $out2->value()['items'][0]['result'] );
+		$this->assertSameValue( 'exactly one refund posting', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'every lease released', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * Unwired lease provider: a Representative-debiting refund fails
+	 * CLOSED (`rep_lease_unavailable`, nothing posted) — while a
+	 * NON-representative refund in the SAME bare construction keeps
+	 * the pre-corrective unwired behavior (posts, no lease required).
+	 */
+	public function t93_unwiredProviderRepRefundFailsClosedNonRepLegacyKept() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9703 );
+
+		// BARE construction (production wiring ALWAYS supplies the
+		// provider) — mirrors t87b for the refund surface: NO lease
+		// provider wired at all.
+		$financial = static function () use ( $w ) {
+			return $w['holder']->engine instanceof FinancialEngine ? $w['holder']->engine : null;
+		};
+		$bare = new RefundService( $w['dispatcher'], $w['gateway'], static function () {
+			return new P72Identity( 1, [ 'manage_options' => true ] );
+		}, $financial );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8363, 9703, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$out = $bare->processRefund( 9703, 8363 );
+		$this->assertSameValue( 'unwired boundary refused typed (fail-closed)', RefundService::LEASE_RESULT_REP_UNAVAILABLE, (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'NO posting', 0, $durable['db']->entryCount() );
+		$this->assertSameValue( 'NO allocation entry', [], $w['gateway']->readCommissionRefundAlloc( $id ) );
+
+		// The NON-representative path in the SAME bare construction
+		// keeps the pre-corrective behavior: the refund posts without
+		// any lease (legacy unwired construction).
+		$aid     = $this->affiliateObligation( $w, 9704 );
+		$regA    = $w['commissions']->registerComputed( $aid, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'fixture: affiliate obligation registers', true, $regA->isSuccess() );
+		sma_commercial_seed_refund( 8364, 9704, 50.0, [ [ 100, 1, 50.0 ] ] );
+		$out2 = $bare->processRefund( 9704, 8364 );
+		$this->assertSameValue( 'non-rep refund keeps the unwired legacy behavior', 'reversed', (string) $out2->value()['items'][0]['result'] );
+		$this->assertSameValue( 'registration + affiliate refund postings', 2, $durable['db']->entryCount() );
+	}
+
+	/**
+	 * The refund and the rep-funded REGISTRATION serialize on the SAME
+	 * named lock: while the lease is held elsewhere BOTH refuse typed;
+	 * after the release BOTH proceed (deterministic, serialized).
+	 */
+	public function t94_sameLockSerializesRefundAgainstRegistration() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9705 );
+		$regId   = $this->repFundedObligation( $w, 9706 );
+
+		$this->seedRepFunding( $w, $durable, '10.00' ); // refund(5) + registration(5).
+
+		// Another "process" holds the SHARED rep lease.
+		$other = new \P73SettlementDb( $durable['db'] );
+		$this->assertSameValue( 'other session acquires the shared rep lease', '1', (string) $this->holdRepLease( $other )[0]['lock_result'] );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8365, 9705, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$refunded  = $w['refunds']->processRefund( 9705, 8365 );
+		$registered = $w['commissions']->registerComputed( $regId, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'refund refused on the SAME lock', RefundService::LEASE_RESULT_REP_BUSY, (string) $refunded->value()['items'][0]['result'] );
+		$this->assertSameValue( 'registration refused on the SAME lock', AttributionVocabulary::ERR_REP_LEASE_BUSY, $registered->code() );
+		$this->assertSameValue( 'NO posting beyond the seed', 1, $durable['db']->entryCount() );
+
+		// The holder releases: BOTH proceed, serialized.
+		$this->releaseRepLease( $other );
+		$out2 = $w['refunds']->processRefund( 9705, 8365 );
+		$this->assertSameValue( 'refund proceeds after the release', 'reversed', (string) $out2->value()['items'][0]['result'] );
+		$reg2 = $w['commissions']->registerComputed( $regId, $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'registration proceeds after the release', true, $reg2->isSuccess() && $reg2->value()['action'] === 'registered' );
+		$this->assertSameValue( 'exactly seed + refund + registration postings', 3, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance fully serialized (10 - 5 - 5)', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'every lease released', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * The refund and the Representative DEBIT ADJUSTMENT serialize on
+	 * the SAME named lock: both refuse typed while contended; both
+	 * proceed after the release (deterministic order in the test).
+	 */
+	public function t95_sameLockSerializesRefundAgainstRepDebitAdjustment() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9707 );
+
+		$this->seedRepFunding( $w, $durable, '7.00' ); // refund(5) + decrease(2).
+
+		// Another "process" holds the SHARED rep lease.
+		$other = new \P73SettlementDb( $durable['db'] );
+		$this->assertSameValue( 'other session acquires the shared rep lease', '1', (string) $this->holdRepLease( $other )[0]['lock_result'] );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8366, 9707, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$refunded   = $w['refunds']->processRefund( 9707, 8366 );
+		$decreased  = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
+			'amount' => '2.00', 'currency' => 'IRR', 'reason' => 'contended correction',
+		], $durable['engine'] );
+		$this->assertSameValue( 'refund refused on the SAME lock', RefundService::LEASE_RESULT_REP_BUSY, (string) $refunded->value()['items'][0]['result'] );
+		$this->assertSameValue( 'rep debit adjustment refused on the SAME lock', AttributionVocabulary::ERR_REP_LEASE_BUSY, $decreased->code() );
+		$this->assertSameValue( 'NO posting beyond the seed', 1, $durable['db']->entryCount() );
+
+		// The holder releases: BOTH proceed, serialized.
+		$this->releaseRepLease( $other );
+		$out2 = $w['refunds']->processRefund( 9707, 8366 );
+		$this->assertSameValue( 'refund proceeds after the release', 'reversed', (string) $out2->value()['items'][0]['result'] );
+		$dec2 = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
+			'amount' => '2.00', 'currency' => 'IRR', 'reason' => 'contended correction',
+		], $durable['engine'] );
+		$this->assertSameValue( 'rep debit adjustment proceeds after the release', true, $dec2->isSuccess() && $dec2->value()['action'] === 'recorded' );
+		$this->assertSameValue( 'exactly seed + refund + decrease postings', 3, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance fully serialized (7 - 5 - 2)', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'every lease released', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * The shared rep lease UNAVAILABLE (lock-system outage scoped to
+	 * the rep lease name): typed `rep_lease_unavailable`, nothing
+	 * posted, and the per-obligation lease the operation already
+	 * holds is RELEASED (fail-closed, never leaked). The refund then
+	 * proceeds on a retry through the normally-wired service.
+	 */
+	public function t96_repLeaseUnavailableFailsClosedReleasesObligationLease() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9708 );
+
+		// The lease provider wraps the settlement bridge with ONE
+		// scoped outage: the rep-name GET_LOCK throws (lock system
+		// down); every other statement forwards verbatim.
+		$outage = static function () use ( $w ) {
+			$bridge = new \P73SettlementDb(
+				$w['holder']->db instanceof FinancialDbInterface ? $w['holder']->db : new \JrnFakeDb()
+			);
+
+			return new P72RepLeaseOutageDb( $bridge, RefundService::REP_LEASE_PREFIX . '55' );
+		};
+		$service = $this->j3RefundService( $w, null, $outage );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8367, 9708, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$out = $service->processRefund( 9708, 8367 );
+		$this->assertSameValue( 'typed rep_lease_unavailable (fail-closed)', RefundService::LEASE_RESULT_REP_UNAVAILABLE, (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'NO posting', 0, $durable['db']->entryCount() );
+		$this->assertSameValue( 'NO allocation entry', [], $w['gateway']->readCommissionRefundAlloc( $id ) );
+		$this->assertSameValue( 'obligation lease RELEASED on the outage path (no leak)', 0, count( \P73SettlementDb::$locks ) );
+
+		// Retry through the normally-wired service: the refund proceeds.
+		$out2 = $w['refunds']->processRefund( 9708, 8367 );
+		$this->assertSameValue( 'refund proceeds on retry', 'reversed', (string) $out2->value()['items'][0]['result'] );
+		$this->assertSameValue( 'exactly one refund posting', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'every lease released after the retry', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * An exception inside the lease-held execution region (injected at
+	 * the identity boundary, immediately before the durable engine
+	 * call — the engine itself is a contained final boundary): BOTH
+	 * leases are released, nothing is posted, and the retry through
+	 * the normal service posts exactly once ('reversed').
+	 */
+	public function t97_exceptionInExecutionRegionReleasesBothLeases() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9709 );
+
+		$throwingIdentity = static function () {
+			throw new \RuntimeException( 'identity boundary outage' );
+		};
+		$service = $this->j3RefundService( $w, $throwingIdentity );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8368, 9709, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$threw = $this->assertThrows( 'exception inside the lease-held region propagates', \RuntimeException::class, function () use ( $service ) {
+			$service->processRefund( 9709, 8368 );
+		} );
+		$this->assertSameValue( 'the exception is the injected one', 'identity boundary outage', $threw !== null ? $threw->getMessage() : '' );
+		$this->assertSameValue( 'NO posting', 0, $durable['db']->entryCount() );
+		$this->assertSameValue( 'NO allocation entry', [], $w['gateway']->readCommissionRefundAlloc( $id ) );
+		$this->assertSameValue( 'BOTH leases released on the exception path', 0, count( \P73SettlementDb::$locks ) );
+
+		// Retry through the normal service: exactly-once posting.
+		$out = $w['refunds']->processRefund( 9709, 8368 );
+		$this->assertSameValue( 'retry posts exactly once (reversed)', 'reversed', (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'exactly one refund posting', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'every lease released after the retry', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * An exception in the POST-COMMIT recording span (the durable
+	 * engine already committed and the allocation entry is already
+	 * persisted; the event dispatch throws): BOTH leases are released,
+	 * and the replay is an idempotent read ('posted') with NO second
+	 * posting — the existing recovery/idempotency guarantees hold.
+	 */
+	public function t98_exceptionInRecordingSpanReleasesLeasesRecoversIdempotent() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9710 );
+
+		// A RefundService whose dispatcher throws on the refund-processed
+		// event (post-commit recording span outage).
+		$throwing  = new P72ThrowingRefundDispatcher();
+		$financial = static function () use ( $w ) {
+			return $w['holder']->engine instanceof FinancialEngine ? $w['holder']->engine : null;
+		};
+		$leaseProvider = static function () use ( $w ) {
+			return new \P73SettlementDb(
+				$w['holder']->db instanceof FinancialDbInterface ? $w['holder']->db : new \JrnFakeDb()
+			);
+		};
+		$service = new RefundService( $throwing, $w['gateway'], static function () {
+			return new P72Identity( 1, [ 'manage_options' => true ] );
+		}, $financial, $leaseProvider );
+		$this->seedRepFunding( $w, $durable, '5.00' );
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8369, 9710, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$this->assertThrows( 'recording-span exception propagates', \RuntimeException::class, function () use ( $service ) {
+			$service->processRefund( 9710, 8369 );
+		} );
+		$this->assertSameValue( 'the durable engine already committed (seed + refund)', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'the allocation entry is already persisted', 'posted', (string) $w['gateway']->readCommissionRefundAlloc( $id )[0]['state'] );
+		$this->assertSameValue( 'BOTH leases released on the exception path', 0, count( \P73SettlementDb::$locks ) );
+
+		// The replay is an idempotent read: NO second posting.
+		$out2 = $w['refunds']->processRefund( 9710, 8369 );
+		$this->assertSameValue( 'replay is the idempotent posted state', AttributionVocabulary::REFUND_ALLOC_POSTED, (string) $out2->value()['items'][0]['result'] );
+		$this->assertSameValue( 'still exactly one refund posting', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance unchanged by the replay', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+	}
+
+	/**
+	 * The cumulative guard INSIDE both leases: partial refunds, then
+	 * multiple valid cumulative refunds, then an EXCEEDING refund is
+	 * refused typed ('refused_exceeds', recorded, NO posting).
+	 */
+	public function t99_cumulativeGuardPartialAndMultipleRefundsRemainCorrect() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$id      = $this->repBeneficiaryObligation( $w, 9711 );
+
+		$this->seedRepFunding( $w, $durable, '5.00' );
+		$w['holder']->engine = $durable['engine'];
+
+		// Partial refund 1: 20.00 of the 50.00 line → floor(5 × 20/50) = 2.00.
+		sma_commercial_seed_refund( 8370, 9711, 20.0, [ [ 120, 1, 20.0 ] ] );
+		$r1 = $w['refunds']->processRefund( 9711, 8370 );
+		$this->assertSameValue( 'partial refund 1 posts', 'reversed', (string) $r1->value()['items'][0]['result'] );
+		$this->assertSameValue( 'partial refund 1 amount', '2.00', (string) $r1->value()['items'][0]['amount'] );
+
+		// Multiple valid cumulative refunds: another 20.00 → 2.00 more.
+		sma_commercial_seed_refund( 8371, 9711, 20.0, [ [ 120, 1, 20.0 ] ] );
+		$r2 = $w['refunds']->processRefund( 9711, 8371 );
+		$this->assertSameValue( 'second cumulative refund posts', 'reversed', (string) $r2->value()['items'][0]['result'] );
+		$this->assertSameValue( 'second cumulative refund amount', '2.00', (string) $r2->value()['items'][0]['amount'] );
+
+		// The EXCEEDING refund: remaining refundable is 1.00, the asked
+		// share is 2.00 → refused typed, recorded, NO posting.
+		sma_commercial_seed_refund( 8372, 9711, 20.0, [ [ 120, 1, 20.0 ] ] );
+		$r3 = $w['refunds']->processRefund( 9711, 8372 );
+		$this->assertSameValue( 'exceeding refund refused typed', 'refused_exceeds', (string) $r3->value()['items'][0]['result'] );
+		$this->assertSameValue( 'exceeding refund amount reported', '2.00', (string) $r3->value()['items'][0]['amount'] );
+
+		$this->assertSameValue( 'exactly seed + two refund postings', 3, $durable['db']->entryCount() );
+		$this->assertSameValue( 'cumulative total stays within the obligation', '1.000000', $this->repBalance( $durable['db'], 55 ) );
+
+		// The allocation history is append-only and exact.
+		$alloc = $w['gateway']->readCommissionRefundAlloc( $id );
+		$this->assertSameValue( 'three allocation entries (2 posted + 1 refused)', 3, count( $alloc ) );
+		$this->assertSameValue( 'first entry posted', AttributionVocabulary::REFUND_ALLOC_POSTED, (string) $alloc[0]['state'] );
+		$this->assertSameValue( 'second entry posted', AttributionVocabulary::REFUND_ALLOC_POSTED, (string) $alloc[1]['state'] );
+		$this->assertSameValue( 'third entry refused_exceeds', AttributionVocabulary::REFUND_ALLOC_EXCEEDS, (string) $alloc[2]['state'] );
+		$this->assertSameValue( 'every lease released', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * A duplicate/replayed refund (SAME refund id processed twice)
+	 * never posts twice: the replay is the idempotent observable read.
+	 */
+	public function t100_duplicateRefundReplayNeverDoublePosts() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$this->repBeneficiaryObligation( $w, 9712 );
+
+		$this->seedRepFunding( $w, $durable, '5.00' );
+		$w['holder']->engine = $durable['engine'];
+
+		sma_commercial_seed_refund( 8373, 9712, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$first = $w['refunds']->processRefund( 9712, 8373 );
+		$this->assertSameValue( 'first processing posts', 'reversed', (string) $first->value()['items'][0]['result'] );
+
+		// EXACT replay: the pair was already processed.
+		$replay = $w['refunds']->processRefund( 9712, 8373 );
+		$this->assertSameValue( 'replay is the idempotent posted state', AttributionVocabulary::REFUND_ALLOC_POSTED, (string) $replay->value()['items'][0]['result'] );
+		$this->assertSameValue( 'replay reports the original amount', '5.00', (string) $replay->value()['items'][0]['amount'] );
+		$this->assertSameValue( 'still exactly seed + one refund posting', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance unchanged by the replay', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'every lease released', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	/**
+	 * NO new balance restriction (P74-D4 is serialization ONLY): a
+	 * Representative-debiting refund posts even when the
+	 * representative's posted balance is INSUFFICIENT (zero) — the
+	 * posted balance simply goes negative, exactly the pre-corrective
+	 * financial meaning of a refund.
+	 */
+	public function t101_repDebitingRefundPostsBeyondInsufficientBalance() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+		$this->repBeneficiaryObligation( $w, 9713 );
+
+		// NO funding seed at all: the representative's posted balance
+		// is 0.000000 — the refund STILL posts (no balance gate).
+		$this->assertSameValue( 'precondition: zero posted balance', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+
+		$w['holder']->engine = $durable['engine'];
+		sma_commercial_seed_refund( 8374, 9713, 50.0, [ [ 120, 1, 50.0 ] ] );
+		$out = $w['refunds']->processRefund( 9713, 8374 );
+		$this->assertSameValue( 'refund posts despite the insufficient balance', 'reversed', (string) $out->value()['items'][0]['result'] );
+		$this->assertSameValue( 'full reversal amount', '5.00', (string) $out->value()['items'][0]['amount'] );
+		$this->assertSameValue( 'posted balance goes negative (unrestricted)', '-5.000000', $this->repBalance( $durable['db'], 55 ) );
+		$this->assertSameValue( 'exactly one refund posting', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'every lease released', 0, count( \P73SettlementDb::$locks ) );
+	}
+
+	public function t51a_repDecreaseInsufficientTypedNoPostingThenRecovers() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+
+		$input = [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
+			'amount' => '2.00', 'currency' => 'IRR', 'reason' => 'duplicate payout correction',
+		];
+
+		// NO funding at all: the debit is refused typed, nothing posted,
+		// nothing recorded.
+		$refused = $w['adjustments']->create( 1, $input, $durable['engine'] );
+		$this->assertSameValue( 'insufficient rep funding refused typed', false, $refused->isSuccess() );
+		$this->assertSameValue( 'typed code', AttributionVocabulary::ERR_INSUFFICIENT_REP_FUNDING, $refused->code() );
+		$this->assertSameValue( 'typed detail', 'representative_funding', $refused->detail() );
+		$this->assertSameValue( 'NO posting', 0, $durable['db']->entryCount() );
+		$this->assertSameValue( 'NO record', 0, count( $w['adjustments']->listForAdmin( [] ) ) );
+
+		// Funding arrives: the SAME adjustment content now commits
+		// (recovery — the refusal never consumed anything).
+		$this->seedRepFunding( $w, $durable, '3.00' );
+		$ok = $w['adjustments']->create( 1, $input, $durable['engine'] );
+		$this->assertSameValue( 'adjustment commits after funding', true, $ok->isSuccess() && $ok->value()['action'] === 'recorded' );
+		$this->assertSameValue( 'seed + decrease posting', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance after the decrease', '1.000000', $this->repBalance( $durable['db'], 55 ) );
+	}
+
+	public function t51b_repDecreaseExactBoundaryThenGateRefusesNotBusy() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+
+		$this->seedRepFunding( $w, $durable, '2.00' );
+
+		// EXACT equality permitted (resulting balance 0).
+		$exact = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
+			'amount' => '2.00', 'currency' => 'IRR', 'reason' => 'exact correction',
+		], $durable['engine'] );
+		$this->assertSameValue( 'exact-boundary decrease commits', true, $exact->isSuccess() && $exact->value()['action'] === 'recorded' );
+		$this->assertSameValue( 'funding fully consumed', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+
+		// A DIFFERENT decrease (new content token) must reach the FUNDING
+		// gate — NOT the lease-busy refusal (the first decrease released
+		// the shared lease in its finally).
+		$second = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
+			'amount' => '0.50', 'currency' => 'IRR', 'reason' => 'follow-up correction',
+		], $durable['engine'] );
+		$this->assertSameValue( 'second decrease refused by the GATE (lease released in finally)', AttributionVocabulary::ERR_INSUFFICIENT_REP_FUNDING, $second->code() );
+		$this->assertSameValue( 'NO posting for the refusal (seed + first decrease)', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance still 0', '0.000000', $this->repBalance( $durable['db'], 55 ) );
+	}
+
+	public function t51c_repDecreaseReplayIsAlreadyRecordedSkippingGate() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+
+		$this->seedRepFunding( $w, $durable, '5.00' );
+
+		$input = [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
+			'amount' => '2.00', 'currency' => 'IRR', 'reason' => 'correction',
+			'sourceKind' => 'dispute', 'sourceRef' => 'case-88',
+		];
+		$first = $w['adjustments']->create( 1, $input, $durable['engine'] );
+		$this->assertSameValue( 'first decrease commits', true, $first->isSuccess() && $first->value()['action'] === 'recorded' );
+		$seq = (int) $first->value()['financial_seq'];
+
+		// IDEMPOTENT REPLAY of the SAME content (same key): the
+		// committed durable key is probed BEFORE the gate — the replay
+		// is never refused by the balance its own posting already
+		// reduced, and never re-posts.
+		$replay = $w['adjustments']->create( 1, $input, $durable['engine'] );
+		$this->assertSameValue( 'replay is an idempotent read', true, $replay->isSuccess() && $replay->value()['action'] === 'already_recorded' );
+		$this->assertSameValue( 'replay anchored to the ORIGINAL sequence', $seq, (int) $replay->value()['financial_seq'] );
+		$this->assertSameValue( 'still seed + one decrease posting', 2, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance after one decrease only', '3.000000', $this->repBalance( $durable['db'], 55 ) );
+	}
+
+	public function t51d_repDecreaseUnwiredLeaseProviderFailsClosed() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+
+		// BARE construction: no lease provider → the rep-decrease gate
+		// cannot run unserialized → typed, recoverable refusal.
+		$bare = new AdjustmentService( $w['dispatcher'], $w['gateway'] );
+		$out = $bare->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'decrease',
+			'amount' => '2.00', 'currency' => 'IRR', 'reason' => 'bare correction',
+		], $durable['engine'], $this->admin() );
+		$this->assertSameValue( 'unwired boundary refused typed', false, $out->isSuccess() );
+		$this->assertSameValue( 'typed code', AttributionVocabulary::ERR_REP_LEASE_UNAVAILABLE, $out->code() );
+		$this->assertSameValue( 'typed detail', 'funding_lease', $out->detail() );
+		$this->assertSameValue( 'NO posting at all', 0, $durable['db']->entryCount() );
+	}
+
+	public function t51e_repIncreaseNeverGatedEvenUnderContendedLease() {
+		$w       = $this->world();
+		$durable = $this->durableWorld( $w );
+
+		// The SHARED representative lease is held by another session:
+		// a CREDIT (increase) is NOT a balance-decreasing operation and
+		// keeps the established ungated path — the contention must not
+		// block funding top-ups.
+		$other = new \P73SettlementDb( $durable['db'] );
+		$this->assertSameValue( 'other session holds the shared rep lease', '1', (string) $this->holdRepLease( $other )[0]['lock_result'] );
+
+		$increase = $w['adjustments']->create( 1, [
+			'beneficiaryType' => 'representative', 'beneficiary' => 55, 'direction' => 'increase',
+			'amount' => '3.00', 'currency' => 'IRR', 'reason' => 'funding top-up',
+		], $durable['engine'] );
+		$this->assertSameValue( 'increase commits UNgated despite the contended lease', true, $increase->isSuccess() && $increase->value()['action'] === 'recorded' );
+		$this->assertSameValue( 'one posting (the increase)', 1, $durable['db']->entryCount() );
+		$this->assertSameValue( 'balance credited', '3.000000', $this->repBalance( $durable['db'], 55 ) );
+
+		$this->releaseRepLease( $other );
 	}
 
 	/* ==================================================================
@@ -2081,12 +3271,14 @@ class P72FinancialSuite {
 		$this->assertSameValue( 'nothing recorded', [], $w['gateway']->readCommissionRefundAlloc( $id ) );
 		$this->assertSameValue( 'no financial effect', 0, $w['engine']->ledger()->countFor( AttributionVocabulary::REFUND_FIN_OP_ID ) );
 
-		// Provider refusing the lock (never a silent fallback either).
+		// Provider refusing the lock (GET_LOCK returns 0 = another
+		// process holds it): CONTENTION, not unavailability — typed
+		// recoverable busy, never a silent fallback to unserialized.
 		$contended = new \P72LeaseDb();
 		$contended->refuseAcquire = true;
 		$refused = $this->refundServiceOnLease( $w, $contended );
 		$out2 = $refused->processRefund( 9616, 8660 )->value()['items'][0];
-		$this->assertSameValue( 'never-acquiring lease stays fail-closed', 'allocation_lease_unavailable', $out2['result'] );
+		$this->assertSameValue( 'contended lease reports typed busy (recoverable)', 'allocation_busy', $out2['result'] );
 
 		// Unwired provider (legacy construction) keeps the pre-corrective
 		// behavior; a HEALTHY wired lease processes the refund normally —
@@ -2173,7 +3365,13 @@ class P72FinancialSuite {
 		$restored = $w['gateway']->readCommissionRefundAlloc( $id );
 		$this->assertSameValue( 'exactly ONE allocation entry restored', 1, count( $restored ) );
 		$this->assertSameValue( 'restored entry is posted', AttributionVocabulary::REFUND_ALLOC_POSTED, (string) $restored[0]['state'] );
-		$this->assertSameValue( 'still exactly ONE financial effect', 1, $w['engine']->ledger()->countFor( AttributionVocabulary::REFUND_FIN_OP_ID ) );
+		$committedEffects = 0;
+		foreach ( $w['engine']->ledger()->recordsFor( AttributionVocabulary::REFUND_FIN_OP_ID ) as $record ) {
+			if ( (string) $record->status() === FinancialOperationResult::STATUS_COMMITTED ) {
+				$committedEffects++;
+			}
+		}
+		$this->assertSameValue( 'still exactly ONE committed financial effect (DUPLICATED replay posts nothing new)', 1, $committedEffects );
 		$this->assertSameValue( 'cumulative 2.50 (never exceeds 5.00)', '2.50', $this->postedAllocationTotal( $w, $id ) );
 	}
 

@@ -1,0 +1,567 @@
+/**
+ * Synergy portal styles (Phase 8.2).
+ *
+ * Lightweight, theme-agnostic and RTL-safe: spacing/sizing uses logical
+ * properties (`margin-inline`, `padding-inline`, `text-align: start`) so
+ * the same stylesheet works in both directions, and rtlcss still produces
+ * the .rtl.css mirror the WordPress host enqueues on RTL sites.
+ *
+ * All classes are namespaced `sma-portal` — the portal never styles
+ * WooCommerce or legacy markup.
+ */
+
+.sma-portal {
+    --sma-portal-border: #dcdcde;
+    --sma-portal-surface: #fff;
+    --sma-portal-muted: #50575e;
+    --sma-portal-accent: #2271b1;
+
+    box-sizing: border-box;
+    color: #1d2327;
+    font-family: Vazirmatn, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    max-inline-size: 100%;
+    padding-block: 0.5rem 1.5rem;
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: inherit;
+    }
+}
+
+.sma-portal__header {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: space-between;
+    margin-block-end: 1rem;
+}
+
+.sma-portal__titles h1 {
+    font-size: 1.5rem;
+    line-height: 1.4;
+    margin: 0;
+}
+
+.sma-portal__titles p {
+    color: var(--sma-portal-muted);
+    margin: 0.25rem 0 0;
+}
+
+.sma-portal__nav {
+    border-block-end: 1px solid var(--sma-portal-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-block-end: 1.25rem;
+}
+
+.sma-portal__nav-item {
+    background: transparent;
+    border: 0;
+    border-block-end: 2px solid transparent;
+    color: var(--sma-portal-muted);
+    cursor: pointer;
+    font: inherit;
+    padding: 0.6rem 0.9rem;
+}
+
+.sma-portal__nav-item:hover,
+.sma-portal__nav-item:focus-visible {
+    color: var(--sma-portal-accent);
+}
+
+.sma-portal__nav-item.is-active {
+    border-block-end-color: var(--sma-portal-accent);
+    color: #1d2327;
+    font-weight: 600;
+}
+
+.sma-portal-section__head h2 {
+    font-size: 1.2rem;
+    margin: 0 0 0.25rem;
+}
+
+.sma-portal-section__head p {
+    color: var(--sma-portal-muted);
+    margin: 0 0 1rem;
+}
+
+.sma-portal-cards {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.sma-portal-card {
+    background: var(--sma-portal-surface);
+    border: 1px solid var(--sma-portal-border);
+    border-radius: 4px;
+    padding: 1rem;
+}
+
+.sma-portal-card h3 {
+    color: var(--sma-portal-muted);
+    font-size: 0.95rem;
+    margin: 0 0 0.5rem;
+}
+
+.sma-portal-card__value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.sma-portal-card__meta {
+    color: var(--sma-portal-muted);
+    margin: 0.25rem 0 0;
+}
+
+.sma-portal-hint {
+    color: var(--sma-portal-muted);
+    margin-block-start: 1.25rem;
+}
+
+.sma-portal-section > h3 {
+    color: var(--sma-portal-muted);
+    font-size: 0.95rem;
+    margin-block: 1.25rem 0.5rem;
+}
+
+.sma-portal-state {
+    color: var(--sma-portal-muted);
+    padding-block: 1rem;
+}
+
+.sma-portal-state--error {
+    color: #b32d2e;
+}
+
+.sma-portal-button {
+    background: var(--sma-portal-accent);
+    border: 1px solid var(--sma-portal-accent);
+    border-radius: 3px;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    padding: 0.4rem 0.9rem;
+}
+
+.sma-portal-button--ghost {
+    background: transparent;
+    border-color: var(--sma-portal-border);
+    color: inherit;
+}
+
+.sma-portal-table-wrap {
+    overflow-x: auto;
+}
+
+.sma-portal-table {
+    border-collapse: collapse;
+    inline-size: 100%;
+    text-align: start;
+}
+
+.sma-portal-table th,
+.sma-portal-table td {
+    border-block-end: 1px solid var(--sma-portal-border);
+    padding: 0.6rem 0.5rem;
+    text-align: start;
+    vertical-align: top;
+}
+
+.sma-portal-table th {
+    color: var(--sma-portal-muted);
+    font-weight: 600;
+}
+
+.sma-portal-badge {
+    background: #f0f0f1;
+    border-radius: 3px;
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+}
+
+.sma-portal a {
+    color: var(--sma-portal-accent);
+}
+
+.sma-portal-panel {
+    background: var(--sma-portal-surface);
+    border: 1px solid var(--sma-portal-border);
+    border-radius: 4px;
+    margin-block-start: 1.25rem;
+    padding: 1rem;
+}
+
+.sma-portal-panel h3 {
+    color: var(--sma-portal-muted);
+    font-size: 0.95rem;
+    margin: 0 0 0.75rem;
+}
+
+.sma-portal-defs {
+    margin: 0;
+}
+
+.sma-portal-defs > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-block: 0.35rem;
+}
+
+.sma-portal-defs dt {
+    color: var(--sma-portal-muted);
+    min-inline-size: 12rem;
+}
+
+.sma-portal-defs dd {
+    margin: 0;
+}
+
+.sma-portal-links {
+    display: grid;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sma-portal-links a {
+    text-decoration: underline;
+}
+
+.sma-portal .screen-reader-text {
+    block-size: 1px;
+    clip: rect(1px, 1px, 1px, 1px);
+    clip-path: inset(50%);
+    inline-size: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+}
+
+/* ---- Phase 9 durable notification inbox ---------------------------- */
+
+.sma-notifications-toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-end: 1rem;
+}
+
+.sma-notifications-filter {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.4rem;
+}
+
+.sma-notifications-search {
+    border: 1px solid var(--sma-portal-border);
+    border-radius: 3px;
+    flex: 1 1 14rem;
+    min-inline-size: 10rem;
+    padding: 0.4rem 0.6rem;
+    text-align: start;
+}
+
+.sma-notifications-count {
+    color: var(--sma-portal-muted);
+    font-weight: 600;
+}
+
+.sma-notifications-list {
+    display: grid;
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sma-notification {
+    background: var(--sma-portal-surface);
+    border: 1px solid var(--sma-portal-border);
+    border-inline-start: 4px solid var(--sma-portal-border);
+    border-radius: 4px;
+    padding: 0.85rem 1rem;
+}
+
+.sma-notification.is-unread {
+    border-inline-start-color: var(--sma-portal-accent);
+}
+
+.sma-notification__head {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: space-between;
+}
+
+.sma-notification__head h3 {
+    font-size: 1rem;
+    margin: 0;
+    text-align: start;
+}
+
+.sma-notification__badge {
+    background: var(--sma-portal-accent);
+    border-radius: 999px;
+    color: #fff;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.55rem;
+}
+
+.sma-notification__body {
+    margin: 0.5rem 0;
+    text-align: start;
+    white-space: pre-wrap;
+}
+
+.sma-notification__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0.5rem 0;
+}
+
+.sma-notification__meta > div {
+    display: inline-flex;
+    gap: 0.35rem;
+}
+
+.sma-notification__meta dt {
+    color: var(--sma-portal-muted);
+    margin: 0;
+}
+
+.sma-notification__meta dd {
+    margin: 0;
+}
+
+.sma-notification__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.sma-notifications-preferences {
+    display: grid;
+    gap: 0.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sma-notifications-preferences label {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.45rem;
+}
+
+/* ---- User Guide addendum: in-product Help Center ------------------- */
+
+.sma-portal__header-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.sma-portal-help__toolbar {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    margin-block-end: 1rem;
+}
+
+.sma-portal-help__search-label {
+    color: var(--sma-portal-muted);
+}
+
+.sma-portal-help__search {
+    border: 1px solid var(--sma-portal-border);
+    border-radius: 3px;
+    flex: 1 1 14rem;
+    min-inline-size: 10rem;
+    padding: 0.4rem 0.6rem;
+    text-align: start;
+}
+
+.sma-portal-help__meta {
+    color: var(--sma-portal-muted);
+    font-size: 0.85rem;
+}
+
+.sma-portal-help__layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.sma-portal-help__toc {
+    background: var(--sma-portal-surface);
+    border: 1px solid var(--sma-portal-border);
+    border-radius: 4px;
+    flex: 1 1 14rem;
+    max-inline-size: 20rem;
+    padding: 0.75rem;
+}
+
+.sma-portal-help__toc h3 {
+    color: var(--sma-portal-muted);
+    font-size: 0.85rem;
+    margin: 0 0 0.5rem;
+    text-transform: uppercase;
+}
+
+.sma-portal-help__toc ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sma-portal-help__toc-item {
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 0.4rem 0.6rem;
+    text-align: start;
+    inline-size: 100%;
+}
+
+.sma-portal-help__toc-item:hover,
+.sma-portal-help__toc-item:focus-visible {
+    color: var(--sma-portal-accent);
+}
+
+.sma-portal-help__toc-item.is-active {
+    background: #f0f6fc;
+    color: var(--sma-portal-accent);
+    font-weight: 600;
+}
+
+.sma-portal-help__content {
+    flex: 1 1 24rem;
+    min-inline-size: 0;
+}
+
+.sma-portal-help__chapter-title {
+    font-size: 1.1rem;
+    margin: 0 0 0.25rem;
+    text-align: start;
+}
+
+.sma-portal-help__chapter-summary {
+    color: var(--sma-portal-muted);
+    margin: 0 0 1rem;
+    text-align: start;
+}
+
+.sma-portal-help__topic {
+    background: var(--sma-portal-surface);
+    border: 1px solid var(--sma-portal-border);
+    border-radius: 4px;
+    margin-block-end: 1rem;
+    padding: 1rem;
+}
+
+.sma-portal-help__topic h4 {
+    font-size: 1rem;
+    margin: 0 0 0.75rem;
+    text-align: start;
+}
+
+.sma-portal-help__field {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-block: 0.3rem;
+}
+
+.sma-portal-help__field dt {
+    color: var(--sma-portal-muted);
+    min-inline-size: 11rem;
+    text-align: start;
+}
+
+.sma-portal-help__field dd {
+    flex: 1 1 16rem;
+    margin: 0;
+    text-align: start;
+}
+
+.sma-portal-help__field ol,
+.sma-portal-help__warnings ul,
+.sma-portal-help__troubleshooting ul {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+    text-align: start;
+}
+
+.sma-portal-help__subhead {
+    color: var(--sma-portal-muted);
+    font-weight: 600;
+    margin: 0.75rem 0 0.25rem;
+    text-align: start;
+}
+
+.sma-portal-help__warnings {
+    border-inline-start: 3px solid #dba617;
+    padding-inline-start: 0.75rem;
+    margin-block: 0.75rem;
+}
+
+.sma-portal-help__troubleshooting {
+    border-inline-start: 3px solid var(--sma-portal-border);
+    padding-inline-start: 0.75rem;
+    margin-block: 0.75rem;
+}
+
+.sma-portal-help__topic .sma-portal-button {
+    margin-block-start: 0.5rem;
+}
+
+.sma-portal-help__accuracy {
+    font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+    .sma-portal__header {
+        flex-direction: column;
+    }
+
+    .sma-portal-card__value {
+        font-size: 1.5rem;
+    }
+
+    .sma-notifications-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+/* Principal / Business Manager panel (gap-closure mission). */
+.sma-portal-panel input[type="text"],
+.sma-portal-panel textarea {
+    display: block;
+    width: 100%;
+    margin: 0.35rem 0 0.9rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--sma-portal-border, #d5d9e0);
+    border-radius: 6px;
+    font: inherit;
+}
+.sma-portal-panel label {
+    display: block;
+    font-weight: 600;
+}

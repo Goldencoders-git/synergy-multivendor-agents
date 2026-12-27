@@ -1,0 +1,72 @@
+Evidence integrity verification (UTC 2026-12-24T15:36:02Z)
+--- WP10-3 release-candidate evidence (17 files) ---
+EVIDENCE-MANIFEST.md: OK
+candidate-artifact-hashes.txt: OK
+candidate-source-manifest.sha256: OK
+defect-wp10-3-d01-reproduction.log: OK
+eslint.log: OK
+php-lint.log: OK
+php-unit-all-runners.log: OK
+php-unit-runners.log: OK
+phpunit-integration-default.log: OK
+phpunit-unit.log: OK
+rest-unauth-probe.txt: OK
+static-harness.log: OK
+wp-cli-db-integrity-probe.txt: OK
+wp-cli-journal-probe.txt: OK
+wp-cli-readonly-probe.txt: OK
+wp-cli-versions-health.txt: OK
+wp-debug-log-fatal-extract.txt: OK
+rc=0
+--- WP10-3 corrective side phase evidence (24 files) ---
+EVIDENCE-MANIFEST.md: OK
+cleanup-and-health.log: OK
+corrective-changed-files.sha256: OK
+cypress-02-attempt2-failure.png: OK
+cypress-02-corrected-attempt1.log: OK
+cypress-02-corrected-attempt2-timeout.log: OK
+cypress-02-corrected.log: OK
+cypress-03-08-dependent.log: OK
+e01-dokan-probe.txt: OK
+e01-runtime-baseline.txt: OK
+e01-timeline-compatibility.txt: OK
+e01-tooling-versions.txt: OK
+php-lint-affected.log: OK
+php-unit-runners-7.4.33.log: OK
+php-unit-runners-8.2.27.log: OK
+php-unit-targeted-7.4.33.log: OK
+php-unit-targeted-8.2.27.log: OK
+postfix-attempt1-gets-return-type-error.log: OK
+postfix-verification.log: OK
+prefix-reproduction.log: OK
+static-harness-7.4.33.log: OK
+static-harness-8.2.27.log: OK
+wp-debug-log-corrective-extract.txt: OK
+wp10-3-evidence-reverify.log: OK
+rc=0
+--- WP10-2 evidence (16 files) ---
+41-settlement-reject-cancel.log: OK
+42-woo-refund-cancel-duplicate.dev-attempt1.log: OK
+42-woo-refund-cancel-duplicate.dev-attempt2.log: OK
+42-woo-refund-cancel-duplicate.dev-attempt3.log: OK
+42-woo-refund-cancel-duplicate.dev-attempt4.log: OK
+42-woo-refund-cancel-duplicate.log: OK
+43-marketer-affiliate-lifecycle-gaps.dev-attempt1.log: OK
+43-marketer-affiliate-lifecycle-gaps.dev-attempt2.log: OK
+43-marketer-affiliate-lifecycle-gaps.log: OK
+44-representative-own-settings-isolation.dev-attempt1.log: OK
+44-representative-own-settings-isolation.dev-attempt2.log: OK
+44-representative-own-settings-isolation.dev-attempt3.log: OK
+44-representative-own-settings-isolation.log: OK
+e2e-full-postrun.log: OK
+e2e-full-wp10-2.log: OK
+fixtures-pre-full.log: OK
+rc=0
+--- Phase 9 final evidence manifest ---
+docs/reports/comprehensive-product-audit-and-e2e-coverage-report.md: FAILED
+docs/reports/role-based-e2e-coverage-matrix.md: FAILED
+docs/reports/feature-to-test-evidence-traceability.md: FAILED
+sha256sum: WARNING: 3 computed checksums did NOT match
+28
+--- Phase 9 readiness evidence folder listing/checksums ---
+24

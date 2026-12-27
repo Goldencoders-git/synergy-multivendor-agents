@@ -1,0 +1,32 @@
+WP-CLI runtime baseline (UTC 2026-12-25T16:20:01Z)
+7.2
+name	status	version
+adanfarm-marketplace	inactive	1.0.0
+adanfarm-marketplace-extra	inactive	1.0.0
+dokan-lite	active	5.3.11
+fakerpress	active	0.8.0
+learndash-hub	inactive	1.1.4
+sfwd-lms	inactive	4.5.1.1
+learndash-woocommerce	inactive	1.9.6
+synergy-ai-content-studio	active	0.1.0
+synergy-cart-control	inactive	1.0.3
+synergy-conference-plugin	inactive	2.1.3
+synergy-data-transfer	inactive	1.0.0
+synergy-multivendor-agents	active	1.0.1
+synergy-order-rules	active	1.0.2
+synergy-purchase-point	inactive	1.0.6
+synergy-role-manager	active	1.1.15
+synergy-test	active	1.0.0
+synergy-training-program	inactive	1.1.1
+synergygamification	inactive	1.0.0
+woocommerce	active	10.4.5
+wp-rule-test-page	active	1.1.0
+yith-woocommerce-product-bundles	inactive	2.21.0
+name	status	version
+adanfarm-theme	inactive	1.0.0
+nova	inactive	1.0.0
+novaPro	active	1.3.0
+twentytwentyfive	inactive	1.4
+twentytwentyfour	inactive	1.4
+twentytwentythree	inactive	1.6
+vehicle-detailing	inactive	1.0

@@ -21,6 +21,23 @@ if ( PHP_SAPI !== 'cli' && PHP_SAPI !== '' ) {
 
 error_reporting( E_ALL );
 
+/* Phase 8.6 harness parity (test infrastructure only): Phase 8.2 wires
+ * `PrincipalAdminApi` into `AdminRestApi::register_routes()`, and those
+ * Core/Principal classes carry the standard `if ( ! defined( 'ABSPATH' ) )
+ * exit;` guard. Production satisfies both (WordPress defines ABSPATH and
+ * the plugin bootstrap requires vendor/autoload.php), so the harness must
+ * do the same; otherwise the route-registration test cannot reach the
+ * Phase 8.2 call and exits silently. No production behaviour changes. */
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', dirname( __DIR__, 3 ) . DIRECTORY_SEPARATOR );
+}
+if ( ! class_exists( 'SMA\\AdminApp\\PrincipalAdminApi', false ) ) {
+	$sma_autoload = dirname( __DIR__, 3 ) . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
+	if ( is_file( $sma_autoload ) ) {
+		require_once $sma_autoload;
+	}
+}
+
 /* ------------------------------------------------------------------ WP --- */
 
 if ( ! class_exists( 'WP_Error' ) ) {
@@ -82,6 +99,16 @@ if ( ! function_exists( 'is_user_logged_in' ) ) {
 if ( ! function_exists( 'current_user_can' ) ) {
 	function current_user_can( $cap, ...$rest ) {
 		return in_array( $cap, (array) $GLOBALS['sma_admin_sim']['caps'], true );
+	}
+}
+if ( ! function_exists( 'get_current_user_id' ) ) {
+	function get_current_user_id() {
+		return (int) ( $GLOBALS['sma_admin_sim']['user_id'] ?? 0 );
+	}
+}
+if ( ! function_exists( 'current_time' ) ) {
+	function current_time( $type = 'mysql' ) {
+		return 'mysql' === $type ? gmdate( 'Y-m-d H:i:s' ) : time();
 	}
 }
 if ( ! function_exists( 'add_action' ) ) {

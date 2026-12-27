@@ -34,7 +34,7 @@
         "watch": "webpack --watch --mode development",
         "test:cypress:component": "cypress run --component --browser electron",
         "test:cypress:e2e": "cypress run --e2e --browser electron",
-        "lint": "eslint frontend-admin --ext .js,.jsx",
+        "lint": "eslint frontend-admin frontend-portal",
         "test:php:static": "php tests/security-phase1-static.php",
         "test:php:unit": "php tests/unit/run.php",
         "test:php": "php tests/unit/run.php && php tests/security-phase1-static.php",		

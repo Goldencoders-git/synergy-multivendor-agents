@@ -131,7 +131,7 @@ class RepresentativeWithdrawList extends WP_List_Table {
     function column_actions($item) {
         ?>
         <div class="d-flex flex-row justify-content-center">
-            <a href="<?php echo get_admin_url().'admin.php?page=representatives-withdraw-edit&wid='.$item['ID'] ?>" id="rep-withdraw-modal-<?php echo $item['ID'] ?>" class="btn btn-sm btn-outline-secondary me-1 rep-withdraw-modal" ><?php echo __('Edit', 'synergy-ma-trans') ?></a>
+            <a href="<?php echo get_admin_url().'admin.php?page=representatives-withdraw&action=edit&wid='.$item['ID'] ?>" id="rep-withdraw-modal-<?php echo $item['ID'] ?>" class="btn btn-sm btn-outline-secondary me-1 rep-withdraw-modal" ><?php echo __('Edit', 'synergy-ma-trans') ?></a>
             <form onsubmit="if(!confirm('<?php _e( 'Are you sure to delete?', 'synergy-ma-trans' ); ?>')){return false;}" method="post" action="<?php echo admin_url().'admin-post.php' ?>" id="synergy-representative-withdraw-delete-<?php echo $item['ID'] ?>" name="synergy-representative-withdraw-delete" >
                 <input name='action' type="hidden" value='admin_representative_withdraw_delete'>
                 <input name='synergy-representative-withdraw-delete[id]' type="hidden" value='<?php echo (int) $item['ID'] ?>'>

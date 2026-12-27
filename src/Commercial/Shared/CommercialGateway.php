@@ -121,6 +121,20 @@ final class CommercialGateway {
 
 	const ADJUSTMENT_POST_TYPE = 'sma_adjustment_type';
 
+	/* P7.3 settlement records (hidden CPTs). */
+
+	const BATCH_POST_TYPE    = 'sma_batch_type';
+
+	const ALLOC_POST_TYPE    = 'sma_alloc_type';
+
+	/**
+	 * P7.4 settlement payment record (hidden CPT, same WP-native
+	 * persistence precedent). The durable payment intent/attempt/
+	 * outcome record: created BEFORE dispatch, append-only history,
+	 * redacted provider evidence, replay ledger for callbacks.
+	 */
+	const PAYMENT_POST_TYPE = 'sma_payment_type';
+
 	/**
 	 * P7.2 financial adjustment record meta (hidden CPT, WP-native —
 	 * the plugin's established persistence precedent; NO custom SQL
@@ -140,6 +154,64 @@ final class CommercialGateway {
 	const ADJ_META_KEY              = 'sma_adj_idempotency_key';
 	const ADJ_META_CREATED_AT       = 'sma_adj_created_at';
 	const ADJ_META_HISTORY          = 'sma_adj_history';
+
+	/* P7.3 settlement batch metas. */
+	const BATCH_META_STATUS       = 'sma_batch_status';
+	const BATCH_META_BENEFICIARY_TYPE = 'sma_batch_beneficiary_type';
+	const BATCH_META_BENEFICIARY  = 'sma_batch_beneficiary';
+	const BATCH_META_CURRENCY     = 'sma_batch_currency';
+	const BATCH_META_PERIOD_FROM  = 'sma_batch_period_from';
+	const BATCH_META_PERIOD_TO    = 'sma_batch_period_to';
+	const BATCH_META_TOTALS       = 'sma_batch_totals';
+	const BATCH_META_HISTORY      = 'sma_batch_history';
+	const BATCH_META_KEY          = 'sma_batch_idempotency_key';
+	const BATCH_META_CREATED_AT   = 'sma_batch_created_at';
+	const BATCH_META_MEMBERS      = 'sma_batch_members';
+
+	/* P7.4 approval/rejection decision records (durable, written once). */
+	const BATCH_META_APPROVAL     = 'sma_batch_approval';
+	const BATCH_META_REJECTION    = 'sma_batch_rejection';
+
+	/* P7.3 settlement allocation metas. */
+	const ALLOC_META_BATCH          = 'sma_alloc_batch';
+	const ALLOC_META_OBLIGATION     = 'sma_alloc_obligation';
+	const ALLOC_META_ORDER          = 'sma_alloc_order';
+	const ALLOC_META_PARTY          = 'sma_alloc_party';
+	const ALLOC_META_BENEFICIARY_TYPE = 'sma_alloc_beneficiary_type';
+	const ALLOC_META_BENEFICIARY   = 'sma_alloc_beneficiary';
+	const ALLOC_META_AMOUNT        = 'sma_alloc_amount';
+	const ALLOC_META_CURRENCY      = 'sma_alloc_currency';
+	const ALLOC_META_STATE         = 'sma_alloc_state';
+	const ALLOC_META_KEY           = 'sma_alloc_idempotency_key';
+	const ALLOC_META_CREATED_AT    = 'sma_alloc_created_at';
+
+	/* P7.4 settlement payment metas. */
+	const PAY_META_BATCH           = 'sma_pay_batch';
+	const PAY_META_STATE           = 'sma_pay_state';
+	const PAY_META_AMOUNT          = 'sma_pay_amount';
+	const PAY_META_CURRENCY        = 'sma_pay_currency';
+	const PAY_META_BENEFICIARY_TYPE = 'sma_pay_beneficiary_type';
+	const PAY_META_BENEFICIARY     = 'sma_pay_beneficiary';
+	const PAY_META_KEY             = 'sma_pay_idempotency_key';
+	const PAY_META_PROVIDER        = 'sma_pay_provider';
+	const PAY_META_PROVIDER_REF    = 'sma_pay_provider_ref';
+	const PAY_META_EVIDENCE        = 'sma_pay_evidence';       // REDACTED provider evidence only.
+	const PAY_META_ATTEMPTS        = 'sma_pay_attempts';
+	const PAY_META_HISTORY         = 'sma_pay_history';        // append-only attempt/decision log.
+	const PAY_META_CALLBACKS       = 'sma_pay_callbacks';      // append-only callback receipts (replay ledger).
+	const PAY_META_APPROVAL        = 'sma_pay_approval';       // durable approval snapshot {by, at, seq}.
+	const PAY_META_FIN_SEQ         = 'sma_pay_financial_seq';  // the payout posting's ledger sequence.
+	const PAY_META_RECONCILIATION  = 'sma_pay_reconciliation'; // latest reconciliation report.
+	const PAY_META_CREATED_AT      = 'sma_pay_created_at';
+	const PAY_META_UPDATED_AT      = 'sma_pay_updated_at';
+
+	/**
+	 * P7.3 — the append-only settlement list of ONE commission
+	 * obligation (membership + holds + settlement outcomes). Read as a
+	 * SEPARATE method on purpose: the readCommission() returned array
+	 * shape is a preserved P6/P7.1 contract and is not extended.
+	 */
+	const COMM_META_SETTLEMENT = 'sma_comm_settlement';
 
 	/**
 	 * Registered-post-type guard (register_post_type must be called once).
@@ -200,6 +272,19 @@ final class CommercialGateway {
 		register_post_type( self::ADJUSTMENT_POST_TYPE, array_merge( $common, [
 			'labels' => [ 'name' => 'SMA Financial Adjustments' ],
 		] ) );
+
+		// P7.3 settlement records: same hidden persistence shape.
+		register_post_type( self::BATCH_POST_TYPE, array_merge( $common, [
+			'labels' => [ 'name' => 'SMA Settlement Batches' ],
+		] ) );
+
+		register_post_type( self::ALLOC_POST_TYPE, array_merge( $common, [
+			'labels' => [ 'name' => 'SMA Settlement Allocations' ],
+		] ) );
+
+		register_post_type( self::PAYMENT_POST_TYPE, array_merge( $common, [
+			'labels' => [ 'name' => 'SMA Settlement Payments' ],
+		] ) );
 	}
 
 	/* ------------------------------------------------------------------ *
@@ -216,7 +301,7 @@ final class CommercialGateway {
 	public function moduleState() {
 		$raw = get_option( self::OPTION_MODULES, [] );
 		if ( ! is_array( $raw ) ) {
-			return [ 'representatives' => false, 'affiliates' => false, 'marketers' => false, 'attribution' => false ];
+			return [ 'representatives' => false, 'affiliates' => false, 'marketers' => false, 'attribution' => false, 'settlements' => false ];
 		}
 
 		return [
@@ -224,6 +309,7 @@ final class CommercialGateway {
 			'affiliates'      => isset( $raw['affiliates'] ) && $raw['affiliates'] === true,
 			'marketers'       => isset( $raw['marketers'] ) && $raw['marketers'] === true,
 			'attribution'     => isset( $raw['attribution'] ) && $raw['attribution'] === true,
+			'settlements'     => isset( $raw['settlements'] ) && $raw['settlements'] === true,
 		];
 	}
 
@@ -237,6 +323,7 @@ final class CommercialGateway {
 			'affiliates'      => isset( $state['affiliates'] ) && $state['affiliates'] === true,
 			'marketers'       => isset( $state['marketers'] ) && $state['marketers'] === true,
 			'attribution'     => isset( $state['attribution'] ) && $state['attribution'] === true,
+			'settlements'     => isset( $state['settlements'] ) && $state['settlements'] === true,
 		];
 
 		return update_option( self::OPTION_MODULES, $normalized, false );
@@ -357,7 +444,14 @@ final class CommercialGateway {
 	 * @return string[]
 	 */
 	public function userRoles( $userId ) {
-		return synergy_user_roles( (int) $userId );
+		if ( function_exists( 'get_userdata' ) ) {
+			$user = get_userdata( (int) $userId );
+			if ( $user && isset( $user->roles ) && is_array( $user->roles ) ) {
+				return array_values( $user->roles );
+			}
+		}
+
+		return function_exists( 'synergy_user_roles' ) ? (array) synergy_user_roles( (int) $userId ) : [];
 	}
 
 	/**
@@ -408,9 +502,18 @@ final class CommercialGateway {
 	 */
 	public function permittedSellerRoles() {
 		if ( function_exists( 'synergy_get_option' ) ) {
-			$roles = synergy_get_option( 'representative_permitted_admin_roles', [] );
+			$roles = synergy_get_option( 'representative_permitted_admin_roles', 'synergy_representative_setting', [] );
 			if ( is_array( $roles ) ) {
-				return array_values( array_filter( $roles, 'is_string' ) );
+				$out = [];
+				foreach ( $roles as $entry ) {
+					if ( is_string( $entry ) && '' !== $entry ) {
+						$out[] = $entry;
+					} elseif ( is_array( $entry ) && isset( $entry['id'] ) && '' !== (string) $entry['id'] ) {
+						$out[] = (string) $entry['id'];
+					}
+				}
+
+				return array_values( array_unique( $out ) );
 			}
 		}
 
@@ -478,6 +581,70 @@ final class CommercialGateway {
 		}
 
 		return (int) $post->post_author;
+	}
+
+	/**
+	 * READ-ONLY list of the marketplace products owned by ONE vendor
+	 * (Phase 8.2 vendor portal).
+	 *
+	 * Ownership narrowing is SERVER-SIDE by construction: the post query
+	 * itself is author-scoped (`author` + post type 'product' + published
+	 * status), so no client-supplied filter can widen it — this mirrors
+	 * the approved Phase 8.1 `vendor_product` ownership contract
+	 * (author == identity) at the LIST level. The attribution-side
+	 * catalogue rule (`vendorOwnsProduct`, author + permitted roles)
+	 * stays untouched: it governs attribution, not portal ownership.
+	 *
+	 * The payload carries ONLY catalog fields (id/title/status/date/
+	 * permalink) — no financial figures, no computed balances (P8-D3:
+	 * financial visibility belongs to 8.3 and stays out of 8.2). No
+	 * WooCommerce API is required: plain post fields keep this safe when
+	 * WooCommerce/Dokan is absent (P8-D1). Fail-safe: any storage error
+	 * yields an empty list, never a fatal.
+	 *
+	 * @param int $vendorId
+	 * @return array<int, array<string,mixed>>
+	 */
+	public function vendorProducts( $vendorId ) {
+		$vendorId = (int) $vendorId;
+		if ( $vendorId < 1 ) {
+			return [];
+		}
+
+		$ids = get_posts( [
+			'post_type'      => 'product',
+			'post_status'    => 'publish',
+			'author'         => $vendorId,
+			'fields'         => 'ids',
+			'orderby'        => 'ID',
+			'order'          => 'DESC',
+			'posts_per_page' => 200,
+		] );
+		if ( ! is_array( $ids ) ) {
+			return [];
+		}
+
+		$items = [];
+		foreach ( $ids as $productId ) {
+			$post = get_post( (int) $productId );
+			if ( ! $post || ! is_object( $post )
+				|| ! property_exists( $post, 'post_type' )
+				|| $post->post_type !== 'product' ) {
+				continue;
+			}
+
+			$items[] = [
+				'id'         => (int) $post->ID,
+				'title'      => isset( $post->post_title ) ? (string) $post->post_title : '',
+				'status'     => isset( $post->post_status ) ? (string) $post->post_status : '',
+				'date'       => isset( $post->post_date ) ? (string) $post->post_date : '',
+				'permalink'  => function_exists( 'get_permalink' )
+					? (string) get_permalink( (int) $post->ID )
+					: '',
+			];
+		}
+
+		return $items;
 	}
 
 	/* ------------------------------------------------------------------ *
@@ -1267,6 +1434,368 @@ final class CommercialGateway {
 		$ids = get_posts( $args );
 
 		return is_array( $ids ) ? array_map( 'intval', $ids ) : [];
+	}
+
+	/* ------------------------------------------------------------------ *
+	 * P7.3 settlement records (hidden CPTs sma_batch_type,                *
+	 * sma_alloc_type) + the obligation settlement list.                   *
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * @param array<string, mixed> $data status, beneficiaryType,
+	 *      beneficiary, currency, periodFrom, periodTo, totals,
+	 *      idempotencyKey, actor, createdAt, history.
+	 * @return int|null
+	 */
+	public function insertBatch( array $data ) {
+		$id = wp_insert_post( [
+			'post_type'   => self::BATCH_POST_TYPE,
+			'post_status' => 'publish',
+			'post_author' => (int) $data['actor'],
+			'meta_input'  => [
+				self::BATCH_META_STATUS          => (string) $data['status'],
+				self::BATCH_META_BENEFICIARY_TYPE => (string) $data['beneficiaryType'],
+				self::BATCH_META_BENEFICIARY     => (int) $data['beneficiary'],
+				self::BATCH_META_CURRENCY        => (string) $data['currency'],
+				self::BATCH_META_PERIOD_FROM     => (int) $data['periodFrom'],
+				self::BATCH_META_PERIOD_TO       => (int) $data['periodTo'],
+				self::BATCH_META_TOTALS          => $data['totals'],
+				self::BATCH_META_KEY             => (string) $data['idempotencyKey'],
+				self::BATCH_META_CREATED_AT      => (int) $data['createdAt'],
+				self::BATCH_META_MEMBERS         => isset( $data['members'] ) && is_array( $data['members'] ) ? array_map( 'intval', $data['members'] ) : [],
+				self::BATCH_META_HISTORY         => $data['history'],
+			],
+		] );
+
+		if ( is_wp_error( $id ) || ! is_int( $id ) || $id < 1 ) {
+			return null;
+		}
+
+		return $id;
+	}
+
+	/**
+	 * @param int $id
+	 * @return array<string, mixed>|null
+	 */
+	public function readBatch( $id ) {
+		$post = get_post( (int) $id );
+		if ( ! $post || ! is_object( $post ) || ! property_exists( $post, 'post_type' )
+			|| $post->post_type !== self::BATCH_POST_TYPE ) {
+			return null;
+		}
+
+		$history = get_post_meta( (int) $id, self::BATCH_META_HISTORY, true );
+		$totals  = get_post_meta( (int) $id, self::BATCH_META_TOTALS, true );
+		$members = get_post_meta( (int) $id, self::BATCH_META_MEMBERS, true );
+		$approval = get_post_meta( (int) $id, self::BATCH_META_APPROVAL, true );
+		$rejection = get_post_meta( (int) $id, self::BATCH_META_REJECTION, true );
+
+		return [
+			'id'             => (int) $id,
+			'status'         => (string) get_post_meta( (int) $id, self::BATCH_META_STATUS, true ),
+			'beneficiaryType' => (string) get_post_meta( (int) $id, self::BATCH_META_BENEFICIARY_TYPE, true ),
+			'beneficiary'    => (int) get_post_meta( (int) $id, self::BATCH_META_BENEFICIARY, true ),
+			'currency'       => (string) get_post_meta( (int) $id, self::BATCH_META_CURRENCY, true ),
+			'periodFrom'     => (int) get_post_meta( (int) $id, self::BATCH_META_PERIOD_FROM, true ),
+			'periodTo'       => (int) get_post_meta( (int) $id, self::BATCH_META_PERIOD_TO, true ),
+			'totals'         => is_array( $totals ) ? $totals : [],
+			'members'        => is_array( $members ) ? array_map( 'intval', $members ) : [],
+			'idempotencyKey' => (string) get_post_meta( (int) $id, self::BATCH_META_KEY, true ),
+			'actor'          => (int) ( is_object( $post ) && property_exists( $post, 'post_author' ) ? $post->post_author : 0 ),
+			'createdAt'      => (int) get_post_meta( (int) $id, self::BATCH_META_CREATED_AT, true ),
+			'history'        => is_array( $history ) ? $history : [],
+			'approval'       => is_array( $approval ) ? $approval : [],
+			'rejection'      => is_array( $rejection ) ? $rejection : [],
+		];
+	}
+
+	/**
+	 * @param int   $id
+	 * @param array $metaKeyValues
+	 * @return bool
+	 */
+	public function updateBatchMeta( $id, array $metaKeyValues ) {
+		$ok = true;
+		foreach ( $metaKeyValues as $key => $value ) {
+			if ( ! update_post_meta( (int) $id, (string) $key, $value ) && get_post_meta( (int) $id, (string) $key, true ) !== $value ) {
+				$ok = false;
+			}
+		}
+
+		return $ok;
+	}
+
+	/**
+	 * Meta-filter scan of settlement batch ids (deterministic ascending
+	 * order).
+	 *
+	 * @param array<string, mixed> $filters Subset of: status,
+	 *        beneficiaryType, beneficiary, currency, idempotencyKey.
+	 * @return int[]
+	 */
+	public function listBatchIds( array $filters ) {
+		return $this->filterPostIds( self::BATCH_POST_TYPE, $filters, [
+			'status'         => self::BATCH_META_STATUS,
+			'beneficiaryType' => self::BATCH_META_BENEFICIARY_TYPE,
+			'beneficiary'    => self::BATCH_META_BENEFICIARY,
+			'currency'       => self::BATCH_META_CURRENCY,
+			'idempotencyKey' => self::BATCH_META_KEY,
+		] );
+	}
+
+	/**
+	 * @param array<string, mixed> $data batch, obligation, order, party,
+	 *      beneficiaryType, beneficiary, amount (exact decimal string),
+	 *      currency, state, idempotencyKey, createdAt.
+	 * @return int|null
+	 */
+	public function insertAllocation( array $data ) {
+		$id = wp_insert_post( [
+			'post_type'   => self::ALLOC_POST_TYPE,
+			'post_status' => 'publish',
+			'post_author' => (int) $data['beneficiary'],
+			'meta_input'  => [
+				self::ALLOC_META_BATCH          => (int) $data['batch'],
+				self::ALLOC_META_OBLIGATION     => (int) $data['obligation'],
+				self::ALLOC_META_ORDER          => (int) $data['order'],
+				self::ALLOC_META_PARTY          => (int) $data['party'],
+				self::ALLOC_META_BENEFICIARY_TYPE => (string) $data['beneficiaryType'],
+				self::ALLOC_META_BENEFICIARY    => (int) $data['beneficiary'],
+				self::ALLOC_META_AMOUNT         => (string) $data['amount'],
+				self::ALLOC_META_CURRENCY       => (string) $data['currency'],
+				self::ALLOC_META_STATE          => (string) $data['state'],
+				self::ALLOC_META_KEY            => (string) $data['idempotencyKey'],
+				self::ALLOC_META_CREATED_AT     => (int) $data['createdAt'],
+			],
+		] );
+
+		if ( is_wp_error( $id ) || ! is_int( $id ) || $id < 1 ) {
+			return null;
+		}
+
+		return $id;
+	}
+
+	/**
+	 * @param int $id
+	 * @return array<string, mixed>|null
+	 */
+	public function readAllocation( $id ) {
+		$post = get_post( (int) $id );
+		if ( ! $post || ! is_object( $post ) || ! property_exists( $post, 'post_type' )
+			|| $post->post_type !== self::ALLOC_POST_TYPE ) {
+			return null;
+		}
+
+		return [
+			'id'             => (int) $id,
+			'batch'          => (int) get_post_meta( (int) $id, self::ALLOC_META_BATCH, true ),
+			'obligation'     => (int) get_post_meta( (int) $id, self::ALLOC_META_OBLIGATION, true ),
+			'order'          => (int) get_post_meta( (int) $id, self::ALLOC_META_ORDER, true ),
+			'party'          => (int) get_post_meta( (int) $id, self::ALLOC_META_PARTY, true ),
+			'beneficiaryType' => (string) get_post_meta( (int) $id, self::ALLOC_META_BENEFICIARY_TYPE, true ),
+			'beneficiary'    => (int) get_post_meta( (int) $id, self::ALLOC_META_BENEFICIARY, true ),
+			'amount'         => (string) get_post_meta( (int) $id, self::ALLOC_META_AMOUNT, true ),
+			'currency'       => (string) get_post_meta( (int) $id, self::ALLOC_META_CURRENCY, true ),
+			'state'          => (string) get_post_meta( (int) $id, self::ALLOC_META_STATE, true ),
+			'idempotencyKey' => (string) get_post_meta( (int) $id, self::ALLOC_META_KEY, true ),
+			'createdAt'      => (int) get_post_meta( (int) $id, self::ALLOC_META_CREATED_AT, true ),
+		];
+	}
+
+	/**
+	 * @param int   $id
+	 * @param array $metaKeyValues
+	 * @return bool
+	 */
+	public function updateAllocationMeta( $id, array $metaKeyValues ) {
+		$ok = true;
+		foreach ( $metaKeyValues as $key => $value ) {
+			if ( ! update_post_meta( (int) $id, (string) $key, $value ) && get_post_meta( (int) $id, (string) $key, true ) !== $value ) {
+				$ok = false;
+			}
+		}
+
+		return $ok;
+	}
+
+	/**
+	 * Meta-filter scan of settlement allocation ids (deterministic
+	 * ascending order).
+	 *
+	 * @param array<string, mixed> $filters Subset of: batch,
+	 *        obligation, party, beneficiaryType, beneficiary, state,
+	 *        idempotencyKey.
+	 * @return int[]
+	 */
+	public function listAllocationIds( array $filters ) {
+		return $this->filterPostIds( self::ALLOC_POST_TYPE, $filters, [
+			'batch'          => self::ALLOC_META_BATCH,
+			'obligation'     => self::ALLOC_META_OBLIGATION,
+			'party'          => self::ALLOC_META_PARTY,
+			'beneficiaryType' => self::ALLOC_META_BENEFICIARY_TYPE,
+			'beneficiary'    => self::ALLOC_META_BENEFICIARY,
+			'state'          => self::ALLOC_META_STATE,
+			'idempotencyKey' => self::ALLOC_META_KEY,
+		] );
+	}
+
+	/**
+	 * P7.3 — the append-only settlement list of ONE commission
+	 * obligation (membership entries + hold/release markers; never a
+	 * status rewrite).
+	 *
+	 * @param int $id
+	 * @return array<int, array<string, mixed>> Empty list when unset.
+	 */
+	public function readCommissionSettlement( $id ) {
+		$list = get_post_meta( (int) $id, self::COMM_META_SETTLEMENT, true );
+
+		return is_array( $list ) ? $list : [];
+	}
+
+	/**
+	 * Replace the stored settlement list (the SERVICE owns the
+	 * append-only discipline; this is the persistence primitive the
+	 * refund-alloc list already uses).
+	 *
+	 * @param int   $id
+	 * @param array $list
+	 * @return bool
+	 */
+	public function writeCommissionSettlement( $id, array $list ) {
+		return update_post_meta( (int) $id, self::COMM_META_SETTLEMENT, $list )
+			|| get_post_meta( (int) $id, self::COMM_META_SETTLEMENT, true ) === $list;
+	}
+
+	/* ------------------------------------------------------------------ *
+	 * P7.4 settlement payment records (hidden CPT sma_payment_type).      *
+	 * ------------------------------------------------------------------ */
+
+	/**
+	 * @param array<string, mixed> $data batch, state, amount (exact
+	 *      decimal string), currency, beneficiaryType, beneficiary,
+	 *      idempotencyKey, provider, providerRef, evidence (redacted),
+	 *      attempts, history, callbacks, approval, createdAt.
+	 * @return int|null
+	 */
+	public function insertPayment( array $data ) {
+		$id = wp_insert_post( [
+			'post_type'   => self::PAYMENT_POST_TYPE,
+			'post_status' => 'publish',
+			'post_author' => (int) $data['beneficiary'],
+			'meta_input'  => [
+				self::PAY_META_BATCH            => (int) $data['batch'],
+				self::PAY_META_STATE            => (string) $data['state'],
+				self::PAY_META_AMOUNT           => (string) $data['amount'],
+				self::PAY_META_CURRENCY         => (string) $data['currency'],
+				self::PAY_META_BENEFICIARY_TYPE => (string) $data['beneficiaryType'],
+				self::PAY_META_BENEFICIARY      => (int) $data['beneficiary'],
+				self::PAY_META_KEY              => (string) $data['idempotencyKey'],
+				self::PAY_META_PROVIDER         => isset( $data['provider'] ) ? (string) $data['provider'] : '',
+				self::PAY_META_PROVIDER_REF     => isset( $data['providerRef'] ) ? (string) $data['providerRef'] : '',
+				self::PAY_META_EVIDENCE         => isset( $data['evidence'] ) && is_array( $data['evidence'] ) ? $data['evidence'] : [],
+				self::PAY_META_ATTEMPTS         => (int) ( isset( $data['attempts'] ) ? $data['attempts'] : 0 ),
+				self::PAY_META_HISTORY          => isset( $data['history'] ) && is_array( $data['history'] ) ? $data['history'] : [],
+				self::PAY_META_CALLBACKS        => isset( $data['callbacks'] ) && is_array( $data['callbacks'] ) ? $data['callbacks'] : [],
+				self::PAY_META_APPROVAL         => isset( $data['approval'] ) && is_array( $data['approval'] ) ? $data['approval'] : [],
+				self::PAY_META_CREATED_AT       => (int) $data['createdAt'],
+				self::PAY_META_UPDATED_AT       => (int) $data['createdAt'],
+			],
+		] );
+
+		if ( is_wp_error( $id ) || ! is_int( $id ) || $id < 1 ) {
+			return null;
+		}
+
+		return $id;
+	}
+
+	/**
+	 * @param int $id
+	 * @return array<string, mixed>|null
+	 */
+	public function readPayment( $id ) {
+		$post = get_post( (int) $id );
+		if ( ! $post || ! is_object( $post ) || ! property_exists( $post, 'post_type' )
+			|| $post->post_type !== self::PAYMENT_POST_TYPE ) {
+			return null;
+		}
+
+		$pid = (int) $id;
+
+		return [
+			'id'             => $pid,
+			'batch'          => (int) get_post_meta( $pid, self::PAY_META_BATCH, true ),
+			'state'          => (string) get_post_meta( $pid, self::PAY_META_STATE, true ),
+			'amount'         => (string) get_post_meta( $pid, self::PAY_META_AMOUNT, true ),
+			'currency'       => (string) get_post_meta( $pid, self::PAY_META_CURRENCY, true ),
+			'beneficiaryType' => (string) get_post_meta( $pid, self::PAY_META_BENEFICIARY_TYPE, true ),
+			'beneficiary'    => (int) get_post_meta( $pid, self::PAY_META_BENEFICIARY, true ),
+			'idempotencyKey' => (string) get_post_meta( $pid, self::PAY_META_KEY, true ),
+			'provider'       => (string) get_post_meta( $pid, self::PAY_META_PROVIDER, true ),
+			'providerRef'    => (string) get_post_meta( $pid, self::PAY_META_PROVIDER_REF, true ),
+			'evidence'       => (array) get_post_meta( $pid, self::PAY_META_EVIDENCE, true ),
+			'attempts'       => (int) get_post_meta( $pid, self::PAY_META_ATTEMPTS, true ),
+			'history'        => (array) get_post_meta( $pid, self::PAY_META_HISTORY, true ),
+			'callbacks'      => (array) get_post_meta( $pid, self::PAY_META_CALLBACKS, true ),
+			'approval'       => (array) get_post_meta( $pid, self::PAY_META_APPROVAL, true ),
+			'financialSeq'   => (int) get_post_meta( $pid, self::PAY_META_FIN_SEQ, true ),
+			'reconciliation' => (array) get_post_meta( $pid, self::PAY_META_RECONCILIATION, true ),
+			'createdAt'      => (int) get_post_meta( $pid, self::PAY_META_CREATED_AT, true ),
+			'updatedAt'      => (int) get_post_meta( $pid, self::PAY_META_UPDATED_AT, true ),
+		];
+	}
+
+	/**
+	 * @param int   $id
+	 * @param array $metaKeyValues
+	 * @return bool
+	 */
+	public function updatePaymentMeta( $id, array $metaKeyValues ) {
+		$ok = true;
+		foreach ( $metaKeyValues as $key => $value ) {
+			if ( ! update_post_meta( (int) $id, (string) $key, $value ) && get_post_meta( (int) $id, (string) $key, true ) !== $value ) {
+				$ok = false;
+			}
+		}
+		if ( $ok ) {
+			update_post_meta( (int) $id, self::PAY_META_UPDATED_AT, $this->currentTime() );
+		}
+
+		return $ok;
+	}
+
+	/**
+	 * @param string $idempotencyKey
+	 * @return array<string, mixed>|null
+	 */
+	public function readPaymentByKey( $idempotencyKey ) {
+		$ids = $this->listPaymentIds( [ 'idempotencyKey' => (string) $idempotencyKey ] );
+		if ( count( $ids ) === 0 ) {
+			return null;
+		}
+
+		return $this->readPayment( (int) $ids[0] );
+	}
+
+	/**
+	 * Meta-filter scan of settlement payment ids (deterministic
+	 * ascending order).
+	 *
+	 * @param array<string, mixed> $filters Subset of: state, batch,
+	 *        beneficiaryType, beneficiary, idempotencyKey, providerRef.
+	 * @return int[]
+	 */
+	public function listPaymentIds( array $filters ) {
+		return $this->filterPostIds( self::PAYMENT_POST_TYPE, $filters, [			'state'          => self::PAY_META_STATE,
+			'batch'          => self::PAY_META_BATCH,
+			'beneficiaryType' => self::PAY_META_BENEFICIARY_TYPE,
+			'beneficiary'    => self::PAY_META_BENEFICIARY,
+			'idempotencyKey' => self::PAY_META_KEY,
+			'providerRef'    => self::PAY_META_PROVIDER_REF,
+		] );
 	}
 
 	/* ------------------------------------------------------------------ *

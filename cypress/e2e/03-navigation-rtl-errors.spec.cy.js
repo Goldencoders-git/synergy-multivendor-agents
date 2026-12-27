@@ -11,10 +11,12 @@ describe('navigation, RTL rendering & error surface (Cypress E2E)', () => {
         cy.session('admin', () => cy.wpAdminLogin());
     });
 
-    itE2e('the document direction is rtl and the language is fa', () => {
+    itE2e('the document direction is rtl and the language is the WordPress fa-IR locale', () => {
         cy.visitAdminApp();
         cy.document().its('documentElement').should('have.attr', 'dir', 'rtl');
-        cy.document().its('documentElement').should('have.attr', 'lang', 'fa');
+        // WordPress renders the Persian locale as fa-IR; the app's i18n
+        // language is normalized to `fa` separately.
+        cy.document().its('documentElement').should('have.attr', 'lang').and('match', /^fa(-IR)?$/);
     });
 
     itE2e('the Persian font (Vazirmatn) is reachable over the plugin asset path', () => {
@@ -31,9 +33,15 @@ describe('navigation, RTL rendering & error surface (Cypress E2E)', () => {
             win.addEventListener('error', (event) => consoleErrors.push(String(event.message)));
         });
         cy.visitAdminApp('#/dashboard');
+        // In-app hash navigation after one full page load: each route still
+        // mounts its own screen (and lazy chunk). Repeated full page loads of
+        // wp-admin exceeded the host page-load budget (2026-12-15).
         ['representatives', 'withdraws', 'products', 'commissions/settings', 'reports'].forEach((section) => {
-            cy.visitAdminApp('#/' + section);
-            cy.get('body').should('be.visible');
+            cy.window().then((win) => {
+                win.location.hash = '#/' + section;
+            });
+            cy.hash().should('eq', '#/' + section);
+            cy.get('#sma-admin-root').should('be.visible');
         });
         cy.wrap(null).then(() => {
             expect(consoleErrors, 'no uncaught JS errors across sections').to.deep.equal([]);

@@ -55,6 +55,14 @@ class AdminRestApi {
 	const WITHDRAW_STATUS_IDS = [ 1, 2, 3, 4 ];
 
 	/**
+	 * Withdraw request fields the administrator can never change
+	 * (PO-WITHDRAWAL-01). Any payload that carries one of them is refused.
+	 *
+	 * @var string[]
+	 */
+	const WITHDRAW_IMMUTABLE_FIELDS = [ 'amount', 'user', 'owner', 'user_id', 'description' ];
+
+	/**
 	 * Permitted commission 'type' vocabulary. Identical to the vocabulary the
 	 * product-settings POST template writes and get_customer_order_commission()
 	 * branches on. The legacy flat/percentage UI-vocabulary mismatch stays an
@@ -65,9 +73,21 @@ class AdminRestApi {
 	const COMMISSION_TYPES = [ 'fixed', 'percent' ];
 
 	/**
-	 * Constructor.
+	 * Optional resolver for the live enrollment services (marketers /
+	 * affiliates), wired by the plugin from the module registry. Null keeps
+	 * the service path's self-contained fallback.
+	 *
+	 * @var callable|null
 	 */
-	public function __construct() {
+	private $enrollmentServiceResolver = null;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param callable|null $enrollmentServiceResolver Optional service resolver.
+	 */
+	public function __construct( $enrollmentServiceResolver = null ) {
+		$this->enrollmentServiceResolver = is_callable( $enrollmentServiceResolver ) ? $enrollmentServiceResolver : null;
 		add_action( 'rest_api_init', [ $this, 'register_routes' ] );
 	}
 
@@ -114,6 +134,19 @@ class AdminRestApi {
 						'enum'    => [ 'asc', 'desc' ],
 						'default' => 'desc',
 					],
+					/* "pending" restricts the COLLECTION to representatives with
+					 * a submitted document, server-side. The verification queue
+					 * used to filter one page in the browser, so a pending
+					 * representative on a later page was invisible (blueprint
+					 * D-03). The definition matches the menu badge. */
+					'verification' => [
+						'type'    => 'string',
+						'default' => '',
+						/* 'unsubmitted' mirrors the classic screen's "Not Submitted"
+						 * column: no personal document AND no address document has
+						 * been sent yet. Read-only narrowing; no write happens. */
+						'enum'    => [ '', 'pending', 'unsubmitted' ],
+					],
 				],
 			]
 		);
@@ -149,7 +182,9 @@ class AdminRestApi {
 						'type'    => 'integer',
 						'default' => 0,
 						'sanitize_callback' => 'absint',
-						'validate_callback' => [ $this, 'validate_withdraw_status' ],
+						/* 0 is the list's explicit "all statuses" filter. The
+						 * write endpoint keeps the strict 1..4 validator. */
+						'validate_callback' => [ $this, 'validate_withdraw_filter_status' ],
 					],
 					'user_id'  => [
 						'type'    => 'integer',
@@ -160,6 +195,37 @@ class AdminRestApi {
 						'type'    => 'string',
 						'enum'    => [ 'asc', 'desc' ],
 						'default' => 'desc',
+					],
+				],
+			]
+		);
+
+		// PO-WITHDRAWAL-01: the administrator DECIDES a request (approve /
+		// reject). The amount, the owner and the submitted text are immutable:
+		// no route accepts them. This route is the decision contract and
+		// records the decision reason.
+		register_rest_route(
+			self::NAMESPACE_V1,
+			'/withdraws/(?P<id>\d+)',
+			[
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'update_withdraw' ],
+				'permission_callback' => [ $this, 'require_admin' ],
+				'args'                => [
+					'id'     => [
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
+					],
+					'status' => [
+						'type'              => 'integer',
+						'required'          => true,
+						'validate_callback' => [ $this, 'validate_withdraw_status' ],
+					],
+					'reason' => [
+						'type'              => 'string',
+						'required'          => false,
+						'sanitize_callback' => 'sanitize_text_field',
 					],
 				],
 			]
@@ -243,6 +309,28 @@ class AdminRestApi {
 				],
 			]
 		);
+
+		// Phase 8.2 Principal administration (P-04…P-08). Registered from
+		// INSIDE this existing rest_api_init callback; no additional hook.
+		( new PrincipalAdminApi() )->register_routes();
+
+		// Phase 9 central notification administration (P9-PO-11; §17.1).
+		// Same transport gate and explicit Principal revalidation; the
+		// rest_api_init registration count is unchanged.
+		( new NotificationAdminApi() )->register_routes();
+
+		// Global Administrator ecosystem read model (Global Admin app):
+		// admin-only, READ-ONLY projections over existing commercial and
+		// WordPress records (agreements, marketer/affiliate profiles,
+		// module state, representative defaults). No business operation
+		// and no write is exposed here.
+		( new EcosystemAdminApi( $this ) )->register_routes();
+
+		// Gap-closure mission: administrator customer, representative,
+		// enrollment-status, agreement-template and agreement workflows.
+		// Registered from INSIDE this existing rest_api_init callback; every
+		// route is manage_options-gated and audited.
+		( new AdminUserApi( null, $this->enrollmentServiceResolver ) )->register_routes();
 	}
 
 	/* --------------------------------------------------------------------
@@ -301,6 +389,24 @@ class AdminRestApi {
 			return false;
 		}
 		return true;
+	}
+
+	/**
+	 * Validates the LIST filter status argument: 0 means "all statuses";
+	 * otherwise the same strict 1..4 vocabulary. The write endpoint never
+	 * uses this looser form (validate_withdraw_status stays 1..4 only).
+	 *
+	 * @param mixed $value Arg value.
+	 * @return bool
+	 */
+	public function validate_withdraw_filter_status( $value ) {
+		if ( is_array( $value ) || is_object( $value ) || is_bool( $value ) ) {
+			return false;
+		}
+		if ( (string) $value !== (string) ( (int) $value ) ) {
+			return false;
+		}
+		return in_array( (int) $value, [ 0, 1, 2, 3, 4 ], true );
 	}
 
 	/**
@@ -414,6 +520,50 @@ class AdminRestApi {
 			'order'  => $order,
 			'fields' => 'all',
 		];
+		if ( 'pending' === (string) $request->get_param( 'verification' ) ) {
+			$args['meta_query'] = [
+				'relation' => 'OR',
+				[
+					'key'     => 'representative_personal_verify_status',
+					'value'   => 'submitted',
+					'compare' => '=',
+				],
+				[
+					'key'     => 'representative_address_verify_status',
+					'value'   => 'submitted',
+					'compare' => '=',
+				],
+			];
+		}
+		if ( 'unsubmitted' === (string) $request->get_param( 'verification' ) ) {
+			$args['meta_query'] = [
+				'relation' => 'AND',
+				[
+					'relation' => 'OR',
+					[
+						'key'     => 'representative_personal_verify_status',
+						'compare' => 'NOT EXISTS',
+					],
+					[
+						'key'     => 'representative_personal_verify_status',
+						'value'   => '',
+						'compare' => '=',
+					],
+				],
+				[
+					'relation' => 'OR',
+					[
+						'key'     => 'representative_address_verify_status',
+						'compare' => 'NOT EXISTS',
+					],
+					[
+						'key'     => 'representative_address_verify_status',
+						'value'   => '',
+						'compare' => '=',
+					],
+				],
+			];
+		}
 		if ( '' !== $search ) {
 			$args['search'] = '*' . $search . '*';
 			// WP masks search to configured columns; also search display
@@ -554,21 +704,28 @@ class AdminRestApi {
 			return new WP_Error( 'sma_admin_rest_invalid_user', 'A representative user_id is required.', [ 'status' => 400 ] );
 		}
 
-		$orders = get_posts(
-			[
-				'numberposts' => $per_page,
-				'offset'      => ( $page - 1 ) * $per_page,
-				'meta_key'    => '_customer_user',
-				'meta_value'  => $user_id,
-				'post_type'   => [ 'shop_order' ],
-				'post_status' => [ 'wc-completed' ],
-				'orderby'     => [ 'post_date' => 'DESC' ],
-			]
-		);
+		// R-16 (HPOS): read the customer's completed orders through
+		// wc_get_orders() (works on HPOS custom order tables and legacy
+		// post storage). The previous get_posts() meta_key query returned
+		// nothing on HPOS sites.
+		$orders = [];
+		if ( function_exists( 'wc_get_orders' ) ) {
+			$orders = wc_get_orders(
+				[
+					'limit'    => $per_page,
+					'page'     => $page,
+					'customer' => $user_id,
+					'status'   => [ 'completed' ],
+					'orderby'  => 'date',
+					'order'    => 'DESC',
+					'return'   => 'ids',
+				]
+			);
+		}
 
 		$items = [];
-		foreach ( $orders as $order_post ) {
-			$order = wc_get_order( $order_post );
+		foreach ( (array) $orders as $order_id ) {
+			$order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
 			if ( ! $order ) {
 				continue;
 			}
@@ -707,9 +864,27 @@ class AdminRestApi {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function set_withdraw_status( WP_REST_Request $request ) {
-		$id     = (int) $request->get_param( 'id' );
-		$status = (int) $request->get_param( 'status' );
+		return $this->apply_withdraw_decision(
+			(int) $request->get_param( 'id' ),
+			(int) $request->get_param( 'status' ),
+			(string) ( $request->get_param( 'reason' ) ? $request->get_param( 'reason' ) : '' )
+		);
+	}
 
+	/**
+	 * Applies ONE administrative decision to a withdraw request.
+	 *
+	 * Shared body of both decision routes (`/withdraws/{id}` and
+	 * `/withdraws/{id}/status`). It writes the status, the decision reason and
+	 * the deciding administrator, and never touches the amount, the owner or
+	 * the submitted text (PO-WITHDRAWAL-01).
+	 *
+	 * @param int    $id     Withdraw post id.
+	 * @param int    $status Target status (1..4).
+	 * @param string $reason Optional decision reason.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	private function apply_withdraw_decision( int $id, int $status, string $reason = '' ) {
 		$target = get_post( $id );
 		if ( ! $target || 'rep_withdraw_type' !== $target->post_type ) {
 			return new WP_Error( 'sma_admin_rest_not_found', 'Withdraw request not found.', [ 'status' => 404 ] );
@@ -722,16 +897,95 @@ class AdminRestApi {
 		if ( ! function_exists( 'update_post_meta' ) ) {
 			return new WP_Error( 'sma_admin_rest_env', 'Meta API unavailable.', [ 'status' => 500 ] );
 		}
+		$previous = (int) get_post_meta( $id, 'representative_withdraw_status', true );
+		$owner    = (int) get_post_meta( $id, 'representative_withdraw_user', true );
+		$amount   = (string) get_post_meta( $id, 'representative_withdraw_amount', true );
+
+		// Idempotence guard: a repeated decision is not a new event.
+		if ( $previous === $status ) {
+			return new WP_Error(
+				'sma_admin_rest_withdraw_no_change',
+				__( 'The withdraw request already has this status.', 'synergy-ma-trans' ),
+				[ 'status' => 409 ]
+			);
+		}
+
+		$reason = sanitize_text_field( $reason );
+
 		update_post_meta( $id, 'representative_withdraw_status', $status );
+		if ( '' !== $reason ) {
+			update_post_meta( $id, 'representative_withdraw_decision_reason', $reason );
+		}
+		update_post_meta( $id, 'representative_withdraw_decided_by', (int) get_current_user_id() );
+		update_post_meta( $id, 'representative_withdraw_decided_at', current_time( 'mysql' ) );
+
+		// Durable administration audit (OD-L8): status changes are
+		// administrative actions on a financial record. No sensitive data.
+		if ( class_exists( '\SMA\Core\Audit\AdminAudit' ) ) {
+			try {
+				\SMA\Core\Audit\AdminAudit::record(
+					'withdraw.status_changed',
+					'representative_withdraw',
+					(string) $id,
+					[
+						'owner'           => $owner,
+						'status'          => $status,
+						'previous_status' => $previous,
+						'has_reason'      => '' !== $reason,
+					],
+					0,
+					(int) get_current_user_id()
+				);
+			} catch ( \Throwable $error ) {
+				unset( $error ); // Audit must never break the status write.
+			}
+		}
 
 		$labels = function_exists( 'get_withdraw_status_list' ) ? get_withdraw_status_list() : [];
 
 		return rest_ensure_response(
 			[
 				'id'     => $id,
+				'owner'  => $owner,
+				'amount' => $amount, // untouched original value
 				'status' => $status,
 				'label'  => isset( $labels[ $status ] ) ? (string) $labels[ $status ] : '',
+				'reason' => $reason,
 			]
+		);
+	}
+
+	/**
+	 * POST /withdraws/{id} — administrative DECISION (PO-WITHDRAWAL-01).
+	 *
+	 * The administrator may approve or reject a request. The amount, the owner
+	 * and the submitted text belong to the original request and are immutable:
+	 * a payload that carries any of them is REFUSED (400), never silently
+	 * ignored, so a caller cannot believe an edit happened. A user who wants a
+	 * different amount submits a new request.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function update_withdraw( WP_REST_Request $request ) {
+		foreach ( self::WITHDRAW_IMMUTABLE_FIELDS as $field ) {
+			if ( null !== $request->get_param( $field ) ) {
+				return new WP_Error(
+					'sma_admin_rest_withdraw_immutable',
+					sprintf(
+						/* translators: %s: rejected field name. */
+						__( 'The field "%s" of a withdraw request is immutable. Only the decision (approve or reject) can be recorded; a different amount needs a new request.', 'synergy-ma-trans' ),
+						$field
+					),
+					[ 'status' => 400 ]
+				);
+			}
+		}
+
+		return $this->apply_withdraw_decision(
+			(int) $request->get_param( 'id' ),
+			(int) $request->get_param( 'status' ),
+			(string) ( $request->get_param( 'reason' ) ? $request->get_param( 'reason' ) : '' )
 		);
 	}
 
@@ -859,6 +1113,8 @@ class AdminRestApi {
 		$withdraw_user = '' !== $user_id ? get_user_by( 'ID', (int) $user_id ) : false;
 		$labels        = function_exists( 'get_withdraw_status_list' ) ? get_withdraw_status_list() : [];
 		$status_key    = ctype_digit( $status ) ? (int) $status : 0;
+		$decided_by    = (int) get_post_meta( $id, 'representative_withdraw_decided_by', true );
+		$decided_user  = $decided_by > 0 ? get_user_by( 'ID', $decided_by ) : false;
 
 		return [
 			'id'           => $id,
@@ -871,7 +1127,74 @@ class AdminRestApi {
 				'display_name' => $withdraw_user ? (string) $withdraw_user->display_name : '',
 			],
 			'description'  => (string) get_post_meta( $id, 'representative_withdraw_description', true ),
+			/* PO-WITHDRAWAL-01 / AUD-07: the stored decision and its history
+			 * are shown to the operator, never only kept in the database. */
+			'decision'     => [
+				'reason'          => (string) get_post_meta( $id, 'representative_withdraw_decision_reason', true ),
+				'decided_by'      => $decided_by,
+				'decided_by_name' => $decided_user ? (string) $decided_user->display_name : '',
+				'decided_at'      => (string) get_post_meta( $id, 'representative_withdraw_decided_at', true ),
+			],
+			'history'      => $this->withdraw_history( $id ),
 		];
+	}
+
+	/**
+	 * Status-change history of one withdraw request, oldest first (AUD-07).
+	 *
+	 * Reads the append-only administration audit written by
+	 * apply_withdraw_decision(). Only existing records are returned; this
+	 * method never invents an event.
+	 *
+	 * @param int $id Withdraw post id.
+	 * @return array[]
+	 */
+	public function withdraw_history( int $id ): array {
+		if ( $id < 1 || ! class_exists( '\SMA\Core\Audit\AdminAudit' ) ) {
+			return [];
+		}
+		global $wpdb;
+		if ( ! is_object( $wpdb ) || ! method_exists( $wpdb, 'get_results' ) ) {
+			return [];
+		}
+
+		try {
+			$result = \SMA\Core\Audit\AdminAudit::query(
+				[
+					'event'       => 'withdraw.status_changed',
+					'entity_type' => 'representative_withdraw',
+					'entity_id'   => (string) $id,
+					'per_page'    => 50,
+				]
+			);
+		} catch ( \Throwable $error ) {
+			unset( $error );
+			return [];
+		}
+
+		$labels = function_exists( 'get_withdraw_status_list' ) ? get_withdraw_status_list() : [];
+		$rows   = [];
+
+		foreach ( array_reverse( $result['items'] ?? [] ) as $item ) {
+			$detail = is_array( $item['detail'] ?? null ) ? $item['detail'] : [];
+			$status = (int) ( $detail['status'] ?? 0 );
+			$prev   = (int) ( $detail['previous_status'] ?? 0 );
+			$actor  = (int) ( $item['actor_id'] ?? 0 );
+			$user   = $actor > 0 ? get_user_by( 'ID', $actor ) : false;
+
+			$rows[] = [
+				'status'          => $status,
+				'status_label'    => isset( $labels[ $status ] ) ? (string) $labels[ $status ] : '',
+				'previous_status' => $prev,
+				'previous_label'  => isset( $labels[ $prev ] ) ? (string) $labels[ $prev ] : '',
+				'actor_id'        => $actor,
+				'actor_name'      => $user ? (string) $user->display_name : '',
+				'has_reason'      => ! empty( $detail['has_reason'] ),
+				'at'              => (string) ( $item['created_at'] ?? '' ),
+			];
+		}
+
+		return $rows;
 	}
 
 	/**

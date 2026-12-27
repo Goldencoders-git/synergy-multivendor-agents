@@ -1,0 +1,420 @@
+Changed and new project files (UTC 2026-12-25T16:20:45Z)
+--- git status --porcelain ---
+ M .phpunit.result.cache
+ D build/admin-app/css/sma-admin.12f22d668183bd5c188d.css
+ M build/admin-app/css/sma-admin.rtl.css
+ D build/admin-app/js/10.9ee63bccaac7739e0f7d.js
+ D build/admin-app/js/10.9ee63bccaac7739e0f7d.js.LICENSE.txt
+ D build/admin-app/js/119.7b82825bf22b1f35fca8.js
+ D build/admin-app/js/119.7b82825bf22b1f35fca8.js.LICENSE.txt
+ D build/admin-app/js/157.9022bc2d1d35bb42dfb7.js
+ D build/admin-app/js/157.9022bc2d1d35bb42dfb7.js.LICENSE.txt
+ D build/admin-app/js/642.01097c4024ad7fd8da81.js
+ D build/admin-app/js/642.01097c4024ad7fd8da81.js.LICENSE.txt
+ D build/admin-app/js/754.eee1d17e63c55c0788fc.js
+ D build/admin-app/js/754.eee1d17e63c55c0788fc.js.LICENSE.txt
+ D build/admin-app/js/812.8eb8249fd5826d7696c3.js
+ D build/admin-app/js/812.8eb8249fd5826d7696c3.js.LICENSE.txt
+ D build/admin-app/js/889.88fbe8d0309e7022e042.js
+ D build/admin-app/js/889.88fbe8d0309e7022e042.js.LICENSE.txt
+ D build/admin-app/js/994.3936aa414897c9adf674.js
+ D build/admin-app/js/994.3936aa414897c9adf674.js.LICENSE.txt
+ D build/admin-app/js/sma-admin.0876c5047346d0ed18bb.js
+ D build/admin-app/js/sma-admin.0876c5047346d0ed18bb.js.LICENSE.txt
+ M cypress.config.js
+ M cypress/components/commission-orders-jest.cy.jsx
+ M cypress/components/commission-settings-jest.cy.jsx
+ M cypress/components/dashboard-jest.cy.jsx
+ M cypress/components/products-bot-flag.cy.jsx
+ M cypress/components/products-jest.cy.jsx
+ M cypress/components/reports-jest.cy.jsx
+ M cypress/components/representatives-jest.cy.jsx
+ M cypress/components/router-shell-jest.cy.jsx
+ M cypress/components/smaAdminApi-jest.cy.jsx
+ M cypress/components/ui-states-jest.cy.jsx
+ M cypress/components/verifications-jest.cy.jsx
+ M cypress/components/withdraws-dialog.cy.jsx
+ M cypress/components/withdraws-jest.cy.jsx
+ M cypress/e2e/01-admin-auth-access.spec.cy.js
+ M cypress/e2e/02-manager-flows.spec.cy.js
+ M cypress/e2e/03-navigation-rtl-errors.spec.cy.js
+ M cypress/e2e/04-representatives-detail.spec.cy.js
+ M cypress/e2e/05-verification-workflow.spec.cy.js
+ M cypress/e2e/08-products-search-param.spec.cy.js
+ M cypress/e2e/11-lazy-chunks-assets.spec.cy.js
+ M cypress/e2e/12-withdraw-status-write.spec.cy.js
+ M cypress/support/mswInterop.js
+ M docs/testing/release-gates.md
+ M docs/testing/test-matrix.md
+ M eslint.config.js
+ M frontend-admin/src/api/client.js
+ M frontend-admin/src/api/rtk/smaAdminApi.js
+ M frontend-admin/src/app/AppShell.jsx
+ M frontend-admin/src/app/router.jsx
+ M frontend-admin/src/components/Atom.jsx
+ M frontend-admin/src/components/ConfirmDialog.jsx
+ M frontend-admin/src/components/DataTable.jsx
+ M frontend-admin/src/features/Dashboard.jsx
+ M frontend-admin/src/features/Representatives.jsx
+ M frontend-admin/src/features/Verifications.jsx
+ M frontend-admin/src/features/Withdraws.jsx
+ M frontend-admin/src/i18n/en.json
+ M frontend-admin/src/i18n/fa.json
+ M frontend-admin/src/i18n/index.js
+ M frontend-admin/src/index.js
+ M frontend-admin/src/styles/index.scss
+ M frontend-admin/src/utils/config-runtime.js
+ M frontend-admin/src/utils/config.js
+ M frontend-admin/src/utils/format.js
+ M package.json
+ M src/AdminApp/AdminAppAssets.php
+ M src/AdminApp/AdminRestApi.php
+ M src/Commercial/Affiliates/AffiliateEnrollmentService.php
+ M src/Commercial/Attribution/AdjustmentService.php
+ M src/Commercial/Attribution/AttributionModule.php
+ M src/Commercial/Attribution/AttributionService.php
+ M src/Commercial/Attribution/AttributionVocabulary.php
+ M src/Commercial/Attribution/CommissionService.php
+ M src/Commercial/Attribution/RefundService.php
+ M src/Commercial/Marketers/MarketerEnrollmentService.php
+ M src/Commercial/Shared/CommercialGateway.php
+ M src/Commercial/Shared/CommercialRestController.php
+ M src/Core/Access/AccessManager.php
+ M src/Core/Financial/Durable/FinancialSchemaInstaller.php
+ M src/Core/Financial/Durable/FinancialWpDbAdapter.php
+ M src/Management/UpdateProductApi.php
+ M src/Management/UpdateProductByBotApi.php
+ M src/Plugin.php
+ M src/RepresentativeAdmin.php
+ M src/RepresentativeDashboard.php
+ M src/RepresentativeList.php
+ D src/RepresentativeRestController.php
+ M src/RepresentativeVerifyList.php
+ M src/RepresentativeWithdraw.php
+ M src/RepresentativeWithdrawList.php
+ M src/Tarikh.php
+ M src/functions.php
+ M synergy-multivendor-agents.php
+ M templates/admin/dashboard-grid.php
+ D templates/admin/representatitve-list.php
+ D templates/admin/representatitve-verify-list.php
+ D templates/admin/withdraw-edit.php
+ D templates/admin/withdraw-list.php
+ D templates/admin/withdraw-new.php
+ M templates/representative-dashboard.php
+ D templates/representative-withdraw-archive.php
+ D templates/representative-withdraw-list.php
+ D templates/representative-withdraw-new.php
+ M tests/security-phase1-static.php
+ M tests/unit/AdminRestApiSecurityUnitTests.php
+ M tests/unit/RepresentativeWithdrawSecurityUnitTests.php
+ M tests/unit/run-commercial-affiliates.php
+ M tests/unit/run-commercial-attribution.php
+ M tests/unit/run-commercial-commission.php
+ M tests/unit/run-commercial-financial.php
+ M tests/unit/run-commercial-marketers.php
+ M tests/unit/run-commercial-representatives.php
+ M tests/unit/run-commercial-security.php
+ M tests/unit/run-commercial-woo-lifecycle.php
+ M tests/unit/run-core-financial-p72.php
+ M tests/unit/run-core-kernel.php
+ M tests/unit/support/admin-app-rest-case.php
+ M tests/unit/support/commercial-wp-stubs.php
+ M tests/unit/support/representative-withdraw-case.php
+ M webpack.config.js
+?? .gitignore
+?? README.md
+?? assets/
+?? build/admin-app/css/sma-admin.68c109773bf6fa669c9b.css
+?? build/admin-app/js/104.8284710bc9abb3620f65.js
+?? build/admin-app/js/104.8284710bc9abb3620f65.js.LICENSE.txt
+?? build/admin-app/js/117.e5c0925747dbafc6e574.js
+?? build/admin-app/js/117.e5c0925747dbafc6e574.js.LICENSE.txt
+?? build/admin-app/js/119.dec1e01a9cfe1ef6e17d.js
+?? build/admin-app/js/119.dec1e01a9cfe1ef6e17d.js.LICENSE.txt
+?? build/admin-app/js/129.8c77ca1be69c6de9b907.js
+?? build/admin-app/js/129.8c77ca1be69c6de9b907.js.LICENSE.txt
+?? build/admin-app/js/166.7cdff5b95bdfcc348130.js
+?? build/admin-app/js/166.7cdff5b95bdfcc348130.js.LICENSE.txt
+?? build/admin-app/js/257.e227d7897c009ffee4d8.js
+?? build/admin-app/js/257.e227d7897c009ffee4d8.js.LICENSE.txt
+?? build/admin-app/js/26.fc75f69c5061b0900020.js
+?? build/admin-app/js/26.fc75f69c5061b0900020.js.LICENSE.txt
+?? build/admin-app/js/263.04b22be0f52ecfbcd981.js
+?? build/admin-app/js/263.04b22be0f52ecfbcd981.js.LICENSE.txt
+?? build/admin-app/js/265.30c3147af0edce8249ca.js
+?? build/admin-app/js/265.30c3147af0edce8249ca.js.LICENSE.txt
+?? build/admin-app/js/395.a7fe8f9556ce3e81b0e8.js
+?? build/admin-app/js/395.a7fe8f9556ce3e81b0e8.js.LICENSE.txt
+?? build/admin-app/js/514.3726a1bf619b8c49b490.js
+?? build/admin-app/js/514.3726a1bf619b8c49b490.js.LICENSE.txt
+?? build/admin-app/js/515.041707436b609fc25959.js
+?? build/admin-app/js/515.041707436b609fc25959.js.LICENSE.txt
+?? build/admin-app/js/580.02dd69350f450a21c0db.js
+?? build/admin-app/js/580.02dd69350f450a21c0db.js.LICENSE.txt
+?? build/admin-app/js/642.e26712a28ea211e1cb40.js
+?? build/admin-app/js/642.e26712a28ea211e1cb40.js.LICENSE.txt
+?? build/admin-app/js/689.b287a76bc1f7d9d90a69.js
+?? build/admin-app/js/689.b287a76bc1f7d9d90a69.js.LICENSE.txt
+?? build/admin-app/js/740.f5044f969bee6fc60ee4.js
+?? build/admin-app/js/740.f5044f969bee6fc60ee4.js.LICENSE.txt
+?? build/admin-app/js/754.623396f91ff87d576d57.js
+?? build/admin-app/js/754.623396f91ff87d576d57.js.LICENSE.txt
+?? build/admin-app/js/769.741298d8c2236f3ac8ee.js
+?? build/admin-app/js/769.741298d8c2236f3ac8ee.js.LICENSE.txt
+?? build/admin-app/js/812.e500c42ce7688bed48f1.js
+?? build/admin-app/js/812.e500c42ce7688bed48f1.js.LICENSE.txt
+?? build/admin-app/js/889.571ae00f5107bf98f72b.js
+?? build/admin-app/js/889.571ae00f5107bf98f72b.js.LICENSE.txt
+?? build/admin-app/js/912.4221aa949d596256b480.js
+?? build/admin-app/js/92.573471ec7872f4fb7422.js
+?? build/admin-app/js/92.573471ec7872f4fb7422.js.LICENSE.txt
+?? build/admin-app/js/959.156f56e51b02224254c3.js
+?? build/admin-app/js/959.156f56e51b02224254c3.js.LICENSE.txt
+?? build/admin-app/js/994.82046c2bf6c4903d4568.js
+?? build/admin-app/js/994.82046c2bf6c4903d4568.js.LICENSE.txt
+?? build/admin-app/js/sma-admin.bab39c141da66ccb98dd.js
+?? build/admin-app/js/sma-admin.bab39c141da66ccb98dd.js.LICENSE.txt
+?? build/portal-app/
+?? cypress/components/admin-audit-and-parity.cy.jsx
+?? cypress/components/client-portal.cy.jsx
+?? cypress/components/ecosystem-admin.cy.jsx
+?? cypress/components/notifications-admin.cy.jsx
+?? cypress/components/notifications-analytics.cy.jsx
+?? cypress/components/notifications-bulk.cy.jsx
+?? cypress/components/notifications-settings.cy.jsx
+?? cypress/components/portal-i18n.cy.jsx
+?? cypress/components/portal-notifications.cy.jsx
+?? cypress/components/portal-screens.cy.jsx
+?? cypress/components/principal-switcher.cy.jsx
+?? cypress/e2e/00-admin-menu-navigation.spec.cy.js
+?? cypress/e2e/13-principal-switcher.spec.cy.js
+?? cypress/e2e/14-notifications-admin.spec.cy.js
+?? cypress/e2e/15-vendor-notifications-dokan.spec.cy.js
+?? cypress/e2e/16-dokan-absent-fallback.spec.cy.js
+?? cypress/e2e/17-portals-representative-client.spec.cy.js
+?? cypress/e2e/18-notification-screens.spec.cy.js
+?? cypress/e2e/20-visual-acceptance.spec.cy.js
+?? cypress/e2e/21-locale-direction.spec.cy.js
+?? cypress/e2e/22-read-model-endpoints.spec.cy.js
+?? cypress/e2e/23-dashboard-data.spec.cy.js
+?? cypress/e2e/24-admin-defaults-and-settlement.spec.cy.js
+?? cypress/e2e/25-marketer-portal.spec.cy.js
+?? cypress/e2e/26-help-center.spec.cy.js
+?? cypress/e2e/27-principal-panel-and-admin-workflows.spec.cy.js
+?? cypress/e2e/28-portal-roles-full-workflows.spec.cy.js
+?? cypress/e2e/29-admin-workflows-and-boundaries.spec.cy.js
+?? cypress/e2e/30-help-localization-and-responsive.spec.cy.js
+?? cypress/e2e/31-legacy-representative-pages.spec.cy.js
+?? cypress/e2e/32-portal-withdrawals-workflow.spec.cy.js
+?? cypress/e2e/33-admin-withdraw-decision-dialog.spec.cy.js
+?? cypress/e2e/34-marketer-access-mode-self-service.spec.cy.js
+?? cypress/e2e/35-manager-binding-revocation-ui.spec.cy.js
+?? cypress/e2e/36-marketer-lifecycle-admin.spec.cy.js
+?? cypress/e2e/37-representative-documents-workflow.spec.cy.js
+?? cypress/e2e/38-representative-onboarding-invitation.spec.cy.js
+?? cypress/e2e/39-settlement-lifecycle.spec.cy.js
+?? cypress/e2e/39Failure-only.spec.cy.js
+?? cypress/e2e/39Success-only.spec.cy.js
+?? cypress/e2e/39Timeout-only.spec.cy.js
+?? cypress/e2e/40-woo-checkout-to-commission.spec.cy.js
+?? cypress/e2e/41-settlement-reject-cancel.spec.cy.js
+?? cypress/e2e/42-woo-refund-cancel-duplicate.spec.cy.js
+?? cypress/e2e/43-marketer-affiliate-lifecycle-gaps.spec.cy.js
+?? cypress/e2e/44-representative-own-settings-isolation.spec.cy.js
+?? cypress/e2e/zz-debug-dialog.spec.cy.js
+?? cypress/fixtures/sample-document.png
+?? cypress/fixtures/sample-document.txt
+?? cypress/results/
+?? cypress/support/mountClient.jsx
+?? cypress/support/mountPortal.jsx
+?? docs/CHANGELOG.md
+?? docs/PROJECT_STATUS.md
+?? docs/ROADMAP.md
+?? docs/architecture/
+?? docs/decisions/
+?? docs/domain/
+?? docs/governance/
+?? docs/phases/
+?? docs/reports/
+?? docs/testing/QA_EVIDENCE.md
+?? docs/testing/coverage-audit-2026-12-06.md
+?? docs/testing/evidence/
+?? frontend-admin/src/app/PrincipalContext.jsx
+?? frontend-admin/src/components/PrincipalSwitcher.jsx
+?? frontend-admin/src/features/Adjustments.jsx
+?? frontend-admin/src/features/Affiliates.jsx
+?? frontend-admin/src/features/Agreements.jsx
+?? frontend-admin/src/features/Audit.jsx
+?? frontend-admin/src/features/CommissionObligations.jsx
+?? frontend-admin/src/features/Customers.jsx
+?? frontend-admin/src/features/HelpCenter.jsx
+?? frontend-admin/src/features/Marketers.jsx
+?? frontend-admin/src/features/Modules.jsx
+?? frontend-admin/src/features/NotificationAnalytics.jsx
+?? frontend-admin/src/features/NotificationBulk.jsx
+?? frontend-admin/src/features/NotificationSettings.jsx
+?? frontend-admin/src/features/Notifications.jsx
+?? frontend-admin/src/features/Principals.jsx
+?? frontend-admin/src/features/Settings.jsx
+?? frontend-admin/src/features/Settlement.jsx
+?? frontend-admin/src/features/notificationShared.js
+?? frontend-portal/
+?? options
+?? query
+?? src/AdminApp/AdminUserApi.php
+?? src/AdminApp/EcosystemAdminApi.php
+?? src/AdminApp/NotificationAdminApi.php
+?? src/AdminApp/PrincipalAdminApi.php
+?? src/AdminApp/RepresentativeDefaults.php
+?? src/Commercial/Settlement/
+?? src/Commercial/TestSupport/
+?? src/Core/Access/ClientOrderOwnershipResolver.php
+?? src/Core/Access/OwnershipResolverInterface.php
+?? src/Core/Access/VendorProductOwnershipResolver.php
+?? src/Core/Audit/
+?? src/Core/Notifications/Durable/
+?? src/Core/Principal/
+?? src/Help/
+?? src/Portal/
+?? tests/live/
+?? tests/unit/run-admin-app-audit.php
+?? tests/unit/run-admin-app-locale.php
+?? tests/unit/run-admin-audit-store.php
+?? tests/unit/run-admin-withdraw-edit.php
+?? tests/unit/run-core-financial-p73.php
+?? tests/unit/run-core-financial-p74.php
+?? tests/unit/run-help-center.php
+?? tests/unit/run-p81-access.php
+?? tests/unit/run-p82-dokan-adapter.php
+?? tests/unit/run-p82-portal.php
+?? tests/unit/run-p82-principal.php
+?? tests/unit/run-p83-financials.php
+?? tests/unit/run-p84-client.php
+?? tests/unit/run-p85-notifications.php
+?? tests/unit/run-p9-notifications.php
+?? tests/unit/run-payment-gateway-settings.php
+?? tests/unit/run-principal-panel.php
+?? tests/unit/run-representative-defaults.php
+?? tests/unit/support/InMemoryPrincipalRepository.php
+?? tests/unit/support/p72-refund-lease-db.php
+?? tests/unit/support/p73-settlement-db.php
+?? tests/unit/support/p74-settlement-db.php
+?? tests/unit/support/p81-case-stubs.php
+?? tests/unit/support/p82-dokan-stubs.php
+?? tests/unit/support/p82-portal-stubs.php
+?? tests/unit/support/p84-client-stubs.php
+?? tests/unit/support/p9-stubs.php
+?? tests/unit/support/principal-option-stub.php
+?? tests/unit/support/wp-rest-mini-stubs.php
+--- sha256 of tracked modified source files (excluding build/) ---
+70a9f1ee2f434ef86b0483c86e79b6118a872cf823d897611ae2113312582761 *.phpunit.result.cache
+ed9858467f0786da3798741055811d52ce2ba811d0c43598d8a4e52fad10ad28 *cypress.config.js
+dbfcb4dfb17809ced517b07de52f0a1102eaa455593333f06aa7ba1fee914bb3 *cypress/components/commission-orders-jest.cy.jsx
+0f60a7d8081efb42d40445fbf383d38333055ed8211ba1d0a7d0e18491d50565 *cypress/components/commission-settings-jest.cy.jsx
+2e3382abab7f728cb937150b4e0023a98f1d6e77a0c3ba084d6cf6d305e3e1ee *cypress/components/dashboard-jest.cy.jsx
+6f4fadffcd8eb8abe04ba8fae53a2391aa91fec00000004670042238fef4f3b3 *cypress/components/products-bot-flag.cy.jsx
+14ae5ac7a7f4a72fbdeee7f547ba769a08a0020306596404d4f7517cfc9d8172 *cypress/components/products-jest.cy.jsx
+9d9fe468e3a4b929a8846e9eee0dd5b2797821116d2abd0b3bc29a728ffea93a *cypress/components/reports-jest.cy.jsx
+72b4d56b5d6b0299e19cb3cbe01a00ca649f7eaa146477f874856c25dfd41123 *cypress/components/representatives-jest.cy.jsx
+a110b49a203d768ba973ff8bcb85a7ed10a50dc9f0968677c065e02d113be4c9 *cypress/components/router-shell-jest.cy.jsx
+3ba0440c5d3fa36c9e37ead3458421e43e10203e85caa0ddece30a6ab35ded52 *cypress/components/smaAdminApi-jest.cy.jsx
+16de4040fb382ad8b6382fe427ee96210f77fef6935d66f05dee5b86aec33067 *cypress/components/ui-states-jest.cy.jsx
+3899b22d2ba3e42574442a7f6d84cfe6f2c1bf759a1e06c773271fd987695fdd *cypress/components/verifications-jest.cy.jsx
+1bbcbbaea3fcebe047c75a7eedac38563e53dc53ebf5dfca2381aa77c6a7b1cb *cypress/components/withdraws-dialog.cy.jsx
+c217e547ed8cb8e2b4cd60c7b626fc5d4087b907f7508dd3624b5d11ec081e3a *cypress/components/withdraws-jest.cy.jsx
+7c455d95c8682978e68d3cd1817ccd89892705e29e9fb7978b09eb74acb74c09 *cypress/e2e/01-admin-auth-access.spec.cy.js
+d0aea4533a092ef681b3d876271949e611d632304a303b41e5b4ffed43bbdeaa *cypress/e2e/02-manager-flows.spec.cy.js
+3d72eeaf5ae6bc503753c90a254131892449974cb65e958bace8101003e1c7c7 *cypress/e2e/03-navigation-rtl-errors.spec.cy.js
+bad1800c2005f279b556b253c3c5814d9011f3a73a05fb2450df4489a1a06a2d *cypress/e2e/04-representatives-detail.spec.cy.js
+59d9b0ce222b9004e128f3b0aa355f7f4ed0f1a50c9072920e87042ad2e4ccef *cypress/e2e/05-verification-workflow.spec.cy.js
+e8816196da74a37cc7b3182932ea3a8375d3f7a720d40d567a0f02a964da26a5 *cypress/e2e/08-products-search-param.spec.cy.js
+48ab2a2db536c7fe50251c56d2f3760248f69445e46c80213a4d8ebd0c688908 *cypress/e2e/11-lazy-chunks-assets.spec.cy.js
+1758e006daaad5529ff3c6d43e1b558f76aa1ed54bbb7e529c2084874caf55b9 *cypress/e2e/12-withdraw-status-write.spec.cy.js
+800c7f6d7a571614481132c33f5a259c195b35ef6c32ae61472668b76cc7b9eb *cypress/support/mswInterop.js
+290a8c2044d11a12d569e1d0da12c4e42593dc82476040e9d22a3a91257568e1 *docs/testing/release-gates.md
+2e80ce07f28b45e6d3f6cf46d1622b1e37a67b505d7a9580f85c6fa19134bfd3 *docs/testing/test-matrix.md
+b1258c99904c4c854d82ba94600f8e62d6fad1805c3cf3929e180a2f44bb7a3d *eslint.config.js
+77e2b5d1b3bbd8c156323cc6185b27cb523a780ef1e9235d81d8fd4c112090e7 *frontend-admin/src/api/client.js
+2e03b0d12242779a275c6b59a2d6c83b23df7bdbecf0dc82126de9cc14229b6c *frontend-admin/src/api/rtk/smaAdminApi.js
+96c4142b37ecbe81ff0a55cfe1ef814342263e00402fd3d8d64fb942081f78e6 *frontend-admin/src/app/AppShell.jsx
+9a63895ddf34f14e2a5604aefcab27a2ca96f327147fd05c8ec470acc2d09762 *frontend-admin/src/app/router.jsx
+2da3cd4b39428f983e48d395e165bee42b17adaf6fb517aa6532376307114863 *frontend-admin/src/components/Atom.jsx
+96b640ba2142232e6b68cf4d1c647e6f49737e7dd6d6dc56094b8b8f3f16b72c *frontend-admin/src/components/ConfirmDialog.jsx
+0515bc5754fd6ade7dd2acba67af8203b63b8b63ac9bdd44175fe1cef9d63117 *frontend-admin/src/components/DataTable.jsx
+68e6a8cfcd6dd41e9ec79a78a83892e5e84c08e2470ae5909ac9ce9bb1c352bc *frontend-admin/src/features/Dashboard.jsx
+35420afb848fe4d079ca31dc3a42e67b32a7f0c49eecc99c46765e13ff4f2baf *frontend-admin/src/features/Representatives.jsx
+2a77883987d0281c2101e8aa149329875a03531636f4cd1c1d59e17be9bab9d0 *frontend-admin/src/features/Verifications.jsx
+f61b5219cdc35e219612447c81b366ea40198ab804b82f6966c09681acb0c58d *frontend-admin/src/features/Withdraws.jsx
+9ed61f630858032e65c4860b938e8a0037a94b1470576d7f2a48546eb53104c6 *frontend-admin/src/i18n/en.json
+f23c1cb8ab1bf52834d3c1e2b331d5c7dcc0bc83b4c13313b3fc0a9342dd5dc4 *frontend-admin/src/i18n/fa.json
+d9e3d85431baa3e5bf4449973836046fb41e07cd9c2436307bdacfc00caa33c1 *frontend-admin/src/i18n/index.js
+878eddad18f1221bf230904d3e36f859e6799bafb1ab79e71e40747e59886c88 *frontend-admin/src/index.js
+f1289887db6f9b0baef821d0379050081018dc893c9c9a1474846d84338461c8 *frontend-admin/src/styles/index.scss
+0b465479abf0a8ee3b455534539beab420e6804897e59c3173a989f82618e0b5 *frontend-admin/src/utils/config-runtime.js
+a59f03edf001f032b9940d4181061b8570656f8a400f775589edabeb2aa3c8a1 *frontend-admin/src/utils/config.js
+56452e1a413c8801c66601fe461ed968bce608d3f3e4781bcc2d7183baa18c3a *frontend-admin/src/utils/format.js
+ee198d926e42f1233cbb0a2bd31f1214b689dd7c7dca50bf3764a93aae3df362 *package.json
+ce0b1f08d76d30cf2a9ae5e55f984286eec4f400af9f77a66db1b8c43e63246e *src/AdminApp/AdminAppAssets.php
+9a2fe25e13104b009f3907cf46359a698dd334e918a4f1ca41bd2adfc8568db3 *src/AdminApp/AdminRestApi.php
+747836ee3848d2d619dd4765f09b57cf7f587316e1aa9d765c0dda8f7b9ae0aa *src/Commercial/Affiliates/AffiliateEnrollmentService.php
+2851a46f4704a416a1a9087c911e6b2ea9ef50f6d1313ea2c62fb3d942cd8324 *src/Commercial/Attribution/AdjustmentService.php
+200e298a3b3daad534d46f8c10fde7f595f60a84734791a6536aa38382ea5032 *src/Commercial/Attribution/AttributionModule.php
+e020fb01282d59516caca4e26e21d00fd5355633aafeaaf5f7a62195721b14a5 *src/Commercial/Attribution/AttributionService.php
+cf26741d770e2803607cc956d9ae8f54e2b0bfb831dda9d35f81a261557fd96b *src/Commercial/Attribution/AttributionVocabulary.php
+75a989b9044acac7e3e196298b46f03b855958110e7530af3feb75fc59bb817b *src/Commercial/Attribution/CommissionService.php
+bd42b7dcfd50baf166e6cc36043a7c1de87cbf5c71551b11881e001ac9aef21a *src/Commercial/Attribution/RefundService.php
+df9ab83bf36dc63d33f303b0dcb50850b18236d4ea9d0e388bbd91af87fd1b32 *src/Commercial/Marketers/MarketerEnrollmentService.php
+53d1aac19258be9e98cc8c17b93253a703d8903e153540fb4f44e7bc2ad0dafe *src/Commercial/Shared/CommercialGateway.php
+cb4571e1c122858ca3340f5c4ff7b43d201d1a27b96795503d09ba39264c237b *src/Commercial/Shared/CommercialRestController.php
+a9330945ad715a632ae2f1f2417cafabbc20866741a085f43ceb4393ea47ed21 *src/Core/Access/AccessManager.php
+c2b52c8b5ebbfc7346b6a932a0195e551bdd7b309cc8dca6d69c90529205b698 *src/Core/Financial/Durable/FinancialSchemaInstaller.php
+521ac7c11da7436bb5850ff48972831943e75779ed45fd84d4d47be9ce0694a2 *src/Core/Financial/Durable/FinancialWpDbAdapter.php
+8b7535424a45b2d2adbe355830593a10985c9c4fd20f0f5e779463bd032b89a4 *src/Management/UpdateProductApi.php
+3c8490d22d8cf9325ce2eae71e44f3164cc1c2b16a83a0e7833bf757a175e958 *src/Management/UpdateProductByBotApi.php
+a5af5ef2cba9490d22920efd3619f0fd3586d5fa0c3826c5ed0b8c1b72a9889f *src/Plugin.php
+60065cf532875cb8d11468011cc29a35716be5a4fca8883647a181b670f8b906 *src/RepresentativeAdmin.php
+5b6f8b081ac6703946f9d7985aa5f34a0f1253fde37fe699d0b3db7e17941c47 *src/RepresentativeDashboard.php
+11696273b16ceedd878a85abc8df04b96a505bd109d754b02170f28db0a91dd0 *src/RepresentativeList.php
+DELETED src/RepresentativeRestController.php
+67d831761ba334b980937562f3ada97a4bdae38c4607ed97ac860450ce7537ec *src/RepresentativeVerifyList.php
+294664f08ec744819d06618405aae60577630d8b62cff03ca92b7b3728f81168 *src/RepresentativeWithdraw.php
+d2119aebd0f6f57038ffdd129c4a152994b9668f9bbc1c14ca56e0baccc78294 *src/RepresentativeWithdrawList.php
+e6fbc6d4843010f33131d3d6cca97042b0640767ef3c4120b18455b4d6e37c03 *src/Tarikh.php
+f82f3b78a4393db7fbc1a80a3db1ca308c98cc6efac9bd89f4a4e014d4da36ff *src/functions.php
+9060d5beca8320893595d0bc808e523a9cf746dfef07a8e097329e4e57108127 *synergy-multivendor-agents.php
+325f0bfa8beae16b3fc95e76d1a522664aee88c2e2592e6a0929b4454df06c49 *templates/admin/dashboard-grid.php
+DELETED templates/admin/representatitve-list.php
+DELETED templates/admin/representatitve-verify-list.php
+DELETED templates/admin/withdraw-edit.php
+DELETED templates/admin/withdraw-list.php
+DELETED templates/admin/withdraw-new.php
+b661f0183f4e893d9b2257631a88f878b5f236fd14989908877fd2b6d3154618 *templates/representative-dashboard.php
+DELETED templates/representative-withdraw-archive.php
+DELETED templates/representative-withdraw-list.php
+DELETED templates/representative-withdraw-new.php
+b342aaa0823d2094a3e89ccda1b92a4ba9f60446f1bd70a4b3c71a327226c3d4 *tests/security-phase1-static.php
+dca2e39453d4495109478685f5428568ded0fa768c8c23a56ad49751503bb24d *tests/unit/AdminRestApiSecurityUnitTests.php
+1601ec88baf28b8da253d95ff763cdbccd8a07e6b469a1729b0654704ce526bb *tests/unit/RepresentativeWithdrawSecurityUnitTests.php
+e9689342b24dcf98066631c5e3ed3f330535fe423571f6756d90fed551e9b093 *tests/unit/run-commercial-affiliates.php
+325914a7d9212492f5a5f5c1f0affd205ebf81e7f0bd451ce2d41e11aa38d978 *tests/unit/run-commercial-attribution.php
+982d81d4cc1ff2bd87c3eb98b42583e5a3499a77685a57c762aea061a11d153b *tests/unit/run-commercial-commission.php
+c0e5fe2e14980f1dedd5d1173d97f181e7e3d684f9e1945f1a9edae7795d6d35 *tests/unit/run-commercial-financial.php
+cd13f84e286b2b927b91a9337b53e2e581ad44df2520da2883953cb9602f6114 *tests/unit/run-commercial-marketers.php
+b9fc70dcbfe07f4fae9929252fe41a9649f91a981b1a7b551648f12c6a5ff397 *tests/unit/run-commercial-representatives.php
+088a7bcf1a97e606beaba0a590b9bf5263516ccb2d12b02238c256fbb58a39c8 *tests/unit/run-commercial-security.php
+d34498ca0b43cdcf39ffcdfdefb4d72b4e53b780adee5f24d12e03b8eadc557d *tests/unit/run-commercial-woo-lifecycle.php
+c489544b925378df1bbf774d94b10f9471aafb810d6fdbab0f657d03c5735b1a *tests/unit/run-core-financial-p72.php
+9717d944bbf683183c142b9e545577654bc0051072d84d3466991667ca26a3ce *tests/unit/run-core-kernel.php
+6e5d34d35088da5c30f12af139a87fcbf324c10d17773b3e8220610efef9d6f0 *tests/unit/support/admin-app-rest-case.php
+8903cfb67d65284d7e5e3a861e781fcb66dcebdba8ae7cda6d8cbdbf85ee33e8 *tests/unit/support/commercial-wp-stubs.php
+23989cf1c4095923d03a7d11136b59064bff8e2a8dce208abd32d85a700569e2 *tests/unit/support/representative-withdraw-case.php
+053cd46d003518d0eb5ea71d33a33f3f4059cf7c01580bf0431245fcaf20af32 *webpack.config.js
+--- sha256 of new workstream source/test/spec files ---
+d6f2f20ac27ead1d0483b48f8ca039439a9959ecb3097de863b95971444ae516 *src/Commercial/Settlement/PaymentGatewaySettings.php
+41803e5a8cdbf82d60b02badf21aac00195be0b610e253a1c90630c4e29d2de3 *tests/unit/run-payment-gateway-settings.php
+503ec7916c306ec2010d81ee756d1faf495eb65beec0d615f30769b94c540589 *cypress/e2e/41-settlement-reject-cancel.spec.cy.js
+1d04a2cafd7ed8364fee2f4d82d6742b4730272b23ebed2f2c9e5a098d175521 *cypress/e2e/42-woo-refund-cancel-duplicate.spec.cy.js
+87f5f2cdc9cd389c536c0e615bf5fbed16352702106767532c1f213a5c7b07cd *cypress/e2e/43-marketer-affiliate-lifecycle-gaps.spec.cy.js
+91f67f34a89e5330a9279da26584ac28903abdebd28e38ec756c5107b6f599ac *docs/phases/final-release-readiness/MANUAL-GATEWAY-TEST-GUIDE.md
+b37fe537d242f3be3b0642dacb1b5c528e643a74dd50a2ced8767bdc43b24be8 *docs/phases/final-release-readiness/GATEWAY-TEST-RESULT-TEMPLATE.md

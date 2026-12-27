@@ -32,12 +32,21 @@ export const ERROR_SHAPE = {
  * @returns {import('axios').AxiosInstance}
  */
 export function createApiClient(config, onSessionExpired) {
+    const headers = {
+        'Content-Type': 'application/json',
+        'X-WP-Nonce': config.wpRestNonce || '',
+    };
+
+    // Phase 8.2: ride the selected Principal context on every REST call.
+    // The server revalidates it per protected operation; omitting it is
+    // always safe (the request simply carries no context).
+    if (config && typeof config.selectedPrincipal === 'string' && config.selectedPrincipal) {
+        headers['X-SMA-Principal'] = config.selectedPrincipal;
+    }
+
     const instance = axios.create({
         baseURL: (config.restRoot || '').replace(/\/$/, ''),
-        headers: {
-            'Content-Type': 'application/json',
-            'X-WP-Nonce': config.wpRestNonce || '',
-        },
+        headers,
         timeout: 60000,
         validateStatus: false, // deliver non-2xx to the interceptor for mapping
     });

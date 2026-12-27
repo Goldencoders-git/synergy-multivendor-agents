@@ -1,0 +1,7 @@
+lines_direction_summary=[{"direction":"debit","c":"122","s":"3050.000000"},{"direction":"credit","c":"122","s":"3050.000000"}]
+lines_columns_detail=[{"Field":"entry_uid","Type":"char(32)","Null":"NO","Key":"PRI","Default":null,"Extra":""},{"Field":"line_no","Type":"smallint unsigned","Null":"NO","Key":"PRI","Default":null,"Extra":""},{"Field":"account_code","Type":"varchar(64)","Null":"NO","Key":"MUL","Default":null,"Extra":""},{"Field":"direction","Type":"varchar(8)","Null":"NO","Key":"","Default":null,"Extra":""},{"Field":"amount","Type":"decimal(20,6)","Null":"NO","Key":"","Default":null,"Extra":""},{"Field":"subledger_type","Type":"varchar(24)","Null":"YES","Key":"MUL","Default":null,"Extra":""},{"Field":"beneficiary_ref","Type":"varbinary(64)","Null":"YES","Key":"","Default":null,"Extra":""}]
+entries_status_summary=[{"status":"posted","c":"122"}]
+entries_sequence_minmax={"mi":"1","ma":"122","ds":"122","c":"122"}
+sequence_table=[{"scope_key":"financial_journal_entries","last_sequence":"122","updated_at":"1797788543"},{"scope_key":"financial_records","last_sequence":"122","updated_at":"1797788542"},{"scope_key":"x","last_sequence":"0","updated_at":"1797788577"}]
+entries_reversal_count=0
+journal_defects=0

@@ -230,6 +230,80 @@ final class MarketerEnrollmentService {
 	}
 
 	/**
+	 * Administrator enrollment status change (OD-M2).
+	 *
+	 * The administrator may move an existing enrollment between any of the
+	 * four approved statuses (pending, active, suspended, terminated). This
+	 * method is the SERVICE path: it enforces administrator authority, module
+	 * state, closed vocabulary and existence, persists the status, records
+	 * the complete append-only history entry (from/to/actor/timestamp) and
+	 * dispatches the same status event as the participant path. Parent,
+	 * level, enrolled_at and every other profile field stay untouched.
+	 *
+	 * Setting the same status is an idempotent no-op (no new history entry).
+	 *
+	 * @param int    $actorId  Acting administrator.
+	 * @param int    $userId   Target enrolled marketer.
+	 * @param string $toStatus One of ENROLLMENT_STATUSES.
+	 * @return CommercialResult
+	 */
+	public function adminChangeEnrollmentStatus( $actorId, $userId, $toStatus ) {
+		$actorId  = (int) $actorId;
+		$userId   = (int) $userId;
+		$toStatus = is_string( $toStatus ) ? $toStatus : '';
+
+		if ( ! $this->isEnabled() ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_MODULE_DISABLED, AgreementVocabulary::CATEGORY_MARKETERS );
+		}
+		if ( ! $this->isAdmin( $actorId ) ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_NOT_AUTHORIZED, 'actor' );
+		}
+		if ( ! AgreementVocabulary::inVocabulary( $toStatus, AgreementVocabulary::ENROLLMENT_STATUSES ) ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_INVALID_STATUS, 'target' );
+		}
+
+		$profile = $this->gateway->enrollmentProfile( $userId, CommercialGateway::META_MARKETER );
+		if ( $profile === null ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_NOT_ENROLLED, 'marketer' );
+		}
+
+		$from = (string) ( $profile['status'] ?? '' );
+		if ( $from === $toStatus ) {
+			return CommercialResult::ok( [
+				'user_id' => $userId,
+				'from'    => $from,
+				'to'      => $toStatus,
+				'changed' => false,
+				'at'      => (int) ( $profile['updated_at'] ?? 0 ),
+			] );
+		}
+
+		$now     = $this->gateway->currentTime();
+		$history = isset( $profile['history'] ) && is_array( $profile['history'] ) ? $profile['history'] : [];
+		$profile['status']     = $toStatus;
+		$profile['updated_at'] = $now;
+		$profile['history']    = AgreementVocabulary::historyEntry( $history, count( $history ) + 1, $now, $from, $toStatus, $actorId );
+		if ( ! $this->gateway->saveEnrollmentProfile( $userId, CommercialGateway::META_MARKETER, $profile ) ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_NOT_ENROLLED, 'persist' );
+		}
+
+		$this->events->dispatch( new GenericEvent( self::EVENT_STATUS, [
+			'user_id' => $userId,
+			'from'    => $from,
+			'to'      => $toStatus,
+			'actor'   => $actorId,
+		] ) );
+
+		return CommercialResult::ok( [
+			'user_id' => $userId,
+			'from'    => $from,
+			'to'      => $toStatus,
+			'changed' => true,
+			'at'      => $now,
+		] );
+	}
+
+	/**
 	 * Set or move the parent relationship for a marketer.
 	 *
 	 * @param int    $actorId    The parent, the child, or an administrator.

@@ -1,0 +1,13 @@
+option sma_principal_schema_version="1"
+option sma_principal_migration_version="1"
+option sma_financial_schema_version="2"
+principals=[{"principal_type":"single_vendor","status":"active","provider":null,"c":"1"},{"principal_type":"provider_vendor","status":"active","provider":"dokan","c":"3"}]
+principal_admin_assoc_count=2
+principal_admin_distinct_users=2
+administrator_user_count=3
+principal_audit_rows=14
+journal_lines_columns=["entry_uid","line_no","account_code","direction","amount","subledger_type","beneficiary_ref"]
+journal_entries_columns=["entry_uid","source_attempt_uid","sequence","currency","memo","reversal_of_uid","status","posted_at"]
+journal_balance_check=columns_not_matched
+journal_defect_rows=0
+journal_entries_by_type_top=[]

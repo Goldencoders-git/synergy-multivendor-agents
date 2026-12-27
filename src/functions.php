@@ -285,19 +285,23 @@ function get_customer_total_completed_order($user_id = null) {
     if(is_null($user_id)){
         return 0;
     }
-    $customer_orders = get_posts( array(
-        'numberposts' => - 1,
-        'meta_key'    => '_customer_user',
-        'meta_value'  => $user_id,
-        'post_type'   => array( 'shop_order' ),
-        'post_status' => array( 'wc-completed' ),
-        'orderby' => array('post_date' => 'ASC')
-    ) );
-
+    // R-16 (HPOS): read orders through the WooCommerce CRUD/query API, which
+    // works on both HPOS custom order tables and legacy post storage. The
+    // previous get_posts() meta_key query skipped every order on HPOS sites.
     $total = 0;
-    foreach ( $customer_orders as $customer_order ) {
-        $order = wc_get_order( $customer_order );
-        $total += $order->get_total();
+    if ( function_exists( 'wc_get_orders' ) ) {
+        $order_ids = wc_get_orders( array(
+            'limit'    => -1,
+            'customer' => (int) $user_id,
+            'status'   => array( 'completed' ),
+            'return'   => 'ids',
+        ) );
+        foreach ( (array) $order_ids as $order_id ) {
+            $order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+            if ( $order ) {
+                $total += (float) $order->get_total();
+            }
+        }
     }
 
     return $total;
@@ -307,19 +311,21 @@ function get_customer_total_hold_order($user_id = null) {
     if(is_null($user_id)){
         return 0;
     }
-    $customer_orders = get_posts( array(
-        'numberposts' => - 1,
-        'meta_key'    => '_customer_user',
-        'meta_value'  => $user_id,
-        'post_type'   => array( 'shop_order' ),
-        'post_status' => array( 'wc-on-hold' ),
-        'orderby' => array('post_date' => 'ASC')
-    ) );
-
+    // R-16 (HPOS): WooCommerce CRUD/query API (status slug 'on-hold').
     $total = 0;
-    foreach ( $customer_orders as $customer_order ) {
-        $order = wc_get_order( $customer_order );
-        $total += $order->get_total();
+    if ( function_exists( 'wc_get_orders' ) ) {
+        $order_ids = wc_get_orders( array(
+            'limit'    => -1,
+            'customer' => (int) $user_id,
+            'status'   => array( 'on-hold' ),
+            'return'   => 'ids',
+        ) );
+        foreach ( (array) $order_ids as $order_id ) {
+            $order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+            if ( $order ) {
+                $total += (float) $order->get_total();
+            }
+        }
     }
 
     return $total;
@@ -329,19 +335,21 @@ function get_customer_total_processing_order($user_id = null) {
     if(is_null($user_id)){
         return 0;
     }
-    $customer_orders = get_posts( array(
-        'numberposts' => - 1,
-        'meta_key'    => '_customer_user',
-        'meta_value'  => $user_id,
-        'post_type'   => array( 'shop_order' ),
-        'post_status' => array( 'wc-processing' ),
-        'orderby' => array('post_date' => 'ASC')
-    ) );
-
+    // R-16 (HPOS): WooCommerce CRUD/query API (status slug 'processing').
     $total = 0;
-    foreach ( $customer_orders as $customer_order ) {
-        $order = wc_get_order( $customer_order );
-        $total += $order->get_total();
+    if ( function_exists( 'wc_get_orders' ) ) {
+        $order_ids = wc_get_orders( array(
+            'limit'    => -1,
+            'customer' => (int) $user_id,
+            'status'   => array( 'processing' ),
+            'return'   => 'ids',
+        ) );
+        foreach ( (array) $order_ids as $order_id ) {
+            $order = function_exists( 'wc_get_order' ) ? wc_get_order( (int) $order_id ) : null;
+            if ( $order ) {
+                $total += (float) $order->get_total();
+            }
+        }
     }
 
     return $total;
@@ -352,6 +360,26 @@ function get_customer_total_commission($user_id = null) {
         return 0;
     }
 
+    /* Legacy withdraw retirement (2026-12-17): read the customer's completed
+     * orders through wc_get_orders(), which works with both HPOS (custom
+     * order tables, enabled on this site — get_posts on shop_order returns
+     * nothing there) and legacy post storage. Same semantics: completed
+     * orders of the customer only, summed with the existing commission
+     * calculation, which is unchanged. */
+    $total = 0;
+    if ( function_exists( 'wc_get_orders' ) ) {
+        $order_ids = wc_get_orders( array(
+            'limit'    => -1,
+            'customer' => (int) $user_id,
+            'status'   => array( 'completed' ),
+            'return'   => 'ids',
+        ) );
+        foreach ( (array) $order_ids as $order_id ) {
+            $total += get_customer_order_commission( (int) $order_id );
+        }
+        return $total;
+    }
+
     $customer_orders = get_posts( array(
         'numberposts' => - 1,
         'meta_key'    => '_customer_user',
@@ -361,7 +389,6 @@ function get_customer_total_commission($user_id = null) {
         'orderby' => array('post_date' => 'ASC')
     ) );
 
-    $total = 0;
     foreach ( $customer_orders as $customer_order ) {
         $order = wc_get_order( $customer_order );
         $total += get_customer_order_commission($order->get_id());

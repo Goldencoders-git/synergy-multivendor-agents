@@ -8,7 +8,7 @@ handling rules are at the bottom; exceptions must be explicit and recorded.
 | # | Gate | Command | Applies when |
 |---|---|---|---|
 | 1 | PHP syntax (both supported runtimes) | `php -l` with PHP **7.4.33** **and** **8.2.27** on every changed PHP file | any PHP file change |
-| 2 | Static security harness | `npm run test:php:static` (161 assertions, exit 0) | any PHP change |
+| 2 | Static security harness | `npm run test:php:static` (self-reporting count — LIVE self-report is authoritative; last verified **403/403 PASS**, 2026-11-16, both runtimes, exit 0) | any PHP change |
 | 3 | Unit validation tests | `npm run test:php:unit` (18/18, exit 0) | any PHP change; mandatory for `UpdateProductApi` / `UpdateProductByBotApi` / price-ID paths |
 | 4 | Regression test for each bug fix | new/updated test that fails on pre-fix behavior (unit or integration per matrix) | every bug fix |
 | 5 | Security regression set | full `test:php` pair + integration suite when operational + allowed-and-denied cases for the touched security surface | every security change |
@@ -20,16 +20,16 @@ handling rules are at the bottom; exceptions must be explicit and recorded.
 |---|---|---|---|
 | 7 | PHPUnit full suite | `npm run test:phpunit` | `composer update` on a networked machine vendored `phpunit/phpunit ^9.6` |
 | 8 | Integration/REST/AJAX security suite | `npm run test:phpunit:integration` | dedicated isolated WP+WooCommerce+Dokan env per `tests/integration/README.md` |
-| 9 | Cypress component tests (APPROVED STANDARD) | `npm run test:cypress:component` (9 specs / 25 tests, exit 0) | a change to `frontend-admin/src/**` shared components/features, webpack config, or dependencies; executes on the already-installed Cypress 15.17.0 Electron binary (no browser download required) |
-| 10 | Cypress E2E (APPROVED STANDARD; admin React app) | `npm run test:cypress:e2e` | dedicated isolated WP test instance via `SMA_E2E_BASE_URL` (+ `SMA_E2E_USER`/`SMA_E2E_PASSWORD`). Without `SMA_E2E_BASE_URL` the suite SELF-SKIPS (13 tests in 3 specs via `cypress/support/e2e-gate.js`, explicit reason, exit 0) and is reported NOT EXECUTED — never passing. The legacy Playwright layer (`npm run test:e2e`, 21 tests, same self-skip contract) is retained only as a legacy mirror, not the standard |
+| 9 | Cypress component tests (APPROVED STANDARD) | `npm run test:cypress:component` (27 specs on disk: 23 component + 4 unit; test count self-reporting — last consolidated record 162 tests, re-verify on run, exit 0) | a change to `frontend-admin/src/**` shared components/features, webpack config, or dependencies; executes on the already-installed Cypress 15.17.0 Electron binary (no browser download required) |
+| 10 | Cypress E2E (APPROVED STANDARD; admin React app) | `npm run test:cypress:e2e` | dedicated isolated WP test instance via `SMA_E2E_BASE_URL` (+ `SMA_E2E_USER`/`SMA_E2E_PASSWORD`). Without `SMA_E2E_BASE_URL` the suite SELF-SKIPS (9 specs / 20 tests via `cypress/support/e2e-gate.js`, explicit reason, exit 0) and is reported NOT EXECUTED — never passing. The legacy Playwright layer was REMOVED in Stage 2F (2026-11-10) and is no longer maintained |
 | 11 | Change-scope verification | file-list/mtime diff against the recorded baseline showing only intended files changed | every change batch |
 
 ## Frontend gates (Phase 3, mandatory for `frontend-admin/` + `e2e/` changes)
 
 | # | Gate | Command | Notes |
 |---|---|---|---|
-| F-1 | Frontend jest battery (green baseline pending Cypress migration) | `npm test` (18 suites; unit + msw integration) | Must be **ALL-GREEN (137 tests including the former `[KNOWN DEFECT D-1]` DataGrid-v8 tests, now stronger positive contracts)** — any red test remains a release blocker: fix the product or record it as a documented defect with owner approval. Retained until the documented jest→Cypress coverage-equivalence migration completes (see test-matrix.md) |
-| F-2 | No false green for E2E | `npm run test:cypress:e2e` (standard) and/or `npm run test:e2e` (legacy) exit may be 0 only if every test is SKIPPED with the explicit SMA_E2E_BASE_URL reason, or all executed tests PASS | A run that reports failed E2E tests cannot be waived as "environment missing" silently — the missing variable/credentials must be named |
+| F-1 | Frontend jest battery | REMOVED — the jest/RTL layer was removed in Stage 2F (2026-11-09/10) after the documented 1:1 Cypress equivalence migration; the Cypress component battery (gate 9) is the sole standard | — |
+| F-2 | No false green for E2E | `npm run test:cypress:e2e` exit may be 0 only if every test is SKIPPED with the explicit SMA_E2E_BASE_URL reason, or all executed tests PASS | A run that reports failed E2E tests cannot be waived as "environment missing" silently — the missing variable/credentials must be named |
 | F-3 | Lint | `npm run lint` (0 errors; pre-existing warnings tracked) | [KNOWN DEFECT] test warnings are allowed; new *product-side* warnings need a written rationale |
 | F-4 | Production build | `npm run build` (webpack compiled successfully) | any change to `frontend-admin/src/**`, webpack config, or dependencies |
 

@@ -1,0 +1,1087 @@
+{
+    "title": "Site Administrator User Guide",
+    "intro": "How to operate the Synergy Commerce Partners administration application: entities, agreements, commissions, withdrawals, settlement, notifications, settings and recovery.",
+    "version": "1.0",
+    "updated": "2026-12-15",
+    "chapters": [
+        {
+            "id": "getting-started",
+            "title": "Getting started",
+            "summary": "The entry point, the navigation, the business context and the authority boundaries.",
+            "topics": [
+                {
+                    "id": "admin-entry",
+                    "title": "Open the administration application",
+                    "purpose": "The application is the only official administration surface of the plugin. Every workflow described in this guide runs inside it.",
+                    "when": "Use it for all daily administration. Do not use old bookmarked plugin pages; they are retired.",
+                    "permissions": "WordPress capability manage_options. Every REST route checks this on the server.",
+                    "prerequisites": "An Administrator account on the WordPress site. The plugin is active.",
+                    "steps": [
+                        "Sign in to WordPress administration.",
+                        "Open the top-level menu Synergy Commerce Partners (page=synergy-systems).",
+                        "The application opens on the Dashboard.",
+                        "A retired link with page=sma-admin redirects to the same application."
+                    ],
+                    "expected": "The application shell loads with the navigation, the business context switcher and the Dashboard.",
+                    "warnings": [
+                        "A hidden menu item or a React state is never an authorization control. The server re-checks every request.",
+                        "Non-administrator users never see this application and receive a server refusal on its API routes."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The page shows a WordPress 403 error.",
+                            "fix": "The address is a retired plugin page. Open Synergy Commerce Partners from the main menu instead."
+                        },
+                        {
+                            "problem": "The site shows a Maintenance screen.",
+                            "fix": "WordPress is updating itself. Wait until the maintenance window ends (about ten minutes), then reload."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/dashboard",
+                        "label": "Open the Dashboard"
+                    }
+                },
+                {
+                    "id": "navigation-context",
+                    "title": "Navigation and business context",
+                    "purpose": "The sidebar groups screens by the operator's job: Overview, Network, Commerce, Operations and Governance. The header holds the business context switcher.",
+                    "when": "Use the switcher whenever you manage more than one business (Principal).",
+                    "permissions": "Only businesses with an explicit, audited association between your account and the Principal are listed.",
+                    "prerequisites": "An association exists, or the business is unclaimed and you claim it explicitly.",
+                    "steps": [
+                        "Open a screen from the sidebar group.",
+                        "Use the business context switcher in the header to select a Principal.",
+                        "The server validates the selected context before the screens use it.",
+                        "Screens that need a context state it in the page header."
+                    ],
+                    "expected": "The selected business context is shown in the header and scoped screens load data for that context.",
+                    "warnings": [
+                        "Holding the WordPress Administrator role does not grant access to a Principal. The association is stored separately.",
+                        "A context you are not associated with is refused by the server, even if the request is forged."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "No business is listed.",
+                            "fix": "Open Businesses. An existing associated administrator must grant access, or claim an unclaimed business."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/principals",
+                        "label": "Open Businesses"
+                    }
+                },
+                {
+                    "id": "roles-boundaries",
+                    "title": "Roles, authority and boundaries",
+                    "purpose": "Understand which actor may do what. The platform keeps six actor categories distinct.",
+                    "when": "Read this before you delegate or configure access.",
+                    "permissions": "manage_options for administration. Participant panels use their own resolved identity.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Site Administrator: global administrative control through this application.",
+                        "Principal / Business Manager: explicit non-administrator user bound to one Principal in Businesses. The panel is scoped and read-only; change requests are sent as escalations.",
+                        "Representative: WordPress role representative; own portal and own records.",
+                        "Marketer: active marketer enrollment; own portal, attributed orders and own finances.",
+                        "Affiliate: active affiliate enrollment; own portal, affiliate agreements and own finances.",
+                        "Customer: WooCommerce customer with the client portal (own orders)."
+                    ],
+                    "expected": "Each actor sees only its own panel and data. The server enforces every boundary.",
+                    "warnings": [
+                        "Administrative authority never means financial execution. Approving a settlement is not paying it.",
+                        "Passwords and password hashes are never exposed through any screen or API.",
+                        "Do not infer privileges from WordPress or Dokan roles alone.",
+                        "An Administrator account is refused as a Business Manager binding. Administrator Principal access uses the separate explicit association."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/dashboard",
+                        "label": "Dashboard"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "principals",
+            "title": "Businesses (Principals)",
+            "summary": "Business records, authorized administrators and provider identity.",
+            "topics": [
+                {
+                    "id": "principals-access",
+                    "title": "Manage who can administer a business",
+                    "purpose": "Grant or revoke a WordPress Administrator's explicit access to one Principal.",
+                    "when": "Use it when a new manager must administer a specific business, or when access must end.",
+                    "permissions": "manage_options and an active association with the Principal.",
+                    "prerequisites": "The target user already holds the WordPress Administrator role.",
+                    "steps": [
+                        "Open Network → Businesses.",
+                        "Select Manage access on the business.",
+                        "Enter the target user ID and an optional reason. Reason is saved to the authorization audit.",
+                        "Choose Grant access and confirm.",
+                        "To remove access, choose Revoke on the user's row and confirm."
+                    ],
+                    "expected": "The association is created or removed immediately. The change is audited. Revocation is effective for the next request.",
+                    "warnings": [
+                        "The grant is per Principal. One account can hold separate grants for several Principals without inheriting the others.",
+                        "The target must be an Administrator; a non-administrator is refused."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The grant is refused.",
+                            "fix": "Check that the user ID exists and holds the Administrator role, and that you are associated with this business."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/principals",
+                        "label": "Open Businesses"
+                    }
+                },
+                {
+                    "id": "principals-claim-provider",
+                    "title": "Claim, revalidate and map legacy records",
+                    "purpose": "Bootstrap an unclaimed business and verify a provider-backed business identity.",
+                    "when": "Use Claim only for a business with no active association. Use Revalidate after a provider state change.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "An active Principal record. For provider businesses, the provider integration is available.",
+                    "steps": [
+                        "Open Network → Businesses.",
+                        "For an unclaimed business, choose Claim this business. The action succeeds only while the business has zero active associations.",
+                        "For a provider-backed business, choose Revalidate provider identity. The server stores the validated or closed state.",
+                        "Open Legacy mapping to review recorded legacy-to-business decisions and run the idempotent mapping scan."
+                    ],
+                    "expected": "The claimed business is associated with you and audited. A revalidated provider shows its stored state. The mapping scan records decisions without guessing ambiguous records.",
+                    "warnings": [
+                        "Claim cannot take over a business that already has an active administrator.",
+                        "An invalid or unavailable provider identity closes access; it is never automatically rebound."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "Claim is refused with principal_already_claimed.",
+                            "fix": "The business already has an active administrator. Ask that administrator to grant you access."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/principals",
+                        "label": "Open Businesses"
+                    }
+                },
+                {
+                    "id": "principals-managers",
+                    "title": "Bind and revoke a Business Manager",
+                    "purpose": "Create or remove an explicit, durable binding of a non-administrator user as Business Manager of one Principal.",
+                    "when": "Use it when a business owner must get the read-only Principal panel for one specific business.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "The target user exists and is not an Administrator. The Principal record exists and you are associated with it.",
+                    "steps": [
+                        "Open Network → Businesses.",
+                        "In the Business Managers card choose the business, enter the manager user ID and a reason.",
+                        "Choose Bind manager. The binding is stored and audited.",
+                        "To end the binding choose Revoke on the manager row. The change is effective for the next request."
+                    ],
+                    "expected": "The bound user resolves as role principal in the portal and sees only the bound business scope. After revoke the panel access stops immediately.",
+                    "warnings": [
+                        "The binding is stored separately from WordPress and Dokan roles. An Administrator account is refused.",
+                        "One user bound to more than one business is treated as ambiguous and refused (fail closed).",
+                        "The Principal panel is read-only. It does not perform financial execution."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "Bind manager is refused.",
+                            "fix": "Check that the user ID exists, is not an Administrator, and that the Principal key is correct."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/principals",
+                        "label": "Open Businesses"
+                    }
+                },
+                {
+                    "id": "principals-escalations",
+                    "title": "Review and resolve Business Manager escalation requests",
+                    "purpose": "Read the requests that bound Business Managers sent from the principal panel and mark them resolved.",
+                    "when": "Use it when a Business Manager asks for an action outside their read-only authority.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "At least one escalation request was submitted from the principal panel.",
+                    "steps": [
+                        "Open Network → Businesses.",
+                        "Read the Manager escalation requests list (id, subject, status).",
+                        "Open the Principal panel of the bound manager if more detail is needed, or contact the manager.",
+                        "Choose Mark resolved on an open request. The decision is audited."
+                    ],
+                    "expected": "The request status changes from open to resolved and stays in the list.",
+                    "warnings": [
+                        "Resolving a request does not execute any change by itself. Perform the authorized change through the correct screen."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/principals",
+                        "label": "Open Businesses"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "representatives",
+            "title": "Representatives",
+            "summary": "Browse representatives, edit their override defaults and decide verification documents.",
+            "topics": [
+                {
+                    "id": "representatives-browse",
+                    "title": "Find a representative and open the detail",
+                    "purpose": "Search and page the representative list, then inspect one representative's records.",
+                    "when": "Use it to review a representative's status, documents, orders and commissions.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "At least one user with the representative role.",
+                    "steps": [
+                        "Open Network → Representatives.",
+                        "Type in the search field. The list is filtered on the server.",
+                        "Use the pager to move between pages.",
+                        "Choose Add representative to create a new representative account (username, email and optional display name).",
+                        "Choose View on a row to open the representative detail. Use Edit there to change the display name, email or selling flag."
+                    ],
+                    "expected": "The detail shows the representative profile, verification state, metrics and the representative override panel.",
+                    "warnings": [
+                        "Creation and edits are audited and use the manage_options-gated admin routes. No password is set or shown.",
+                        "The WordPress role cannot be changed from this screen."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "A new representative is missing from the list.",
+                            "fix": "Check the search filter and that the creation succeeded. The account is created with the representative role."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/representatives",
+                        "label": "Open Representatives"
+                    }
+                },
+                {
+                    "id": "representative-override",
+                    "title": "Set a representative-specific default override",
+                    "purpose": "Set default values for ONE representative. The override wins over the business default and the system default.",
+                    "when": "Use it when one representative needs different defaults for new records.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "The representative detail is open.",
+                    "steps": [
+                        "Open the representative detail.",
+                        "Find the Representative override panel.",
+                        "Enter the label, commission type and commission value. Leave a field empty to inherit the next layer.",
+                        "Save. To remove the override, use Remove override."
+                    ],
+                    "expected": "The representative layer is written to the defaults option and audited. Existing records are never rewritten.",
+                    "warnings": [
+                        "A default applies to NEW records only. Changing it never changes an existing representative's settings.",
+                        "An empty override removes the layer and inherits the business or system default."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The commission type is refused.",
+                            "fix": "Use one of the supported types: fixed, percent, percentage or flat."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/representatives",
+                        "label": "Open Representatives"
+                    }
+                },
+                {
+                    "id": "verifications",
+                    "title": "Review and decide verification documents",
+                    "purpose": "Approve or reject a representative's submitted documents (personal, address, identity, company).",
+                    "when": "Use it when the verification queue has a submitted document.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "A representative has submitted at least one document.",
+                    "steps": [
+                        "Open Operations → Verifications.",
+                        "Open Details on a submitted representative to read the identity data and document links.",
+                        "Choose Approve or Reject and confirm the dialog.",
+                        "The queue refreshes with the new state."
+                    ],
+                    "expected": "The document state changes, the list updates, and the decision is audited. Approved documents are marked approved; rejected documents are marked rejected.",
+                    "warnings": [
+                        "Document links are served only through the administrator capability gate; a non-administrator is refused.",
+                        "Document privacy is enforced by the admin gate, not by a signed URL."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The verification list is empty.",
+                            "fix": "No document is currently submitted. Use the status filter to view other states."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/verifications",
+                        "label": "Open Verifications"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "marketers-affiliates",
+            "title": "Marketers and Affiliates",
+            "summary": "Inspect marketer and affiliate enrollments created by the participant services.",
+            "topics": [
+                {
+                    "id": "marketers-overview",
+                    "title": "Inspect marketers",
+                    "purpose": "See enrolled marketers, their parent representative and status.",
+                    "when": "Use it to review who is enrolled under which representative.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "The Marketers module and at least one enrollment.",
+                    "steps": [
+                        "Open Network → Marketers.",
+                        "Search by name or login.",
+                        "Read the parent representative, level and status.",
+                        "Change the enrollment status from the Actions column when an enrollment must be pending, active, suspended or terminated."
+                    ],
+                    "expected": "The list shows the real stored enrollment records scoped to the ecosystem.",
+                    "warnings": [
+                        "Only the enrollment status can be changed here. Enrollment, parent change and level changes stay with the participant services."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/marketers",
+                        "label": "Open Marketers"
+                    }
+                },
+                {
+                    "id": "affiliates-overview",
+                    "title": "Inspect affiliates",
+                    "purpose": "See affiliate enrollments and their vendor.",
+                    "when": "Use it to review the affiliate records stored by the Affiliates module.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "The Affiliates module and at least one enrollment.",
+                    "steps": [
+                        "Open Network → Affiliates.",
+                        "Search by name or login.",
+                        "Read the vendor and status.",
+                        "Change the enrollment status from the Actions column when an enrollment must be pending, active, suspended or terminated."
+                    ],
+                    "expected": "The list shows the stored affiliate profiles.",
+                    "warnings": [
+                        "Only the enrollment status can be changed here. Enrollment and agreement changes belong to the participant services."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/affiliates",
+                        "label": "Open Affiliates"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "customers-users",
+            "title": "Customers and user administration",
+            "summary": "The current boundary for customer records and account safety.",
+            "topics": [
+                {
+                    "id": "customers-scope",
+                    "title": "Customer records and account safety",
+                    "purpose": "Understand where customer accounts live and what the plugin exposes.",
+                    "when": "Read this when you need to manage a customer or an ordinary user.",
+                    "permissions": "WordPress account management capabilities apply in WordPress, not in this plugin app.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open Network → Customers to list customer accounts, including name, username, email, phone and account status.",
+                        "Choose Add customer and enter username, email, display name, first name, last name and phone. No password is set here.",
+                        "Choose Edit on a row to update the profile, email or account status (active or suspended).",
+                        "Customer-facing portal: a customer uses My Account → My Orders (synergy-client) to see only its own orders.",
+                        "Marketer customer contact data is limited to an active Offline Marketer with assigned or attributed customers.",
+                        "Principal and Representative users never receive unrelated customers."
+                    ],
+                    "expected": "Customer records stay in WordPress/WooCommerce user storage. The plugin lists and edits them through the manage_options-gated administrator routes and audits every change.",
+                    "warnings": [
+                        "Passwords and password hashes are never exposed through any plugin screen or API. The plugin never sets a customer password.",
+                        "Customer contact data is never shown to an Online Marketer."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "Customer creation is refused with 409.",
+                            "fix": "The username or email already exists. Use different values."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/customers",
+                        "label": "Open Customers"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "agreements",
+            "title": "Agreements and contract governance",
+            "summary": "Agreement records, lifecycle status and the template-versus-party model.",
+            "topics": [
+                {
+                    "id": "agreements-view",
+                    "title": "Browse agreements across categories",
+                    "purpose": "See representative, affiliate and marketer agreements with party, vendor, sponsor, status and validity.",
+                    "when": "Use it for oversight of commercial relationships.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "At least one agreement record exists.",
+                    "steps": [
+                        "Open Commerce → Agreements.",
+                        "Filter by category and status.",
+                        "Choose Create agreement to add an agreement record: category, vendor user ID, party user ID, status, optional template ID, validity window and terms (JSON).",
+                        "Choose Templates to read and store agreement templates (name, category, status, terms JSON).",
+                        "Choose View on a row to read the record. Use the status control in the detail to change the status; the change is appended to history and audited."
+                    ],
+                    "expected": "The paged list shows the real agreement records. The detail shows history entries and the stored terms.",
+                    "warnings": [
+                        "The administration screen is an oversight and management view. The contracting party keeps its own panel authority.",
+                        "Creating an agreement, changing its status or storing a template is audited. No financial transfer or payment approval happens here."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/agreements",
+                        "label": "Open Agreements"
+                    }
+                },
+                {
+                    "id": "agreement-governance",
+                    "title": "Agreement governance model",
+                    "purpose": "Know who concludes an agreement and who oversees it.",
+                    "when": "Read this before advising a Principal, Representative or Marketer about a contract.",
+                    "permissions": "manage_options for oversight.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "The Site Administrator approves and manages standard formats and structural rules.",
+                        "The parties conclude their own agreements through their authorized panels: Principal/Manager with Representative, Representative with Marketer, Vendor with Affiliate.",
+                        "The Administrator keeps cross-platform oversight of entity records, agreement records and statuses.",
+                        "Every agreement stores its category, vendor, party, sponsor, status, validity window, terms and append-only history."
+                    ],
+                    "expected": "Agreements are concluded by the parties; the administrator can inspect all records and their states.",
+                    "warnings": [
+                        "Do not assume the Site Administrator is a party to every agreement.",
+                        "Status vocabularies are closed: draft, active, suspended, expired, terminated."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/agreements",
+                        "label": "Open Agreements"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "commissions",
+            "title": "Commissions and financial records",
+            "summary": "Order commissions, obligations, category settings and adjustments.",
+            "topics": [
+                {
+                    "id": "commissions-orders",
+                    "title": "Inspect order commissions",
+                    "purpose": "View the commissions the PHP financial backend computed for a representative's orders.",
+                    "when": "Use it to reconcile an order with its commission lines.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "A representative with orders.",
+                    "steps": [
+                        "Open Commerce → Orders & Commission.",
+                        "Select a representative.",
+                        "Expand an order to read its line items and computed commission."
+                    ],
+                    "expected": "The screen shows the backend-computed commission, its base and the order items.",
+                    "warnings": [
+                        "The browser never computes a commission. The server is the financial authority."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/commissions/orders",
+                        "label": "Open Orders & Commission"
+                    }
+                },
+                {
+                    "id": "commission-obligations",
+                    "title": "Register obligations and process refunds",
+                    "purpose": "Use the administrator ledger of computed commission obligations and allocate refunds.",
+                    "when": "Use it when an obligation must be registered for settlement or a WooCommerce refund must be allocated.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "A computed obligation or a WooCommerce refund exists.",
+                    "steps": [
+                        "Open Commerce → Commission Obligations.",
+                        "Choose Register computed obligation and confirm. The registration is idempotent.",
+                        "Choose Process refund, enter the order ID and refund ID, and confirm."
+                    ],
+                    "expected": "The obligation is registered or the refund is allocated through the financial engine and audited.",
+                    "warnings": [
+                        "These actions change financial records only through the approved services. No money is transferred."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/commissions/obligations",
+                        "label": "Open Commission Obligations"
+                    }
+                },
+                {
+                    "id": "commission-settings",
+                    "title": "Category commission settings",
+                    "purpose": "Set the type, amount and minimum sales threshold per product category.",
+                    "when": "Use it when the business changes its category commission rules.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "WooCommerce product categories exist.",
+                    "steps": [
+                        "Open Commerce → Category Commission Settings.",
+                        "Edit the type, amount or minimum for a category.",
+                        "Save and confirm the dialog."
+                    ],
+                    "expected": "The settings are stored and used by the backend financial calculations for future computations.",
+                    "warnings": [
+                        "Existing records are not recalculated silently. This screen changes the category rule set."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "Save is refused.",
+                            "fix": "Review the values: amount and minimum must be valid non-negative numbers."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/commissions/settings",
+                        "label": "Open Commission Settings"
+                    }
+                },
+                {
+                    "id": "financial-adjustments",
+                    "title": "Post a financial adjustment",
+                    "purpose": "Post an engine-validated correction for a beneficiary.",
+                    "when": "Use it only for an authorized correction that cannot be done through a withdrawal or settlement decision.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "Exact beneficiary type, beneficiary ID, direction, currency, amount and reason.",
+                    "steps": [
+                        "Open Commerce → Adjustments.",
+                        "Choose New adjustment and enter the details. The amount is an exact decimal string.",
+                        "Review the target and amount, then confirm the posting."
+                    ],
+                    "expected": "The engine validates the amount, refuses an invalid or duplicate posting, and records the adjustment.",
+                    "warnings": [
+                        "An adjustment posts a financial record. It does not transfer money."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The posting is refused.",
+                            "fix": "Check the exact amount format, the currency and the beneficiary. The same source reference cannot be posted twice."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/adjustments",
+                        "label": "Open Adjustments"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "withdrawals",
+            "title": "Withdrawals",
+            "summary": "Decide withdrawal requests. Amount and ownership are immutable.",
+            "topics": [
+                {
+                    "id": "withdraw-list",
+                    "title": "Browse withdrawal requests",
+                    "purpose": "See representative withdrawal requests, their amount, owner, status, decision reason and history.",
+                    "when": "Use it to review the withdrawal queue.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "Withdrawal requests exist.",
+                    "steps": [
+                        "Open Commerce → Withdrawals.",
+                        "Filter by status.",
+                        "Read the Decision reason column and use History to open the stored decision and status history."
+                    ],
+                    "expected": "The list shows the real request records. The History dialog shows the stored decision (reason, deciding administrator, time) and the append-only status history.",
+                    "warnings": [
+                        "The amount, the owner, the submitter and the submitted description cannot be edited.",
+                        "A different amount needs a new request from the user."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/withdraws",
+                        "label": "Open Withdrawals"
+                    }
+                },
+                {
+                    "id": "withdraw-decision",
+                    "title": "Approve or reject a withdrawal",
+                    "purpose": "Record the administrator decision on a request.",
+                    "when": "Use it after you reviewed the request.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "A withdrawal request in a decidable status.",
+                    "steps": [
+                        "Open Commerce → Withdrawals.",
+                        "Choose Change status on the request.",
+                        "Select the new status and type an optional decision reason.",
+                        "Confirm. The reason, your identity and the decision time are stored."
+                    ],
+                    "expected": "The status changes, the decision is stored and audited, and the list refreshes.",
+                    "warnings": [
+                        "The dialog has no amount field and no owner field. Any API payload with amount, owner, user, user_id or description is refused with HTTP 400 and the code sma_admin_rest_withdraw_immutable.",
+                        "Repeating the current status is refused with HTTP 409 sma_admin_rest_withdraw_no_change."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The decision is refused with 400.",
+                            "fix": "The request tried to change an immutable field. Use only plain approve or reject with a reason."
+                        },
+                        {
+                            "problem": "The decision is refused with 409.",
+                            "fix": "The request already has that status. Reload the list."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/withdraws",
+                        "label": "Open Withdrawals"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "settlement",
+            "title": "Settlement and payment lifecycle",
+            "summary": "Settlement batches, lifecycle steps, eligibility, holds and Sandbox payment rules.",
+            "topics": [
+                {
+                    "id": "settlement-module",
+                    "title": "Enable the Settlement module",
+                    "purpose": "Switch the optional Settlement module on or off.",
+                    "when": "Use it when the business needs settlement batches to be available.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "The Settlement module appears on the Modules screen.",
+                    "steps": [
+                        "Open Governance → Modules.",
+                        "Switch Settlement on or off and confirm.",
+                        "Open Commerce → Settlement to verify the screen loads."
+                    ],
+                    "expected": "With the module on, the settlement routes are served. With the module off they answer 503 and the screen states that the module is off.",
+                    "warnings": [
+                        "Enabling Settlement does not approve any real payment. All payouts use the isolated test adapter until a provider is approved."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/modules",
+                        "label": "Open Modules"
+                    }
+                },
+                {
+                    "id": "settlement-batches",
+                    "title": "Inspect and run a settlement batch lifecycle",
+                    "purpose": "See batches and run each lifecycle step as a separate confirmed action.",
+                    "when": "Use it to move an existing batch through its approved state machine.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "The Settlement module is on and a batch record exists.",
+                    "steps": [
+                        "Open Commerce → Settlement.",
+                        "Filter by status and open a batch (#id).",
+                        "Choose Create batch to create a new draft batch for one beneficiary: beneficiary type (representative, marketer or affiliate), beneficiary user ID, currency, optional period and obligation IDs, and an idempotency key.",
+                        "Run the actions the current status allows, for example calculate, reserve, finalize, approve, reject, cancel.",
+                        "Read the allocations, totals, approval and rejection records."
+                    ],
+                    "expected": "Each action is confirmed and judged by the server. Approval and payment dispatch are separate steps. Terminal states (paid, cancelled) offer no action.",
+                    "warnings": [
+                        "A new batch starts as draft. Approval, payment and dispatch are separate later steps; no transfer happens at creation.",
+                        "Batch items and amounts are immutable after creation except through an explicitly authorized, auditable adjustment or correction.",
+                        "An approved batch is never shown as executed. Execution is recorded only after the payment operation succeeds."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The screen says the module is off.",
+                            "fix": "Enable the Settlement module on the Modules screen."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/settlement",
+                        "label": "Open Settlement"
+                    }
+                },
+                {
+                    "id": "settlement-eligibility-holds",
+                    "title": "Check eligibility and manage holds",
+                    "purpose": "Check whether one obligation may settle, and block or release a hold on it.",
+                    "when": "Use it when an obligation must be excluded from settlement while a case is reviewed.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "An obligation ID and the Settlement module on.",
+                    "steps": [
+                        "Open a settlement batch detail.",
+                        "Use Settlement eligibility to read the server's eligibility result (read-only).",
+                        "Use Set hold with the obligation ID and a reason to exclude it.",
+                        "Use Release hold with the obligation ID to allow settlement again."
+                    ],
+                    "expected": "The eligibility check answers without reserving, approving or executing anything. A hold blocks the obligation until it is released.",
+                    "warnings": [
+                        "The eligibility check is read-only."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/settlement",
+                        "label": "Open Settlement"
+                    }
+                },
+                {
+                    "id": "settlement-sandbox",
+                    "title": "Sandbox payment dispatch rules",
+                    "purpose": "Understand payment dispatch in test and development environments.",
+                    "when": "Read this before you press any payment action.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "An approved batch.",
+                    "steps": [
+                        "An approved batch can offer Dispatch payment, Retry payment, Inquire payment and Reconcile payment according to its state.",
+                        "Dispatching calls the approved payment adapter. This project wires the isolated, network-free test adapter.",
+                        "The adapter records attempts, status and idempotency; a duplicate request is prevented.",
+                        "A provider callback is refused unless a secret is configured."
+                    ],
+                    "expected": "A dispatch attempt gets a recorded result. Payment states are tracked; approved is not represented as executed.",
+                    "warnings": [
+                        "Never expect a real bank transfer or provider payment from this environment.",
+                        "Only the test/sandbox adapter is wired. No real financial operation is authorized."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "Dispatch is refused.",
+                            "fix": "Check the batch status: dispatch is offered only for an approved batch. Read the server message."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/settlement",
+                        "label": "Open Settlement"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "products-orders",
+            "title": "Products and orders",
+            "summary": "Product catalogue, commission fields and WooCommerce orders.",
+            "topics": [
+                {
+                    "id": "products-catalogue",
+                    "title": "Products and price or stock updates",
+                    "purpose": "Search the product catalogue and update price/stock through the official product-update API.",
+                    "when": "Use it for quick catalogue updates.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "WooCommerce products exist.",
+                    "steps": [
+                        "Open Commerce → Products.",
+                        "Search for a product.",
+                        "Edit the price, sale price or stock and confirm the dialog.",
+                        "The update is saved through the existing product-update API."
+                    ],
+                    "expected": "The updated price and stock are visible after the API accepts the change.",
+                    "warnings": [
+                        "The product screen updates price and stock only. Full product CRUD is not part of this application."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The update is refused.",
+                            "fix": "The sale price cannot exceed the regular price. Check the validation message."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/products",
+                        "label": "Open Products"
+                    }
+                },
+                {
+                    "id": "orders-woocommerce",
+                    "title": "WooCommerce orders and commission lifecycle",
+                    "purpose": "Understand where orders come from and how commissions follow them.",
+                    "when": "Use it when reconciling an order or a commission.",
+                    "permissions": "manage_options for the admin views.",
+                    "prerequisites": "WooCommerce is active.",
+                    "steps": [
+                        "Orders are created in WooCommerce by customers.",
+                        "The plugin instruments the order to record attribution and commission obligations.",
+                        "Read computed commissions on Order & Commission and obligations on Commission Obligations.",
+                        "A refund is processed from Commission Obligations."
+                    ],
+                    "expected": "Orders remain WooCommerce records. The plugin adds attribution and commission records through its services.",
+                    "warnings": [
+                        "The plugin does not create customer orders from the administration app."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/commissions/obligations",
+                        "label": "Open Commission Obligations"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "operations",
+            "title": "Operations",
+            "summary": "Notifications, reports and the audit trail.",
+            "topics": [
+                {
+                    "id": "notifications",
+                    "title": "Notifications and delivery",
+                    "purpose": "Inspect principal-scoped notifications, their deliveries and read state, and retry a failed delivery.",
+                    "when": "Use it when a participant reports a missing notification.",
+                    "permissions": "manage_options and a selected business context.",
+                    "prerequisites": "A business context is selected.",
+                    "steps": [
+                        "Open Operations → Notifications.",
+                        "Select the business context if asked.",
+                        "Open a notification to read its recipients and deliveries.",
+                        "Use Retry on a failed delivery."
+                    ],
+                    "expected": "The detail shows the real stored notification and delivery rows. Retry queues a bounded retry.",
+                    "warnings": [
+                        "Notifications are always scoped to one business (Principal)."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The screen asks for a business context.",
+                            "fix": "Select a business in the header switcher first."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/notifications",
+                        "label": "Open Notifications"
+                    }
+                },
+                {
+                    "id": "notifications-bulk-analytics",
+                    "title": "Notification settings, bulk campaign and analytics",
+                    "purpose": "Configure classification, categories, retention, channels and templates; preview and execute a bulk campaign; read analytics and verify the audit chain.",
+                    "when": "Use it for announcement campaigns and delivery monitoring.",
+                    "permissions": "manage_options and a business context.",
+                    "prerequisites": "A business context is selected.",
+                    "steps": [
+                        "Open Operations → Notification Settings to read or edit approved configuration.",
+                        "Open Bulk Notifications, enter the campaign and target, choose Preview to resolve recipients, then Create draft or Execute.",
+                        "Open Notification Analytics to read totals, export CSV and verify the audit chain."
+                    ],
+                    "expected": "Bulk preview shows the resolved target count. Execution reports the result. Analytics reflects stored events and the chain verification result is shown.",
+                    "warnings": [
+                        "Eligibility is always re-validated on the server; a client list is never trusted."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/notifications/bulk",
+                        "label": "Open Bulk Notifications"
+                    }
+                },
+                {
+                    "id": "reports",
+                    "title": "Reports and CSV export",
+                    "purpose": "Read charts built on real backend data and export the filtered table.",
+                    "when": "Use it for periodic review.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "Data exists for the reported metrics.",
+                    "steps": [
+                        "Open Operations → Reports.",
+                        "Review the withdrawal distribution and commission by representative charts.",
+                        "Use Download CSV to export the currently filtered data."
+                    ],
+                    "expected": "Charts render real data and the CSV export downloads the filtered rows.",
+                    "warnings": [
+                        "The export uses the currently filtered table; adjust filters before exporting."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/reports",
+                        "label": "Open Reports"
+                    }
+                },
+                {
+                    "id": "audit",
+                    "title": "Administration audit trail",
+                    "purpose": "Read the append-only record of Principal administration, withdrawal decisions, defaults, modules and settlement actions.",
+                    "when": "Use it to investigate who did what and when.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open Governance → Audit trail.",
+                        "Filter by action, Principal or actor.",
+                        "Read the timestamp, action, actor, target and detail."
+                    ],
+                    "expected": "The list shows stored audit records with their source. The screen is read-only.",
+                    "warnings": [
+                        "Audit records cannot be edited or deleted from the app.",
+                        "Secrets are redacted before an audit row is written."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/audit",
+                        "label": "Open Audit trail"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "configuration",
+            "title": "Settings and modules",
+            "summary": "Representative defaults with precedence, and the commercial module switches.",
+            "topics": [
+                {
+                    "id": "defaults",
+                    "title": "Representative defaults and precedence",
+                    "purpose": "Set the site-wide system defaults and the per-business or per-representative override layers.",
+                    "when": "Use it when new representatives need consistent default values.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open Governance → Settings.",
+                        "Edit the System defaults or choose an override layer and target ID.",
+                        "Leave a field empty to inherit the next layer. Save.",
+                        "An override with every field empty is removed and inherits."
+                    ],
+                    "expected": "The selected layer is written atomically and audited. Precedence is: representative override, then business default, then system default.",
+                    "warnings": [
+                        "A default applies to new records only. Changing a system default never overwrites an explicit business or representative override.",
+                        "The legacy option synergy_representative_setting only seeds the system layer and is never written by this model."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "The target ID is wrong.",
+                            "fix": "Check the business or representative user ID before saving. The guide recommends verifying the ID in the Businesses or Representatives list."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/settings",
+                        "label": "Open Settings"
+                    }
+                },
+                {
+                    "id": "modules",
+                    "title": "Commercial module switches",
+                    "purpose": "Enable or disable optional commercial modules.",
+                    "when": "Use it when a business needs a module enabled or disabled.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open Governance → Modules.",
+                        "Switch the supported modules: Representatives, Affiliates, Marketers, Attribution and Settlement.",
+                        "Confirm. The new state is applied immediately."
+                    ],
+                    "expected": "The switches are saved and re-read. A disabled module answers 503 on its routes and its screens report that the module is off.",
+                    "warnings": [
+                        "Enabling a module does not complete an unfinished workflow. For example, Settlement is available and testable, but batch creation in the UI is not available in this version.",
+                        "Only the supported modules can be switched."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/modules",
+                        "label": "Open Modules"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "troubleshooting-security",
+            "title": "Security, troubleshooting and recovery",
+            "summary": "Authorization boundaries, common errors and safe recovery steps.",
+            "topics": [
+                {
+                    "id": "security-boundaries",
+                    "title": "Security and operational warnings",
+                    "purpose": "Know the boundaries that protect the platform.",
+                    "when": "Read before delegating access or investigating an error.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Every administration route requires manage_options and re-checks it on the server.",
+                        "An anonymous caller receives 401. A non-administrator receives 403.",
+                        "A forged Principal context key is rejected on the server.",
+                        "Retired legacy pages answer 403 or redirect to the canonical app.",
+                        "Real financial transfers, bank dispatch and provider payments are disabled. Only the test/sandbox adapter is wired."
+                    ],
+                    "expected": "Client-side hiding is never a security control. The server refuses every unauthorized request.",
+                    "warnings": [
+                        "Never share Administrator credentials. Authorization is audited per actor.",
+                        "Never enter secrets into a document, a note or a reason field; keep credentials out of the system."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/audit",
+                        "label": "Open Audit trail"
+                    }
+                },
+                {
+                    "id": "common-errors",
+                    "title": "Common errors and how to resolve them",
+                    "purpose": "Recover from the errors seen most often.",
+                    "when": "Use it when a screen shows an error.",
+                    "permissions": "manage_options.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "401: your session expired. Sign in again.",
+                        "403: you are not allowed. Check your capability and, for Principal-scoped screens, your business association.",
+                        "404: an unknown record ID. Reload the list and pick an existing record.",
+                        "409 on a withdrawal: the request already has that status.",
+                        "400 on a withdrawal: the payload tried to change an immutable field.",
+                        "503: the module is off, or WordPress is in maintenance mode."
+                    ],
+                    "expected": "You identify the cause from the status and code, then apply the correction.",
+                    "warnings": [
+                        "Do not retry a refused financial action blindly. Read the server message first."
+                    ],
+                    "troubleshooting": [
+                        {
+                            "problem": "A screen loads forever.",
+                            "fix": "Retry once. Check that WordPress is not in maintenance mode, then reload the page."
+                        }
+                    ],
+                    "link": {
+                        "type": "admin",
+                        "route": "/dashboard",
+                        "label": "Back to Dashboard"
+                    }
+                },
+                {
+                    "id": "recovery-maintenance",
+                    "title": "Maintenance and recovery procedures",
+                    "purpose": "Handle a WordPress maintenance window and recover safely.",
+                    "when": "Use it when the site answers 503 with a maintenance message.",
+                    "permissions": "Site hosting or WordPress administration access for the site root.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "A WordPress auto-update can create a .maintenance file in the site root. The site answers 503 until the maintenance window ends (about ten minutes).",
+                        "Wait for the window to end, then reload. The site returns to normal without any plugin change.",
+                        "If you must act earlier, use the normal WordPress maintenance procedure of the site.",
+                        "After recovery, verify the application opens and the Dashboard loads.",
+                        "Use the Audit trail to confirm the last recorded actions."
+                    ],
+                    "expected": "The application and its routes are available again and no data is lost.",
+                    "warnings": [
+                        "Do not delete plugin files to fix a maintenance screen. The file belongs to WordPress, not the plugin."
+                    ],
+                    "troubleshooting": [],
+                    "link": {
+                        "type": "admin",
+                        "route": "/dashboard",
+                        "label": "Open the Dashboard"
+                    }
+                }
+            ]
+        }
+    ]
+}

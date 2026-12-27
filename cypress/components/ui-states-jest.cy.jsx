@@ -56,6 +56,14 @@ describe('loading / empty / error states', () => {
         cy.contains('button', 'تلاش مجدد').should('be.visible');
     });
 
+    it('ErrorState keeps the session guidance even when WordPress supplies an English 401 message', () => {
+        mountWithProviders(
+            <ErrorState error={{ status: 401, message: 'You must be logged in.' }} onRetry={() => {}} />
+        );
+        cy.contains('نشست شما منقضی شده است. لطفاً دوباره وارد شوید').should('be.visible');
+        cy.contains('You must be logged in.').should('not.exist');
+    });
+
     it('ErrorState maps 403 to the permission guidance', () => {
         mountWithProviders(<ErrorState error={{ status: 403 }} />);
         cy.contains('شما مجاز به انجام این عملیات نیستید').should('be.visible');

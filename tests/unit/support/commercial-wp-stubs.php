@@ -321,12 +321,25 @@ if ( ! function_exists( 'synergy_user_roles' ) ) {
 
 if ( ! function_exists( 'synergy_get_option' ) ) {
 	/**
-	 * @param string $name
+	 * Production-faithful signature: src/functions.php defines
+	 * synergy_get_option( $key, $group, $default = false ) and reads $key from
+	 * the field-keyed option GROUP array. The former 2-argument stub masked the
+	 * C82-DEF-1 / R-12 signature mismatch (a wrong 2-arg call appeared to work
+	 * only in tests).
+	 *
+	 * @param string $key
+	 * @param string $group
 	 * @param mixed  $default
 	 * @return mixed
 	 */
-	function synergy_get_option( $name, $default = false ) {
-		return get_option( $name, $default );
+	function synergy_get_option( $key, $group, $default = false ) {
+		$group_values = get_option( $group, [] );
+
+		if ( ! is_array( $group_values ) ) {
+			return $default;
+		}
+
+		return array_key_exists( $key, $group_values ) ? $group_values[ $key ] : $default;
 	}
 }
 
@@ -423,12 +436,18 @@ if ( ! function_exists( 'get_posts' ) ) {
 	/**
 	 * Deterministic meta_query + post_type filter (ascending ids).
 	 *
-	 * @param array $args post_type, post_status, fields, meta_query.
+	 * Phase 8.2 (additive): the `author` argument is honored, so
+	 * author-scoped list queries (vendor portal products) can be verified
+	 * for cross-vendor isolation. Callers that pass no `author` keep the
+	 * exact previous behaviour.
+	 *
+	 * @param array $args post_type, post_status, fields, meta_query, author.
 	 * @return int[]
 	 */
 	function get_posts( array $args = [] ) {
 		$type   = isset( $args['post_type'] ) ? (string) $args['post_type'] : '';
 		$status = isset( $args['post_status'] ) ? (string) $args['post_status'] : 'publish';
+		$author = isset( $args['author'] ) ? (int) $args['author'] : 0;
 		$clauses = isset( $args['meta_query'] ) && is_array( $args['meta_query'] )
 			? array_values( array_filter( $args['meta_query'], 'is_array' ) )
 			: [];
@@ -439,6 +458,9 @@ if ( ! function_exists( 'get_posts' ) ) {
 				continue;
 			}
 			if ( $post['post_status'] !== $status ) {
+				continue;
+			}
+			if ( $author > 0 && (int) ( $post['post_author'] ?? 0 ) !== $author ) {
 				continue;
 			}
 			$matched = true;
@@ -604,6 +626,15 @@ if ( ! class_exists( 'WP_REST_Response' ) ) {
 		 */
 		public function __construct( $data = null ) {
 			$this->data = $data;
+		}
+
+		/**
+		 * Real WP API mirror (Phase 8.2 suites read the payload this way).
+		 *
+		 * @return mixed
+		 */
+		public function get_data() {
+			return $this->data;
 		}
 	}
 }
@@ -808,12 +839,19 @@ if ( ! class_exists( 'SMA_Commerce_Order' ) ) {
 		private $items;
 
 		/**
-		 * @param string $status WooCommerce status slug.
-		 * @param array  $items  [ [ productId, quantity, lineTotal ], ... ].
+		 * @var int
 		 */
-		public function __construct( $status, array $items ) {
-			$this->status = (string) $status;
-			$this->items  = [];
+		private $customerId;
+
+		/**
+		 * @param string $status     WooCommerce status slug.
+		 * @param array  $items      [ [ productId, quantity, lineTotal ], ... ].
+		 * @param int    $customerId Customer user id (0 = guest).
+		 */
+		public function __construct( $status, array $items, $customerId = 0 ) {
+			$this->status     = (string) $status;
+			$this->items      = [];
+			$this->customerId = (int) $customerId;
 			foreach ( $items as $item ) {
 				$this->items[] = new SMA_Commerce_OrderItem( $item[0], $item[1], $item[2] );
 			}
@@ -832,6 +870,13 @@ if ( ! class_exists( 'SMA_Commerce_Order' ) ) {
 		public function get_status() {
 			return $this->status;
 		}
+
+		/**
+		 * @return int
+		 */
+		public function get_customer_id() {
+			return $this->customerId;
+		}
 	}
 }
 
@@ -842,12 +887,14 @@ if ( ! function_exists( 'sma_commercial_seed_order' ) ) {
 	 * @param int    $orderId Order id (post id space: use large ids).
 	 * @param string $status  WooCommerce status slug.
 	 * @param array  $items   [ [ productId, quantity, lineTotal ], ... ].
+	 * @param int    $customerId Customer user id (0 = guest).
 	 * @return void
 	 */
-	function sma_commercial_seed_order( $orderId, $status, array $items ) {
+	function sma_commercial_seed_order( $orderId, $status, array $items, $customerId = 0 ) {
 		$GLOBALS['sma_com_orders'][ (int) $orderId ] = [
-			'status' => (string) $status,
-			'items'  => $items,
+			'status'   => (string) $status,
+			'items'    => $items,
+			'customer' => (int) $customerId,
 		];
 	}
 }
@@ -896,7 +943,11 @@ if ( ! function_exists( 'wc_get_order' ) ) {
 
 		$order = $GLOBALS['sma_com_orders'][ $orderId ];
 
-		return new SMA_Commerce_Order( $order['status'], is_array( $order['items'] ) ? $order['items'] : [] );
+		return new SMA_Commerce_Order(
+			$order['status'],
+			is_array( $order['items'] ) ? $order['items'] : [],
+			(int) ( $order['customer'] ?? 0 )
+		);
 	}
 }
 

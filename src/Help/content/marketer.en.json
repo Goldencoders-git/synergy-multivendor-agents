@@ -1,0 +1,194 @@
+{
+    "title": "Marketer User Guide",
+    "intro": "Your Synergy portal: the supervising representative, access mode, attributed orders, own commissions and finances.",
+    "version": "1.0",
+    "updated": "2026-12-15",
+    "chapters": [
+        {
+            "id": "overview",
+            "title": "Your portal",
+            "summary": "Where the portal is and the sections available to a marketer.",
+            "topics": [
+                {
+                    "id": "portal-sections",
+                    "title": "Open the portal and read the overview",
+                    "purpose": "The portal is your own workspace inside WooCommerce My Account. Your marketer identity comes from an active marketer enrollment.",
+                    "when": "Use it to review your supervisor, orders, commissions and notifications.",
+                    "permissions": "An active marketer enrollment supervised by a representative.",
+                    "prerequisites": "Signed in through WooCommerce My Account.",
+                    "steps": [
+                        "Open My Account → Synergy Portal.",
+                        "Read the overview cards: agreements and attributed orders.",
+                        "Use the section tabs: Overview, Agreements, Supervision, Orders, Finances, Notifications, Help."
+                    ],
+                    "expected": "The portal shows the marketer role, the resolved business and your counts.",
+                    "warnings": [
+                        "The portal is read-only for financial data. It never transfers money."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "You receive the denial message.", "fix": "Your marketer enrollment is not active or has no resolved supervisor/business. Contact the administrator." }
+                    ],
+                    "link": { "type": "section", "section": "dashboard", "label": "Open the overview" }
+                }
+            ]
+        },
+        {
+            "id": "agreements",
+            "title": "Your agreements",
+            "summary": "Marketer agreements where you are the party.",
+            "topics": [
+                {
+                    "id": "agreements-view",
+                    "title": "Review your agreements",
+                    "purpose": "See your marketer agreements with their status and validity dates.",
+                    "when": "Use it to confirm your marketing agreement status.",
+                    "permissions": "Resolved marketer identity in the business scope.",
+                    "prerequisites": "At least one marketer agreement exists for you.",
+                    "steps": [
+                        "Open the Agreements section.",
+                        "Read the ID, category, status, valid from and valid to columns."
+                    ],
+                    "expected": "Only your own agreements in the current business scope are listed.",
+                    "warnings": [
+                        "Commercial terms are not part of the portal payload.",
+                        "You cannot change an agreement status from the portal."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "agreements", "label": "Open Agreements" }
+                }
+            ]
+        },
+        {
+            "id": "supervision",
+            "title": "Supervision and access mode",
+            "summary": "Your supervising representative and your assigned access mode.",
+            "topics": [
+                {
+                    "id": "supervision-view",
+                    "title": "Read your supervisor and access mode",
+                    "purpose": "See the representative who supervises you and your current access mode (Online or Offline).",
+                    "when": "Use it to confirm who supervises you and whether customer contact access is allowed.",
+                    "permissions": "Resolved marketer identity.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open the Supervision section.",
+                        "Read the supervising representative name.",
+                        "Read the access mode and the customer contact access state."
+                    ],
+                    "expected": "The real supervisor and access mode from the server are shown.",
+                    "warnings": [
+                        "The access mode is assigned by the supervising representative. A change takes effect immediately for future access.",
+                        "An absent or invalid mode fails safe to Online; contact access is allowed only when the mode is explicitly Offline."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "supervision", "label": "Open Supervision" }
+                }
+            ]
+        },
+        {
+            "id": "orders",
+            "title": "Orders and commissions",
+            "summary": "Orders attributed to you and their approved commission fields.",
+            "topics": [
+                {
+                    "id": "orders-view",
+                    "title": "Review your attributed orders",
+                    "purpose": "See orders attributed to you with order status, commission base, commission amount and commission status.",
+                    "when": "Use it to check what was attributed and what commission follows.",
+                    "permissions": "Resolved marketer identity.",
+                    "prerequisites": "At least one order is attributed to you.",
+                    "steps": [
+                        "Open the Orders section.",
+                        "Read the rows: order ID, order status, commission base, commission amount and commission status."
+                    ],
+                    "expected": "Only your own attributed orders in the current business scope are listed.",
+                    "warnings": [
+                        "Only the approved fields are shown. Customer contact data is never available here."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "orders", "label": "Open Orders" }
+                }
+            ]
+        },
+        {
+            "id": "customer-contact",
+            "title": "Customer contact (Offline mode)",
+            "summary": "The limited customer contact surface for an Offline marketer.",
+            "topics": [
+                {
+                    "id": "contact-access",
+                    "title": "Use customer contact access",
+                    "purpose": "When the supervising representative has set your mode to Offline, you may receive contact details of customers assigned to you or whose order is attributed to you in this business.",
+                    "when": "Use it only for follow-up of your own assigned or attributed customers.",
+                    "permissions": "An active Offline marketer. Online marketers never receive customer contact data.",
+                    "prerequisites": "Your access mode is Offline and a customer is assigned to you or attributed to you.",
+                    "steps": [
+                        "The server route /portal/customers returns only customers assigned to you or attributed to you in this business when your mode is Offline.",
+                        "Read only the contact allow-list fields the server returns. There is no separate customer screen in this version of the portal; the data is available only through the authorized route.",
+                        "If your mode changes to Online, the same route is refused immediately with 403."
+                    ],
+                    "expected": "Only your own assigned or attributed customers are returned with contact allow-list fields.",
+                    "warnings": [
+                        "Customers of other marketers or unrelated businesses are never returned.",
+                        "Never copy customer data outside the platform."
+                    ],
+                    "show_if": "contact_access",
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "supervision", "label": "See your access mode" }
+                }
+            ]
+        },
+        {
+            "id": "financials",
+            "title": "Your finances",
+            "summary": "Own commissions, payable balance, settlement and payment history.",
+            "topics": [
+                {
+                    "id": "financials-view",
+                    "title": "Review your own financial records",
+                    "purpose": "Read your own commissions and settlement history. Amounts come exactly from the server.",
+                    "when": "Use it to check what is payable and what was paid.",
+                    "permissions": "Resolved marketer identity.",
+                    "prerequisites": "None. An idle account shows a zero balance.",
+                    "steps": [
+                        "Open the Finances section.",
+                        "Read the totals per currency, the balances, commissions, settlements and payments."
+                    ],
+                    "expected": "Exact server amounts are displayed with the read-only notice.",
+                    "warnings": [
+                        "No payment, approval or settlement action is available here.",
+                        "If records span more than one business, amounts are withheld."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "financials", "label": "Open Finances" }
+                }
+            ]
+        },
+        {
+            "id": "notifications",
+            "title": "Notifications and help",
+            "summary": "Your inbox and this guide.",
+            "topics": [
+                {
+                    "id": "notifications",
+                    "title": "Read and manage your notifications",
+                    "purpose": "Read your own notifications, mark them read and set your channel preferences.",
+                    "when": "Use it for messages about orders, commissions and account events.",
+                    "permissions": "Resolved marketer identity.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open the Notifications section.",
+                        "Mark one or all notifications read.",
+                        "Open Preferences to choose your own channels."
+                    ],
+                    "expected": "Only your own notifications and preferences are shown.",
+                    "warnings": [
+                        "Mandatory notifications cannot be disabled. Administrator restrictions override your preferences."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "notifications", "label": "Open Notifications" }
+                }
+            ]
+        }
+    ]
+}

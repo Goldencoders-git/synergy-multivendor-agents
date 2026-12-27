@@ -29,6 +29,20 @@ require_once 'vendor/autoload.php';
 
 use SMA\Plugin;
 
+/**
+ * R-16: declare WooCommerce HPOS (custom order tables) compatibility.
+ *
+ * Added only after the order/refund/commission reads in this plugin were
+ * audited and converted to the WooCommerce CRUD/query API (wc_get_orders /
+ * wc_get_order) and no unsafe shop_order postmeta query remains in the
+ * financial paths. Verified on the HPOS-enabled shared environment.
+ */
+add_action( 'before_woocommerce_init', static function () {
+    if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+    }
+} );
+
 if ( class_exists( 'SMA\Plugin' ) ) {
     $the_plugin = new Plugin();
 }

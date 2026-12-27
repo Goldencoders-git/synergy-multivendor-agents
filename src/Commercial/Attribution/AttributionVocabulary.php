@@ -100,6 +100,15 @@ final class AttributionVocabulary {
 	const ERR_INVALID_PARTICIPANT = 'invalid_participant';
 	const ERR_FINANCIAL_UNAVAILABLE = 'financial_boundary_unavailable';
 
+	/* P7.4 — Representative funding model (owner-approved 2026-11-15).
+	 * A Representative-FUNDED registration and a Representative DEBIT
+	 * adjustment are permitted only against the representative's posted
+	 * payable balance; insufficient funding is a typed, fail-closed
+	 * refusal (no posting, no status transition). */
+	const ERR_INSUFFICIENT_REP_FUNDING = 'insufficient_representative_funding';
+	const ERR_REP_LEASE_BUSY        = 'representative_lease_busy';
+	const ERR_REP_LEASE_UNAVAILABLE = 'representative_lease_unavailable';
+
 	/* P7.2 — refund + adjustment integration error codes (closed). */
 	const ERR_UNKNOWN_REFUND       = 'unknown_refund';
 	const ERR_REFUND_UNREADABLE    = 'refund_unreadable';

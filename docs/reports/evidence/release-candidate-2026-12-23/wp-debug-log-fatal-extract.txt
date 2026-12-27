@@ -1,0 +1,44 @@
+WP10-3 read-only extract from wp-content/debug.log (UTC entries).
+Source: D:/wamp64/www/wordpressProjects/wp-content/debug.log
+Extracted: 2026-12-23T21:35:08Z
+Count of PHP Fatal error entries in the 22-Dec-2026 22:40 UTC window: 2
+
+1043659:[22-Dec-2026 22:40:13 UTC] PHP Fatal error:  Uncaught TypeError: SMA\Management\UpdateProductApi::build_response(): Return value must be of type SMA\Management\stdClass, stdClass returned in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\src\Management\UpdateProductApi.php:465
+1043660-Stack trace:
+1043661-#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\src\Management\UpdateProductApi.php(285): SMA\Management\UpdateProductApi->build_response(Object(WC_Product_Simple))
+1043662-#1 D:\wamp64\www\wordpressProjects\wp-includes\rest-api\class-wp-rest-server.php(1495): SMA\Management\UpdateProductApi->get_items(Object(WP_REST_Request))
+1043663-#2 D:\wamp64\www\wordpressProjects\wp-includes\rest-api\class-wp-rest-server.php(1293): WP_REST_Server->respond_to_request(Object(WP_REST_Request), '/synergy/v1/upd...', Array, NULL)
+1043664-#3 D:\wamp64\www\wordpressProjects\wp-includes\rest-api\class-wp-rest-server.php(489): WP_REST_Server->dispatch(Object(WP_REST_Request))
+1043665-#4 D:\wamp64\www\wordpressProjects\wp-includes\rest-api.php(500): WP_REST_Server->serve_request('/synergy/v1/upd...')
+1043666-#5 D:\wamp64\www\wordpressProjects\wp-includes\class-wp-hook.php(369): rest_api_loaded(Object(WP))
+1043667-#6 D:\wamp64\www\wordpressProjects\wp-includes\class-wp-hook.php(393): WP_Hook->apply_filters(NULL, Array)
+1043668-#7 D:\wamp64\www\wordpressProjects\wp-includes\plugin.php(576): WP_Hook->do_action(Array)
+1043669-#8 D:\wamp64\www\wordpressProjects\wp-includes\class-wp.php(417): do_action_ref_array('parse_request', Array)
+1043670-#9 D:\wamp64\www\wordpressProjects\wp-includes\class-wp.php(1079): WP->parse_request('')
+1043671-#10 D:\wamp64\www\wordpressProjects\wp-includes\functions.php(1383): WP->main('')
+1043672-#11 D:\wamp64\www\wordpressProjects\wp-blog-header.php(16): wp()
+1043673-#12 D:\wamp64\www\wordpressProjects\index.php(17): require('D:\\wamp64\\www\\w...')
+1043674-#13 {main}
+1043675-  thrown in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\src\Management\UpdateProductApi.php on line 465
+1043676-[22-Dec-2026 22:40:14 UTC] [sma:core.modules] info: Module 'commercial.representatives' registered
+1043677-[22-Dec-2026 22:40:14 UTC] [sma:core.modules] info: Module 'commercial.representatives' activated
+
+1043786:[22-Dec-2026 22:40:24 UTC] PHP Fatal error:  Uncaught TypeError: SMA\Management\UpdateProductByBotApi::build_response(): Return value must be of type SMA\Management\stdClass, stdClass returned in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\src\Management\UpdateProductByBotApi.php:192
+1043787-Stack trace:
+1043788-#0 D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\src\Management\UpdateProductByBotApi.php(149): SMA\Management\UpdateProductByBotApi->build_response(Object(WC_Product_Simple))
+1043789-#1 D:\wamp64\www\wordpressProjects\wp-includes\rest-api\class-wp-rest-server.php(1495): SMA\Management\UpdateProductByBotApi->get_items(Object(WP_REST_Request))
+1043790-#2 D:\wamp64\www\wordpressProjects\wp-includes\rest-api\class-wp-rest-server.php(1293): WP_REST_Server->respond_to_request(Object(WP_REST_Request), '/synergy/v1/upd...', Array, NULL)
+1043791-#3 D:\wamp64\www\wordpressProjects\wp-includes\rest-api\class-wp-rest-server.php(489): WP_REST_Server->dispatch(Object(WP_REST_Request))
+1043792-#4 D:\wamp64\www\wordpressProjects\wp-includes\rest-api.php(500): WP_REST_Server->serve_request('/synergy/v1/upd...')
+1043793-#5 D:\wamp64\www\wordpressProjects\wp-includes\class-wp-hook.php(369): rest_api_loaded(Object(WP))
+1043794-#6 D:\wamp64\www\wordpressProjects\wp-includes\class-wp-hook.php(393): WP_Hook->apply_filters(NULL, Array)
+1043795-#7 D:\wamp64\www\wordpressProjects\wp-includes\plugin.php(576): WP_Hook->do_action(Array)
+1043796-#8 D:\wamp64\www\wordpressProjects\wp-includes\class-wp.php(417): do_action_ref_array('parse_request', Array)
+1043797-#9 D:\wamp64\www\wordpressProjects\wp-includes\class-wp.php(1079): WP->parse_request('')
+1043798-#10 D:\wamp64\www\wordpressProjects\wp-includes\functions.php(1383): WP->main('')
+1043799-#11 D:\wamp64\www\wordpressProjects\wp-blog-header.php(16): wp()
+1043800-#12 D:\wamp64\www\wordpressProjects\index.php(17): require('D:\\wamp64\\www\\w...')
+1043801-#13 {main}
+1043802-  thrown in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\src\Management\UpdateProductByBotApi.php on line 192
+1043803-[22-Dec-2026 22:40:24 UTC] [sma:core.modules] info: Module 'commercial.representatives' registered
+1043804-[22-Dec-2026 22:40:24 UTC] [sma:core.modules] info: Module 'commercial.representatives' activated

@@ -73,7 +73,8 @@ describe('Withdraws flow (msw integration)', () => {
 
         cy.get('button:contains("تغییر وضعیت")').eq(0).click();
         cy.get('[role="dialog"]').within(() => {
-            cy.contains('تغییر وضعیت').should('be.visible');
+            // PO-WITHDRAWAL-01: the dialog records a decision.
+            cy.contains('ثبت تصمیم').should('be.visible');
             // children of the dialog (D-3/D-2 interplay): the current-status
             // chip AND the status select both restate 'ارسال‌شده' inside the
             // dialog — existence proves ≥1 (the getAllByText ≥1 contract).
@@ -93,7 +94,7 @@ describe('Withdraws flow (msw integration)', () => {
         });
         cy.then(() => {
             const posted = journal.rest.find((entry) => entry.method === 'POST');
-            expect(posted.body).to.deep.equal({ status: 2 });
+            expect(posted.body).to.deep.equal({ status: 2, reason: '' });
         });
         // success snackbar over the app vocabulary
         cy.contains('با موفقیت ذخیره شد').should('be.visible');
@@ -106,7 +107,9 @@ describe('Withdraws flow (msw integration)', () => {
             body: { code: 'rest_cookie_invalid_nonce', message: 'Cookie nonce is invalid.' },
         };
         render();
-        cy.contains('Cookie nonce is invalid.').should('be.visible');
+        // ErrorState's documented security contract: ANY 401 renders the
+        // session-expired guidance, never the raw server message.
+        cy.contains('نشست شما منقضی شده است').should('be.visible');
         cy.get('[role="grid"]').should('not.exist');
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             expect(journal.countRest('GET', '/withdraws')).to.equal(1);

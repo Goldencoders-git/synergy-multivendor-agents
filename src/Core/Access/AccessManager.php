@@ -44,8 +44,25 @@ final class AccessManager implements
     /**
      * Resource types supported over existing record contracts. A type NOT
      * in this map is denied as 'unknown resource type' — never guessed at.
+     *
+     * Phase 8.1: additional contract-backed portal types may be served by
+     * a registered OwnershipResolverInterface (see
+     * registerResourceOwnershipResolver()); WITHOUT a resolver they stay
+     * DENIED exactly like any unknown type.
      */
     const RES_WITHDRAW_RECORD = 'withdraw_record';
+
+    /**
+     * Phase 8.1 (P8-D2): WooCommerce order owned by the buying customer
+     * (client portal). Resolver: ClientOrderOwnershipResolver.
+     */
+    const RES_CLIENT_ORDER = 'client_order';
+
+    /**
+     * Phase 8.1: marketplace product owned by its author (vendor portal
+     * base). Resolver: VendorProductOwnershipResolver.
+     */
+    const RES_VENDOR_PRODUCT = 'vendor_product';
 
     /**
      * The withdraw CPT the existing front-end contract validates against.
@@ -63,6 +80,12 @@ final class AccessManager implements
      *                              null → live WordPress identity.
      */
     private $identity;
+
+    /**
+     * @var array<string,OwnershipResolverInterface> Contract-backed
+     *      ownership resolvers by exact resource type (Phase 8.1).
+     */
+    private $resolvers = [];
 
     /**
      * @param IdentityInterface|null $identity Injected identity resolver;
@@ -157,12 +180,52 @@ final class AccessManager implements
     }
 
     /**
+     * Register a contract-backed ownership resolver for ONE resource type
+     * (Phase 8.1). Fail-closed registration discipline:
+     *   - blank/non-string type → refused,
+     *   - the built-in Phase 1 type (withdraw_record) can NEVER be
+     *     overridden,
+     *   - duplicate registration is REFUSED (first registration wins;
+     *     silently replacing an ownership contract is never permitted),
+     *   - the resolver's own resourceType() must match the registered key.
+     *
+     * @param string                     $resourceType Exact resource type.
+     * @param OwnershipResolverInterface $resolver     The resolver.
+     * @return bool True when registered; false when refused.
+     */
+    public function registerResourceOwnershipResolver( $resourceType, OwnershipResolverInterface $resolver ) {
+        if ( ! is_string( $resourceType ) || $resourceType === '' ) {
+            return false;
+        }
+        if ( $resourceType === self::RES_WITHDRAW_RECORD ) {
+            return false;
+        }
+        if ( isset( $this->resolvers[ $resourceType ] ) ) {
+            return false;
+        }
+        if ( ! $resolver instanceof OwnershipResolverInterface
+            || $resolver->resourceType() !== $resourceType ) {
+            return false;
+        }
+
+        $this->resolvers[ $resourceType ] = $resolver;
+
+        return true;
+    }
+
+    /**
      * RESOURCE question: ownership of one specific record, decided ONLY
      * through the existing Phase-1 record contracts. 'withdraw_record'
      * mirrors RepresentativeWithdraw's hardened front-end check verbatim:
      * record exists → is a rep_withdraw_type → post_author is the caller →
      * meta status is exactly '1' (pending). Everything else fails closed;
      * existence is reported as UNAVAILABLE without leaking further shape.
+     *
+     * Phase 8.1: contract-backed portal types (RES_CLIENT_ORDER,
+     * RES_VENDOR_PRODUCT) dispatch to their registered resolver AFTER the
+     * same fail-closed identity checks — the resolver receives a validated
+     * id and an authenticated identity and answers in the same decision
+     * vocabulary. Types without a resolver remain DENIED.
      *
      * @param string                 $resourceType
      * @param int|string             $resourceId
@@ -179,8 +242,9 @@ final class AccessManager implements
         if ( ! is_string( $resourceType ) || $resourceType === '' ) {
             return AccessDecision::denied( 'unknown resource type' );
         }
-        if ( $resourceType !== self::RES_WITHDRAW_RECORD ) {
-            // Fail closed: types without a Phase-1 contract behind them are
+        if ( $resourceType !== self::RES_WITHDRAW_RECORD
+            && ! isset( $this->resolvers[ $resourceType ] ) ) {
+            // Fail closed: types without a contract behind them are
             // not invented here (no future business assumptions).
             return AccessDecision::denied( 'unknown resource type' );
         }
@@ -190,6 +254,22 @@ final class AccessManager implements
             return AccessDecision::unavailable( 'invalid resource reference' );
         }
 
+        if ( $resourceType === self::RES_WITHDRAW_RECORD ) {
+            return $this->resolveWithdrawRecordOwnership( $id, $identity );
+        }
+
+        // Phase 8.1: resolver dispatch (identity + id already validated).
+        return $this->resolvers[ $resourceType ]->resolveOwnership( $id, $identity );
+    }
+
+    /**
+     * The BUILT-IN Phase 1 withdraw-record ownership contract, verbatim.
+     *
+     * @param int               $id       Pre-validated record id.
+     * @param IdentityInterface $identity Authenticated identity.
+     * @return AccessDecision
+     */
+    private function resolveWithdrawRecordOwnership( $id, IdentityInterface $identity ) {
         $post = false;
         if ( function_exists( 'get_post' ) ) {
             $post = get_post( $id );

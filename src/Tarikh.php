@@ -14,8 +14,8 @@ class Tarikh
     private $miladidaydate;
     private $miladiweekdate;
     private $shYear;
-    private $shmonth;
-    private $shday;
+    private $shMonth;
+    private $shDay;
     private $shamsiyeardate;
     private $shamsimonthdate;
     private $shamsidaydate;

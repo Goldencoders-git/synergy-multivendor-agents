@@ -1,0 +1,20 @@
+Corrective side phase tooling/web versions (UTC 2026-12-24T14:56:01Z)
+--- web response headers ---
+HTTP/1.1 200 OK
+Server: Apache/2.4.62 (Win64) PHP/8.2.27 mod_fcgid/2.3.10-dev
+X-Powered-By: PHP/8.2.27
+Content-Type: text/html; charset=UTF-8
+--- PHP CLI 8.2.27 ---
+PHP 8.2.27 (cli) (built: Dec 17 2024 14:38:40) (ZTS Visual C++ 2019 x64)
+--- PHP CLI 7.4.33 ---
+PHP 7.4.33 (cli) (built: Nov  2 2022 16:00:55) ( ZTS Visual C++ 2017 x64 )
+--- Node ---
+v26.13.1
+--- npm ---
+12.2.2
+--- Cypress package ---
+15.17.0
+--- PHPUnit ---
+PHPUnit 9.6.38 by Sebastian Bergmann and contributors.
+--- MySQL via WP-CLI ---
+mysql=9.1.0 php_cli=8.2.27

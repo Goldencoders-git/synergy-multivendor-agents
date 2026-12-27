@@ -146,7 +146,7 @@ class RepresentativeAgreementTests {
 		sma_commercial_seed_post( 100, 'product', 10 );
 		sma_commercial_seed_post( 101, 'product', 10 );
 		sma_commercial_seed_post( 102, 'product', 30 ); // Foreign-owned product.
-		$GLOBALS['sma_com_options']['representative_permitted_admin_roles'] = [ 'seller' ];
+		$GLOBALS['sma_com_options']['synergy_representative_setting'] = [ 'representative_permitted_admin_roles' => [ [ 'id' => 'seller' ] ] ];
 		$GLOBALS['sma_com_options']['sma_commercial_modules'] = [ 'representatives' => true, 'affiliates' => false, 'marketers' => false ];
 
 		$dispatcher = new RecordingDispatcher();

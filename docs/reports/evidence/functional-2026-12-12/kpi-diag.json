@@ -1,0 +1,145 @@
+{
+  "values": [
+    {
+      "text": "\"۱\"",
+      "rect": {
+        "x": 685,
+        "y": 447,
+        "w": 106,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۱\"",
+      "rect": {
+        "x": 475,
+        "y": 447,
+        "w": 160,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۰\"",
+      "rect": {
+        "x": 287,
+        "y": 447,
+        "w": 138,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۰\"",
+      "rect": {
+        "x": 84,
+        "y": 447,
+        "w": 153,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۰\"",
+      "rect": {
+        "x": 666,
+        "y": 672,
+        "w": 125,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۰\"",
+      "rect": {
+        "x": 535,
+        "y": 672,
+        "w": 81,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۰\"",
+      "rect": {
+        "x": 369,
+        "y": 672,
+        "w": 117,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۰\"",
+      "rect": {
+        "x": 201,
+        "y": 672,
+        "w": 118,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    },
+    {
+      "text": "\"۰\"",
+      "rect": {
+        "x": 670,
+        "y": 833,
+        "w": 121,
+        "h": 32
+      },
+      "fontSize": "23.9888px",
+      "color": "rgb(51, 65, 85)",
+      "visibility": "visible",
+      "display": "block",
+      "overflow": "visible"
+    }
+  ],
+  "cards": [
+    "کل نمایندگان\n\n۱\nمشاهده نمایندگان",
+    "در انتظار بررسی مدارک\n\n۱\nصف بررسی مدارک",
+    "مجموع پورسانت‌ها\n\n۰",
+    "برداشت‌های در جریان\n\n۰\nمشاهده برداشت‌ها",
+    "قراردادهای فعال\n\n۰\nهمهٔ قراردادها",
+    "بازاریابان\n\n۰\nبازاریابان",
+    "همکاران فروش\n\n۰\nهمکاران فروش",
+    "برداشت‌های باز\n\n۰\nمشاهده برداشت‌ها",
+    "ماژول‌های فعال\n\n۰\nماژول‌ها",
+    "مبالغ برداشت",
+    "آخرین درخواست‌های برداشت\n\nSMA E2E Representative\n\n1405/09/15 - ۱۱:۲۰\n\n۱۵۰,۰۰۰\n\nردشده",
+    "نمایندگان\nنام نمایشی\nپورسانت کل\nمانده حساب\nSMA E2E Representative\n۰\n۰\n\n1–1 of 1"
+  ],
+  "loadingCopies": 0
+}

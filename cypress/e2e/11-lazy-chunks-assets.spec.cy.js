@@ -24,8 +24,14 @@ describe('lazy chunks & static assets (Cypress E2E port of scenario 11)', () => 
         }).as('chunks');
 
         cy.visitAdminApp('#/dashboard');
+        // In-app hash navigation after one full page load: each route still
+        // mounts lazily and requests its feature chunk. Repeated full page
+        // loads exceeded the host page-load budget (2026-12-15).
         ['/representatives', '/products', '/reports'].forEach((route) => {
-            cy.visitAdminApp('#' + route);
+            cy.window().then((win) => {
+                win.location.hash = '#' + route;
+            });
+            cy.hash().should('eq', '#' + route);
         });
 
         // main bundle + per-feature lazy chunks: every one is a 200, and at

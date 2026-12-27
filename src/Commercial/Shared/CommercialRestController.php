@@ -40,6 +40,9 @@ use SMA\Commercial\Affiliates\AffiliatesModule;
 use SMA\Commercial\Marketers\MarketersModule;
 use SMA\Commercial\Attribution\AttributionModule;
 use SMA\Commercial\Attribution\AttributionVocabulary;
+use SMA\Commercial\Settlement\PaymentAdapterInterface;
+use SMA\Commercial\Settlement\SettlementModule;
+use SMA\Commercial\Settlement\SettlementVocabulary;
 
 final class CommercialRestController {
 
@@ -52,6 +55,7 @@ final class CommercialRestController {
 	const MODULE_AFFILIATES      = AgreementVocabulary::CATEGORY_AFFILIATES;
 	const MODULE_MARKETERS       = AgreementVocabulary::CATEGORY_MARKETERS;
 	const MODULE_ATTRIBUTION     = 'attribution'; // The Phase 6 module-state key.
+	const MODULE_SETTLEMENT      = 'settlements'; // The Phase 7.3 module-state key.
 
 	const SERVICE_ID = [
 		self::MODULE_REPRESENTATIVES => [
@@ -71,6 +75,9 @@ final class CommercialRestController {
 			'commissions' => AttributionModule::SERVICE_COMMISSION,
 			'refunds'     => AttributionModule::SERVICE_REFUND,
 			'adjustments' => AttributionModule::SERVICE_ADJUSTMENT,
+		],
+		self::MODULE_SETTLEMENT      => [
+			'settlements' => SettlementModule::ID . '.settlements',
 		],
 	];
 
@@ -400,6 +407,175 @@ final class CommercialRestController {
 					'source_ref'       => [ 'type' => 'string', 'default' => '' ],
 				],
 			],
+
+			// Settlement & Allocation (Phase 7.3) ---------------------------- >
+			[
+				'path'       => '/settlement/batches',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'create_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+			],
+			[
+				'path'       => '/settlement/batches',
+				'method'     => WP_REST_Server::READABLE,
+				'callback'   => [ $this, 'list_batches' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'status'           => [ 'type' => 'string', 'default' => '' ],
+					'beneficiary_type' => [ 'type' => 'string', 'default' => '' ],
+					'beneficiary'      => [ 'type' => 'integer', 'default' => 0, 'sanitize_callback' => 'absint' ],
+					'currency'         => [ 'type' => 'string', 'default' => '' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)',
+				'method'     => WP_REST_Server::READABLE,
+				'callback'   => [ $this, 'get_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/calculate',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'calculate_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/reserve',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'reserve_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/finalize',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'finalize_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/cancel',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'cancel_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/retry',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'retry_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/holds',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'set_hold' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'obligation' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+					'reason'     => [ 'type' => 'string', 'required' => true ],
+				],
+			],
+			[
+				'path'       => '/settlement/holds/release',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'release_hold' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'obligation' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+					'note'       => [ 'type' => 'string', 'default' => '' ],
+				],
+			],
+			[
+				'path'       => '/settlement/eligibility',
+				'method'     => WP_REST_Server::READABLE,
+				'callback'   => [ $this, 'get_eligibility' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'obligation' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+					'currency'   => [ 'type' => 'string', 'default' => '' ],
+				],
+			],
+
+			// Approval, Payment & Reconciliation (Phase 7.4) --------------- >
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/approve',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'approve_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/reject',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'reject_batch' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/payment/dispatch',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'dispatch_payment' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/payment/retry',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'retry_payment' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/payment/inquire',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'inquire_payment' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				'path'       => '/settlement/batches/(?P<id>\d+)/payment/reconcile',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'reconcile_payment' ],
+				'permission' => [ $this, 'require_admin' ],
+				'args'       => [
+					'id' => [ 'type' => 'integer', 'required' => true, 'sanitize_callback' => 'absint' ],
+				],
+			],
+			[
+				// The provider callback endpoint: PUBLIC transport, but the
+				// permission decision is the adapter's authenticity gate —
+				// fail-closed (an unverifiable payload is 401, never 200).
+				'path'       => '/settlement/payment/callback',
+				'method'     => WP_REST_Server::CREATABLE,
+				'callback'   => [ $this, 'payment_callback' ],
+				'permission' => [ $this, 'allow_payment_callback' ],
+			],
 		];
 	}
 
@@ -425,6 +601,19 @@ final class CommercialRestController {
 	}
 
 	/**
+	 * The P7.4 provider-callback TRANSPORT gate: the HTTP channel is
+	 * public (providers are not WordPress users), but the AUTHENTICITY
+	 * decision is the adapter's — fail-closed. An unverified/unknown
+	 * payload never reaches the service (401; no oracle about module
+	 * state, payment existence or signatures).
+	 *
+	 * @return bool
+	 */
+	public function allow_payment_callback() {
+		return true;
+	}
+
+	/**
 	 * Participant gate: any authenticated identity. Ownership narrowing
 	 * happens in the domain services.
 	 *
@@ -433,8 +622,7 @@ final class CommercialRestController {
 	public function require_participant() {
 		$access = new AccessManager();
 		if ( $access->isAuthenticated() ) {
-			return true;
-		}
+			return true;		}
 
 		return new WP_Error( 'sma_commercial_forbidden', 'You must be logged in.', [ 'status' => 401 ] );
 	}
@@ -469,7 +657,11 @@ final class CommercialRestController {
 			? $body['modules']
 			: ( is_array( $body ) ? $body : [] );
 
-		$allowed = [ self::MODULE_REPRESENTATIVES, self::MODULE_AFFILIATES, self::MODULE_MARKETERS, self::MODULE_ATTRIBUTION ];
+		// PO-SETTLEMENT-01: the Settlement module is a supported switch now.
+		// Enabling it is a configuration change only: every payout still runs
+		// through the isolated, network-free test adapter and a real transfer
+		// remains unapproved and impossible.
+		$allowed = [ self::MODULE_REPRESENTATIVES, self::MODULE_AFFILIATES, self::MODULE_MARKETERS, self::MODULE_ATTRIBUTION, self::MODULE_SETTLEMENT ];
 		$state   = [];
 		foreach ( $allowed as $module ) {
 			$state[ $module ] = isset( $modules[ $module ] )
@@ -477,7 +669,20 @@ final class CommercialRestController {
 				: false;
 		}
 
+		$before = $this->gateway->moduleState();
+
 		$this->gateway->setModuleState( $state );
+		// OD-L8: module configuration changes are administrative state
+		// changes. Only the allow-listed boolean flags are recorded.
+		$this->audit_event(
+			'modules.updated',
+			'module_state',
+			'commercial',
+			[
+				'changed' => array_keys( array_diff_assoc( $state, is_array( $before ) ? $before : [] ) ),
+				'after'   => $state,
+			]
+		);
 		if ( is_callable( $this->bootWiring ) ) {
 			call_user_func( $this->bootWiring );
 		}
@@ -579,14 +784,37 @@ final class CommercialRestController {
 	/**
 	 * All agreement records of the current user across enabled categories.
 	 *
+	 * Phase 8.2 correction: this participant route never returns the
+	 * ADMIN-WIDE collection. `manage_options` holders administer commercial
+	 * records through wp-admin, not through the My Account participant
+	 * surface, so they are denied here (403). Anonymous callers are
+	 * rejected with 401 even though `require_participant` already gates
+	 * the transport (defense in depth: the callback never depends on a
+	 * single gate).
+	 *
 	 * @param \WP_REST_Request $request
 	 * @return \WP_REST_Response|WP_Error
 	 */
 	public function my_agreements( $request ) {
 		unset( $request );
 
-		$actorId   = $this->gateway->currentUserId();
-		$items     = [];
+		$actorId = (int) $this->gateway->currentUserId();
+		if ( $actorId < 1 ) {
+			return new WP_Error(
+				'sma_commercial_forbidden',
+				'You must be logged in.',
+				[ 'status' => 401 ]
+			);
+		}
+		if ( $this->gateway->userCan( $actorId, 'manage_options' ) ) {
+			return new WP_Error(
+				'sma_commercial_forbidden',
+				'You are not allowed to access this data.',
+				[ 'status' => 403 ]
+			);
+		}
+
+		$items = [];
 		foreach ( [ self::MODULE_REPRESENTATIVES, self::MODULE_AFFILIATES, self::MODULE_MARKETERS ] as $category ) {
 			$service = $this->service( $category, 'agreements' );
 			if ( $service === null ) {
@@ -879,20 +1107,30 @@ final class CommercialRestController {
 			return new WP_Error( 'sma_commercial_invalid', 'Invalid adjustment payload.', [ 'status' => 400 ] );
 		}
 
-		return $this->service_result( $service->create(
-			$this->gateway->currentUserId(),
+		return $this->audited_result(
+			$service->create(
+				$this->gateway->currentUserId(),
+				[
+					'beneficiaryType' => isset( $body['beneficiary_type'] ) ? (string) $body['beneficiary_type'] : '',
+					'beneficiary'     => isset( $body['beneficiary'] ) ? (int) $body['beneficiary'] : 0,
+					'direction'       => isset( $body['direction'] ) ? (string) $body['direction'] : '',
+					'amount'          => isset( $body['amount'] ) ? $body['amount'] : null,
+					'currency'        => isset( $body['currency'] ) ? (string) $body['currency'] : '',
+					'reason'          => isset( $body['reason'] ) ? (string) $body['reason'] : '',
+					'sourceKind'      => isset( $body['source_kind'] ) ? (string) $body['source_kind'] : '',
+					'sourceRef'       => isset( $body['source_ref'] ) ? (string) $body['source_ref'] : '',
+					'reference'       => isset( $body['reference'] ) ? (string) $body['reference'] : null,
+				]
+			),
+			'financial.adjustment_created',
+			'financial_adjustment',
+			isset( $body['beneficiary'] ) ? (int) $body['beneficiary'] : 0,
 			[
-				'beneficiaryType' => isset( $body['beneficiary_type'] ) ? (string) $body['beneficiary_type'] : '',
-				'beneficiary'     => isset( $body['beneficiary'] ) ? (int) $body['beneficiary'] : 0,
-				'direction'       => isset( $body['direction'] ) ? (string) $body['direction'] : '',
-				'amount'          => isset( $body['amount'] ) ? $body['amount'] : null,
-				'currency'        => isset( $body['currency'] ) ? (string) $body['currency'] : '',
-				'reason'          => isset( $body['reason'] ) ? (string) $body['reason'] : '',
-				'sourceKind'      => isset( $body['source_kind'] ) ? (string) $body['source_kind'] : '',
-				'sourceRef'       => isset( $body['source_ref'] ) ? (string) $body['source_ref'] : '',
-				'reference'       => isset( $body['reference'] ) ? (string) $body['reference'] : null,
+				'beneficiary_type' => isset( $body['beneficiary_type'] ) ? (string) $body['beneficiary_type'] : '',
+				'direction'        => isset( $body['direction'] ) ? (string) $body['direction'] : '',
+				'currency'         => isset( $body['currency'] ) ? (string) $body['currency'] : '',
 			]
-		) );
+		);
 	}
 
 	/**
@@ -928,6 +1166,394 @@ final class CommercialRestController {
 		}
 
 		return $this->json_response( $this->envelope( $records ) );
+	}
+
+	/* -------------------------------------------------------------------- *
+	 * Settlement & Allocation callbacks (Phase 7.3) — ALL admin-gated.       *
+	 * -------------------------------------------------------------------- */
+
+	/**
+	 * ADMIN creation of ONE settlement batch (draft). The engine fails
+	 * closed on any eligibility/lease/durable refusal; outcomes are
+	 * typed.
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function create_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$body = $request->get_json_params();
+		if ( ! is_array( $body ) ) {
+			return new WP_Error( 'sma_commercial_invalid', 'Invalid settlement batch payload.', [ 'status' => 400 ] );
+		}
+
+		return $this->audited_result( $service->createBatch(
+			$this->gateway->currentUserId(),
+			[
+				'beneficiaryType' => isset( $body['beneficiary_type'] ) ? (string) $body['beneficiary_type'] : '',
+				'beneficiary'     => isset( $body['beneficiary'] ) ? (int) $body['beneficiary'] : 0,
+				'currency'        => isset( $body['currency'] ) ? (string) $body['currency'] : null,
+				'periodFrom'      => isset( $body['period_from'] ) ? (int) $body['period_from'] : 0,
+				'periodTo'        => isset( $body['period_to'] ) ? (int) $body['period_to'] : 0,
+				'obligations'     => isset( $body['obligations'] ) && is_array( $body['obligations'] ) ? array_map( 'intval', $body['obligations'] ) : null,
+				'key'             => isset( $body['key'] ) ? (string) $body['key'] : '',
+			]
+		), 'settlement.batch_created', 'settlement_batch', isset( $body['beneficiary'] ) ? (int) $body['beneficiary'] : 0, [
+			'beneficiary_type' => isset( $body['beneficiary_type'] ) ? (string) $body['beneficiary_type'] : '',
+		] );
+	}
+
+	/**
+	 * ADMIN listing of settlement batches (filtered).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function list_batches( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$filters = [];
+		$map     = [
+			'status'           => 'status',
+			'beneficiaryType'  => 'beneficiary_type',
+			'beneficiary'      => 'beneficiary',
+			'currency'         => 'currency',
+		];
+		foreach ( $map as $filterKey => $param ) {
+			$value = $request->get_param( $param );
+			if ( $value !== null && $value !== '' ) {
+				$filters[ $filterKey ] = $filterKey === 'beneficiary' ? (int) $value : (string) $value;
+			}
+		}
+
+		return $this->json_response( $this->envelope( $service->listBatches( $filters ) ) );
+	}
+
+	/**
+	 * ADMIN read of ONE settlement batch (batch + allocations).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function get_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$detail = $service->batchDetail( (int) $request->get_param( 'id' ) );
+		if ( $detail === null ) {
+			return new WP_Error( 'sma_commercial_rest_error', 'unknown_batch', [ 'status' => 404 ] );
+		}
+
+		return $this->json_response( $detail );
+	}
+
+	/**
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function calculate_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->calculateBatch(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.calculated', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function reserve_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->reserveBatch(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.reserved', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function finalize_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->finalizeBatch(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.finalized', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function cancel_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->cancelBatch(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.cancelled', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function retry_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->retryBatch(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.retried', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * ADMIN approval of ONE `ready_for_approval` batch (P7.4): the
+	 * durable decision record, capability-gated.
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function approve_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$body = $request->get_json_params();
+		if ( ! is_array( $body ) ) {
+			return new WP_Error( 'sma_commercial_invalid', 'Invalid approval payload.', [ 'status' => 400 ] );
+		}
+
+		return $this->audited_result( $service->approveBatch(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId(),
+			isset( $body['note'] ) && is_string( $body['note'] ) ? $body['note'] : ''
+		), 'settlement.approved', 'settlement_batch', (int) $request->get_param( 'id' ), [ 'note_present' => isset( $body['note'] ) && '' !== (string) $body['note'] ] );
+	}
+
+	/**
+	 * ADMIN rejection of ONE `ready_for_approval` batch (P7.4): a
+	 * durable reason is required.
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function reject_batch( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$body = $request->get_json_params();
+		if ( ! is_array( $body ) ) {
+			return new WP_Error( 'sma_commercial_invalid', 'Invalid rejection payload.', [ 'status' => 400 ] );
+		}
+
+		return $this->audited_result( $service->rejectBatch(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId(),
+			isset( $body['reason'] ) && is_string( $body['reason'] ) ? $body['reason'] : ''
+		), 'settlement.rejected', 'settlement_batch', (int) $request->get_param( 'id' ), [ 'reason_present' => isset( $body['reason'] ) && '' !== (string) $body['reason'] ] );
+	}
+
+	/**
+	 * ADMIN payment dispatch of ONE durably approved batch (P7.4).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function dispatch_payment( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->dispatchPayment(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.payment_dispatched', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * ADMIN bounded safe retry of ONE confirmed-failure payment (P7.4).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function retry_payment( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->retryPayment(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.payment_retried', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * ADMIN status inquiry of ONE dispatched payment (P7.4).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function inquire_payment( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->inquirePayment(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.payment_inquired', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * ADMIN financial reconciliation of ONE payment (P7.4).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function reconcile_payment( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		return $this->audited_result( $service->reconcilePayment(
+			(int) $request->get_param( 'id' ),
+			$this->gateway->currentUserId()
+		), 'settlement.payment_reconciled', 'settlement_batch', (int) $request->get_param( 'id' ) );
+	}
+
+	/**
+	 * The provider payment callback (P7.4): the payload IS the JSON
+	 * body; the adapter verifies authenticity, the service enforces
+	 * the durable replay ledger. Fail-closed 401 on every unverified
+	 * or unroutable payload — no oracle leaks.
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function payment_callback( $request ) {
+		$payload = $request->get_json_params();
+		if ( ! is_array( $payload ) ) {
+			return new WP_Error( 'sma_commercial_invalid', 'Invalid callback payload.', [ 'status' => 400 ] );
+		}
+
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			// Fail-closed: no service, no callback processing — and the
+			// anonymous caller learns nothing about module state.
+			return new WP_Error( 'sma_commercial_forbidden', 'Callback refused.', [ 'status' => 401 ] );
+		}
+		if ( $service->paymentAdapter() === null ) {
+			return new WP_Error( 'sma_commercial_forbidden', 'Callback refused.', [ 'status' => 401 ] );
+		}
+		if ( ! $service->paymentAdapter()->verifyCallback( $payload ) ) {
+			return new WP_Error( 'sma_commercial_forbidden', 'Callback refused.', [ 'status' => 401 ] );
+		}
+
+		return $this->service_result( $service->recordCallback( $payload ) );
+	}
+
+	/**
+	 * ADMIN set of ONE settlement hold (reason required, append-only).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function set_hold( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$body = $request->get_json_params();
+		if ( ! is_array( $body ) ) {
+			return new WP_Error( 'sma_commercial_invalid', 'Invalid settlement hold payload.', [ 'status' => 400 ] );
+		}
+
+		return $this->audited_result( $service->setHold(
+			(int) $request->get_param( 'obligation' ),
+			$this->gateway->currentUserId(),
+			isset( $body['reason'] ) ? (string) $body['reason'] : ''
+		), 'settlement.hold_set', 'settlement_obligation', (int) $request->get_param( 'obligation' ) );
+	}
+
+	/**
+	 * ADMIN release of ONE open settlement hold.
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function release_hold( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$body = $request->get_json_params();
+		$note = is_array( $body ) && isset( $body['note'] ) ? (string) $body['note'] : '';
+
+		return $this->audited_result( $service->releaseHold(
+			(int) $request->get_param( 'obligation' ),
+			$this->gateway->currentUserId(),
+			$note
+		), 'settlement.hold_released', 'settlement_obligation', (int) $request->get_param( 'obligation' ) );
+	}
+
+	/**
+	 * ADMIN eligibility read of ONE obligation (typed decision; no
+	 * state change).
+	 *
+	 * @param \WP_REST_Request $request
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	public function get_eligibility( $request ) {
+		$service = $this->service( self::MODULE_SETTLEMENT, 'settlements' );
+		if ( $service === null ) {
+			return $this->module_error( self::MODULE_SETTLEMENT );
+		}
+
+		$currency = $request->get_param( 'currency' );
+
+		return $this->json_response( $service->evaluateObligation(
+			(int) $request->get_param( 'obligation' ),
+			is_string( $currency ) && $currency !== '' ? $currency : null
+		) );
 	}
 
 	/**
@@ -1051,9 +1677,74 @@ final class CommercialRestController {
 			self::MODULE_AFFILIATES      => 'commercial.affiliates',
 			self::MODULE_MARKETERS       => 'commercial.marketers',
 			self::MODULE_ATTRIBUTION     => AttributionModule::ID,
+			self::MODULE_SETTLEMENT      => SettlementModule::ID,
 		];
 
 		return $map[ $category ];
+	}
+
+	/**
+	 * @param \SMA\Commercial\Shared\CommercialResult $result
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	/**
+	 * Record ONE administrative operation's ACTUAL result in the durable
+	 * administration audit store, then render the normal REST answer.
+	 *
+	 * A success records the state change; a failure records a distinct
+	 * `<event>_failed` entry so an attempted action is never confused with a
+	 * completed one. The audit write can never break the business operation.
+	 *
+	 * @param \SMA\Commercial\Shared\CommercialResult $result      Engine result.
+	 * @param string                           $event       Success event key.
+	 * @param string                           $entity_type Entity family.
+	 * @param int|string                       $entity_id   Entity identifier.
+	 * @param array                            $detail      Small context (no secrets).
+	 * @return \WP_REST_Response|WP_Error
+	 */
+	private function audited_result( $result, $event, $entity_type, $entity_id, array $detail = [] ) {
+		if ( class_exists( '\SMA\Core\Audit\AdminAudit' ) ) {
+			try {
+				if ( $result->isSuccess() ) {
+					$value = $result->value();
+					if ( is_array( $value ) ) {
+						foreach ( [ 'id', 'batch_id', 'obligation', 'status', 'state' ] as $key ) {
+							if ( isset( $value[ $key ] ) && is_scalar( $value[ $key ] ) ) {
+								$detail[ $key ] = $value[ $key ];
+							}
+						}
+					}
+					\SMA\Core\Audit\AdminAudit::record( $event, $entity_type, (string) $entity_id, $detail, 0, (int) $this->gateway->currentUserId() );
+				} else {
+					$detail['result'] = (string) $result->code();
+					\SMA\Core\Audit\AdminAudit::record( $event . '_failed', $entity_type, (string) $entity_id, $detail, 0, (int) $this->gateway->currentUserId() );
+				}
+			} catch ( \Throwable $error ) {
+				unset( $error ); // Audit is never allowed to break the operation.
+			}
+		}
+
+		return $this->service_result( $result );
+	}
+
+	/**
+	 * Record a non-result administrative event (configuration change).
+	 *
+	 * @param string     $event
+	 * @param string     $entity_type
+	 * @param int|string $entity_id
+	 * @param array      $detail
+	 * @return void
+	 */
+	private function audit_event( $event, $entity_type, $entity_id, array $detail = [] ) {
+		if ( ! class_exists( '\SMA\Core\Audit\AdminAudit' ) ) {
+			return;
+		}
+		try {
+			\SMA\Core\Audit\AdminAudit::record( $event, $entity_type, (string) $entity_id, $detail, 0, (int) $this->gateway->currentUserId() );
+		} catch ( \Throwable $error ) {
+			unset( $error );
+		}
 	}
 
 	/**
@@ -1140,6 +1831,33 @@ final class CommercialRestController {
 			case AttributionVocabulary::ERR_UNKNOWN_ADJUSTMENT:
 			case AttributionVocabulary::ERR_REFUND_UNREADABLE:
 				return 404;
+
+			// Settlement approval/payment/reconciliation (P7.4). The
+			// callback codes never surface through a verified channel
+			// (the handler pre-verifies); they are mapped for defense
+			// in depth only.
+			case SettlementVocabulary::ERR_UNKNOWN_BATCH:
+			case SettlementVocabulary::ERR_UNKNOWN_PAYMENT:
+				return 404;
+			case SettlementVocabulary::ERR_FORBIDDEN:
+			case SettlementVocabulary::ERR_CALLBACK_UNVERIFIED:
+			case SettlementVocabulary::ERR_CALLBACK_UNKNOWN:
+				return 401;
+			case SettlementVocabulary::ERR_PAYMENT_ADAPTER_UNAVAILABLE:
+			case SettlementVocabulary::ERR_FINANCIAL_UNAVAILABLE:
+				return 503;
+			case SettlementVocabulary::ERR_RECONCILIATION_REQUIRED:
+			case SettlementVocabulary::ERR_PAYMENT_PENDING:
+			case SettlementVocabulary::ERR_RETRY_EXHAUSTED:
+			case SettlementVocabulary::ERR_AMOUNT_MISMATCH:
+			case SettlementVocabulary::ERR_CURRENCY_MISMATCH:
+			case SettlementVocabulary::ERR_REFERENCE_MISMATCH:
+			case SettlementVocabulary::ERR_DUPLICATE_PROVIDER_REF:
+			case SettlementVocabulary::ERR_PAYMENT_INCONSISTENT:
+				return 409;
+			case SettlementVocabulary::ERR_INVALID_NOTE:
+			case SettlementVocabulary::ERR_INVALID_REASON:
+				return 422;
 			default:
 				return 400;
 		}

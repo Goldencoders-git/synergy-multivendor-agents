@@ -602,7 +602,9 @@ class KernelBootRegression {
         // Legacy admin_post families still mounted:
         $this->assertHookPresent( 'action', 'admin_post_represetative_submit' );
         $this->assertHookPresent( 'action', 'admin_post_admin_representative_withdraw_submit' );
-        $this->assertHookPresent( 'action', 'admin_post_representative_withdraw_submit' );
+        // PO decision 2026-12-17: the legacy front withdraw admin-post hooks
+        // (admin_post_representative_withdraw_submit / _delete) are retired
+        // with the three legacy Representative withdraw pages.
     }
 
     // ---- 12c. NO per-request role work (Phase 4.1 behavior change) ------

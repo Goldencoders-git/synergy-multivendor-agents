@@ -1,31 +1,25 @@
 /**
- * Cypress E2E — withdraw status write (Playwright scenario 12 #2 port).
+ * Cypress E2E — withdraw decision write (fail-closed).
  *
- * Status: STRUCTURE IMPLEMENTED, NOT EXECUTED. Requires the dedicated
- * test WordPress instance (SMA_E2E_BASE_URL + admin credentials env).
- * Title preserved verbatim from e2e/tests/12-withdraw-status-write.spec.js.
- *
- * The scenario-12 #1 probe (POST {status:2} → success echo) is already
- * mirrored by 02-manager-flows.spec.cy.js (dialog-driven write, 1..4
- * whitelist); this port adds the FAIL-CLOSED branch: status 99 must be
- * rejected with the documented REST error shape — never a silent
- * 200-noop.
+ * PO-WITHDRAWAL-01: the administrator records a DECISION (approve / reject).
+ * The amount, the owner and the submitted text are immutable. These probes
+ * are fail-closed and never touch a real financial record, so the suite is
+ * repeatable: they use an out-of-range status, an unknown id, an anonymous
+ * caller and an immutable field.
  */
 
 import { itE2e } from '../support/e2e-gate';
 
-describe('withdraw status write — fail-closed (Cypress E2E port of scenario 12 #2)', () => {
+describe('withdraw decision write — fail-closed', () => {
     itE2e('an out-of-whitelist status is rejected by the endpoint (fail-closed write)', () => {
         cy.session('admin', () => cy.wpAdminLogin());
-        // the runtime/nonce contract is injected by the WP host
         cy.visitAdminApp('#/dashboard');
 
-        // injected fetch-driven POST (dialog-independent) — status 99 is
-        // outside the 1..4 whitelist, the endpoint must fail closed
         cy.window().then((win) => {
-            const settings = win.smaAdminSettings || {};
+            const settings = win.smaAdminApp || {};
             const restRoot = String(settings.restRoot || '/wp-json/sma-admin/v1').replace(/\/$/, '');
             const nonce = String(settings.wpRestNonce || '');
+            expect(nonce, 'wp_rest nonce is injected').to.not.equal('');
 
             return win
                 .fetch(restRoot + '/withdraws/55/status', {
@@ -46,11 +40,68 @@ describe('withdraw status write — fail-closed (Cypress E2E port of scenario 12
                     return { status: res.status, body };
                 })
                 .then(({ status, body }) => {
-                    // whitelist gate: not 200, and the REST error shape with
-                    // a code the app can consume
                     expect(status, 'status 99 is rejected').to.eq(400);
-                    expect(body && body.code, 'documented REST error shape carries a code').to.be.truthy;
+                    expect(body && body.code, 'the REST error shape carries a code')
+                        .to.be.a('string')
+                        .and.not.equal('');
                 });
+        });
+    });
+
+    itE2e('the decision endpoint refuses an anonymous caller', () => {
+        cy.request({
+            url: '/wp-json/sma-admin/v1/withdraws/55',
+            method: 'POST',
+            body: { status: 2 },
+            failOnStatusCode: false,
+        }).then((response) => {
+            expect([401, 403]).to.include(response.status);
+        });
+    });
+
+    /* One request per test: the host answers in 1-25 s, so a chain of
+     * requests cannot finish inside one command timeout. */
+    const decide = (id, body) => {
+        cy.window().then((win) => {
+            const settings = win.smaAdminApp || {};
+            const restRoot = String(settings.restRoot || '/wp-json/sma-admin/v1').replace(/\/$/, '');
+            const nonce = String(settings.wpRestNonce || '');
+            return win.fetch(restRoot + '/withdraws/' + id, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+                body: JSON.stringify(body),
+            }).then(async (res) => ({ status: res.status, body: await res.json().catch(() => null) }));
+        }).then((result) => {
+            cy.wrap(result).as('decision');
+        });
+    };
+
+    itE2e('the decision endpoint refuses an amount (the amount is immutable)', () => {
+        cy.session('admin', () => cy.wpAdminLogin());
+        cy.visitAdminApp('#/dashboard');
+        decide(55, { status: 2, amount: 1 });
+        cy.get('@decision').then((result) => {
+            expect(result.status, 'an amount payload is refused').to.eq(400);
+            expect(result.body && result.body.code).to.eq('sma_admin_rest_withdraw_immutable');
+        });
+    });
+
+    itE2e('the decision endpoint refuses an owner (the owner is immutable)', () => {
+        cy.session('admin', () => cy.wpAdminLogin());
+        cy.visitAdminApp('#/dashboard');
+        decide(55, { status: 2, owner: 1 });
+        cy.get('@decision').then((result) => {
+            expect(result.status, 'an owner payload is refused').to.eq(400);
+            expect(result.body && result.body.code).to.eq('sma_admin_rest_withdraw_immutable');
+        });
+    });
+
+    itE2e('the decision endpoint refuses an unknown record', () => {
+        cy.session('admin', () => cy.wpAdminLogin());
+        cy.visitAdminApp('#/dashboard');
+        decide(999999, { status: 2 });
+        cy.get('@decision').then((result) => {
+            expect(result.status, 'an unknown record is refused').to.eq(404);
         });
     });
 });

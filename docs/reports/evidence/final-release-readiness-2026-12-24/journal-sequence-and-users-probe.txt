@@ -1,0 +1,4 @@
+tables=wp_sma_financial_attempts,wp_sma_financial_idempotency,wp_sma_financial_journal_defects,wp_sma_financial_journal_entries,wp_sma_financial_journal_lines,wp_sma_financial_records,wp_sma_financial_sequence
+wp_sma_financial_sequence=[{"scope_key":"financial_journal_entries","last_sequence":"133","updated_at":"1797788543"},{"scope_key":"financial_records","last_sequence":"133","updated_at":"1797788542"},{"scope_key":"x","last_sequence":"0","updated_at":"1797788577"}]
+seller_login_prefix=sma_e2e_portal_vendor
+sma_e2e_users=37

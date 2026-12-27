@@ -29,8 +29,10 @@ describe('admin authentication & access control (Cypress E2E)', () => {
             expect(text).to.not.include('Fatal error');
             expect(text).to.not.include('Parse error');
         });
-        // the app root mounts
-        cy.get('#wpbody-content .wrap').should('exist');
+        // the React app root mounts (the WP page hosts #sma-admin-root; the
+        // legacy `.wrap` selector is not part of this app's contract)
+        cy.get('#sma-admin-root').should('exist');
+        cy.get('#sma-admin-root').find('[role="navigation"]').should('exist');
     });
 
     itE2e('the dashboard screen loads its widgets over the plugin asset path', () => {

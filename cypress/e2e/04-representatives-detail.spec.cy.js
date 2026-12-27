@@ -16,19 +16,39 @@ describe('representatives drill-down (Cypress E2E port of scenario 04 #2)', () =
     });
 
     itE2e('a representative row drills down into the detail view', () => {
-        cy.intercept('GET', '**/wp-json/sma-admin/v1/representatives/101*').as('detailRead');
-        cy.visitAdminApp('#/representatives/101');
+        cy.visitAdminApp('#/dashboard');
+        cy.window()
+            .then((win) => {
+                const config = win.smaAdminApp || {};
+                return cy.request({
+                    url: '/wp-json/sma-admin/v1/representatives?per_page=1',
+                    headers: { 'X-WP-Nonce': config.wpRestNonce || '' },
+                });
+            })
+            .then((response) => {
+                expect(response.status).to.eq(200);
+                expect(response.body.items.length, 'a representative fixture exists').to.be.greaterThan(0);
+                const userId = response.body.items[0].id;
 
-        // the detail read fires with the drill-down route contract
-        // (the Playwright port's waitForResponse includes('/representatives/')
-        // is narrowed here to the detail endpoint — a strengthening)
-        cy.wait('@detailRead').then((interception) => {
-            expect(interception.response.statusCode).to.eq(200);
-            expect(interception.request.url).to.match(/\/representatives\/101/);
-        });
+                cy.intercept('GET', '**/wp-json/sma-admin/v1/representatives/' + userId + '*').as('detailRead');
+                // In-app drill-down after the first full page load: the route
+                // still fires the detail read on the :userId contract. Repeated
+                // full page loads exceeded the host page-load budget (2026-12-15).
+                cy.window().then((win) => {
+                    win.location.hash = '#/representatives/' + userId;
+                });
 
-        // the detail screen renders its financial card, never a fabricated
-        // profile (the phase-2 detail contract)
-        cy.get('#wpbody-content').should('contain.text', 'مشاهده سفارش‌ها');
+                // the detail read fires with the drill-down route contract
+                // (the Playwright port's waitForResponse includes('/representatives/')
+                // is narrowed here to the real detail endpoint — a strengthening)
+                cy.wait('@detailRead').then((interception) => {
+                    expect(interception.response.statusCode).to.eq(200);
+                    expect(interception.request.url).to.match(new RegExp('/representatives/' + userId));
+                });
+
+                // the detail screen renders its financial card, never a fabricated
+                // profile (the phase-2 detail contract)
+                cy.get('#sma-admin-root').should('contain.text', 'مشاهده سفارش‌ها');
+            });
     });
 });

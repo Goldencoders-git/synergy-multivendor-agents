@@ -1,0 +1,39 @@
+Read-only DB and route probe (UTC 2026-12-24T15:37:14Z)
+sma_principals='4'
+sma_principal_admins='2'
+sma_principal_audit='14'
+sma_financial_journal_entries='122'
+sma_financial_journal_lines='244'
+sma_financial_journal_defects='0'
+sma_financial_idempotency='123'
+sma_financial_attempts='123'
+sma_financial_records='122'
+sma_notification_audit='4678'
+lines_direction_summary=[{"direction":"debit","c":"122","s":"3050.000000"},{"direction":"credit","c":"122","s":"3050.000000"}]
+posted_entries=122
+journal_defects=0
+sequence=[{"scope_key":"financial_journal_entries","last_sequence":"122"},{"scope_key":"financial_records","last_sequence":"122"},{"scope_key":"x","last_sequence":"0"}]
+check_wordpress_projects.wp_sma_principals=OK
+check_wordpress_projects.wp_sma_principal_admins=OK
+check_wordpress_projects.wp_sma_principal_audit=OK
+check_wordpress_projects.wp_sma_financial_journal_entries=OK
+check_wordpress_projects.wp_sma_financial_journal_lines=OK
+check_wordpress_projects.wp_sma_financial_journal_defects=OK
+check_wordpress_projects.wp_sma_notification_audit=OK
+--- unauth REST probes ---
+sma-admin/v1/stats/dashboard => HTTP 401 {"code":"sma_admin_rest_forbidden","message":"You must be logged in.","data":{"status":401}}
+sma-admin/v1/representatives => HTTP 401 {"code":"sma_admin_rest_forbidden","message":"You must be logged in.","data":{"status":401}}
+sma-admin/v1/help => HTTP 401 {"code":"sma_admin_rest_forbidden","message":"You must be logged in.","data":{"status":401}}
+sma-commercial/v1/modules => HTTP 401 {"code":"sma_commercial_forbidden","message":"You must be logged in.","data":{"status":401}}
+sma-commercial/v1/portal/context => HTTP 401 {"code":"sma_portal_forbidden","message":"You must be logged in.","data":{"status":401,"reason":"unauthenticated"}}
+sma-commercial/v1/portal/help => HTTP 401 {"code":"sma_portal_forbidden","message":"You must be logged in.","data":{"status":401,"reason":"unauthenticated"}}
+sma-commercial/v1/portal/client-help => HTTP 401 {"code":"sma_client_portal_forbidden","message":"You must be logged in.","data":{"status":401,"reason":"unauthenticated"}}
+--- routes ---
+/synergy/v1/updateproduct methods=GET permission_callback=callable
+/synergy/v1/updateproductbybot methods=GET permission_callback=callable
+endpoints_synergy/v1=3
+endpoints_sma-admin/v1=59
+endpoints_sma-commercial/v1=83
+distinct_route_paths_sma_admin=49
+distinct_route_paths_sma_commercial=71
+distinct_route_paths_synergy=3

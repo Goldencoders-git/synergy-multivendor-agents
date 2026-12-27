@@ -94,9 +94,15 @@ final class AttributionModule implements ModuleInterface {
 	 * @param callable|null            $identityProvider  Optional hook-context identity source.
 	 * @param callable|null            $financialProvider Optional FinancialEngine source (wiring).
 	 * @param callable|null            $leaseProvider     Optional durable-db source for the
-	 *      refund allocation lease (wiring; Production wires the
-	 *      FinancialWpDbAdapter so per-obligation allocation decisions
-	 *      serialize across processes through a MySQL advisory lock).
+	 *      durable advisory leases (wiring; Production wires the
+	 *      FinancialWpDbAdapter). P7.4: shared by the refund allocation
+	 *      lease AND the Representative funding control — the
+	 *      CommissionService registration gate and the AdjustmentService
+	 *      Representative-debit gate hold the SAME representative-scoped
+	 *      site advisory lock the settlement service uses for the
+	 *      representative beneficiary identity (one lock per subledger
+	 *      identity across every balance-decreasing operation; see the
+	 *      services for the exact name contract).
 	 */
 	public function __construct( EventDispatcherInterface $events, CommercialGateway $gateway, $identityProvider = null, $financialProvider = null, $leaseProvider = null ) {
 		$this->gateway     = $gateway;
@@ -106,7 +112,8 @@ final class AttributionModule implements ModuleInterface {
 			$gateway,
 			new CommissionCalculator(),
 			$identityProvider,
-			$financialProvider
+			$financialProvider,
+			$leaseProvider
 		);
 		$this->refunds     = new RefundService(
 			$events,
@@ -119,7 +126,8 @@ final class AttributionModule implements ModuleInterface {
 			$events,
 			$gateway,
 			$identityProvider,
-			$financialProvider
+			$financialProvider,
+			$leaseProvider
 		);
 	}
 
@@ -378,6 +386,24 @@ final class AttributionModule implements ModuleInterface {
 			if ( (int) $request->contextValue( 'party_id' ) < 1 ) {
 				return 'invalid_beneficiary';
 			}
+			// P7.4 Representative funding model: the reversal side must
+			// mirror the obligation's approved payer. Absent payer = the
+			// legacy vendor default (historical data); an unsupported
+			// payer or a representative payer without its identity is
+			// fail-closed (the mapper would refuse anyway — the engine
+			// defect is caught before execution).
+			$payer = (string) $request->contextValue( 'payer' );
+			if ( $payer === '' ) {
+				$payer = AgreementVocabulary::PAYER_VENDOR;
+			}
+			if ( $payer !== AgreementVocabulary::PAYER_VENDOR
+				&& $payer !== AgreementVocabulary::PAYER_REPRESENTATIVE ) {
+				return 'unsupported_payer_funding';
+			}
+			if ( $payer === AgreementVocabulary::PAYER_REPRESENTATIVE
+				&& (int) $request->contextValue( 'payer_rep' ) < 1 ) {
+				return 'unsupported_payer_funding';
+			}
 
 			return null; // Accept.
 		};
@@ -393,6 +419,9 @@ final class AttributionModule implements ModuleInterface {
 				'party_id'      => (int) $request->contextValue( 'party_id' ),
 				'beneficiary_type' => (string) $request->contextValue( 'beneficiary_type' ),
 				'amount'        => (string) $request->contextValue( 'amount' ),
+				'payer'         => (string) $request->contextValue( 'payer' ),
+				'payer_rep'     => (int) $request->contextValue( 'payer_rep' ),
+				'payer_vendor'  => (int) $request->contextValue( 'payer_vendor' ),
 				'attempt_uid'   => $attemptUid,
 			];
 		};
@@ -406,7 +435,7 @@ final class AttributionModule implements ModuleInterface {
 			self::FIN_CAPABILITY,
 			$executor,
 			$preValidator,
-			'Processes the financial reversal of (part of) a registered commission obligation caused by an actual refund.',
+			'Processes the financial reversal of (part of) a registered commission obligation caused by an actual refund. PAYER-AWARE (P7.4): vendor reversals credit commission expense; representative reversals restore the original funding subledger.',
 			FinancialOperation::CLASS_NONE,
 			$journalMapper
 		);
@@ -423,7 +452,13 @@ final class AttributionModule implements ModuleInterface {
 	 *     decrease: debit  beneficiary_payable (subledger)  /  credit financial_adjustment
 	 *
 	 * Negative payable balances are allowed and may be offset by future
-	 * earnings (approved financial model).
+	 * earnings (approved financial model) — with ONE owner-approved
+	 * P7.4 exception: a DECREASE (debit) against the REPRESENTATIVE
+	 * subledger is permitted only when the representative's posted
+	 * available funding covers it (the representative's payable balance
+	 * must never become negative through an authorized debit path).
+	 * The AdjustmentService enforces this before the engine executes,
+	 * under the shared Representative-scoped advisory lease.
 	 *
 	 * @return FinancialOperation
 	 */
@@ -612,10 +647,30 @@ final class AttributionModule implements ModuleInterface {
 	}
 
 	/**
-	 * Refund compensation entry: debit beneficiary payable / credit
-	 * commission expense — the exact mirror-shape of the registration
-	 * entry for the reversed share (partial or full), posted as an
-	 * INDEPENDENT immutable entry (history is never edited).
+	 * Refund compensation entry (PAYER-AWARE, owner-approved P7.4
+	 * Representative funding model, 2026-11-15): the reversal mirrors
+	 * the ORIGINAL registration funding side of the reversed share
+	 * (partial or full), posted as an INDEPENDENT immutable entry
+	 * (history is never edited).
+	 *
+	 *   payer=vendor         → debit  beneficiary_payable (beneficiary)
+	 *                          credit platform_commission_expense
+	 *                          (the exact mirror of the expense-funded
+	 *                          registration; vendor accounting is
+	 *                          UNCHANGED).
+	 *   payer=representative → debit  beneficiary_payable (beneficiary)
+	 *                          credit beneficiary_payable under the
+	 *                          ORIGINAL representative's subledger
+	 *                          (payer_rep) — the funding allocation is
+	 *                          RESTORED, bounded by the caller's
+	 *                          cumulative guard (never more than the
+	 *                          remaining refundable share, never more
+	 *                          than the original funding debit, once
+	 *                          per durable refund/obligation pair).
+	 *
+	 * An absent payer = the legacy vendor default (historical
+	 * re-derivation never breaks). payer=both is never registered and
+	 * is refused here fail-closed.
 	 *
 	 * @param array<string, mixed> $contextMap
 	 * @param array<string, mixed> $data
@@ -644,6 +699,53 @@ final class AttributionModule implements ModuleInterface {
 
 		$obligationId = isset( $data['obligation_id'] ) ? (int) $data['obligation_id'] : 0;
 		$refundId     = isset( $data['refund_id'] ) ? (int) $data['refund_id'] : 0;
+
+		// The payer decides the REVERSAL side — the mirror of the
+		// original registration funding. Absent payer = the legacy
+		// vendor default (historical re-derivation never breaks).
+		$payer = isset( $data['payer'] ) && is_string( $data['payer'] ) && $data['payer'] !== ''
+			? $data['payer'] : AgreementVocabulary::PAYER_VENDOR;
+		if ( $payer === AgreementVocabulary::PAYER_BOTH ) {
+			// Never registered (both_split_unresolved → pending_funding):
+			// reaching this mapper means a broken upstream contract.
+			throw new \UnexpectedValueException( 'refund journal payer both is never registered (fail-closed)' );
+		}
+		if ( $payer !== AgreementVocabulary::PAYER_VENDOR
+			&& $payer !== AgreementVocabulary::PAYER_REPRESENTATIVE ) {
+			throw new \UnexpectedValueException( 'refund journal payer is unknown (reversal funding side refused)' );
+		}
+
+		if ( $payer === AgreementVocabulary::PAYER_REPRESENTATIVE ) {
+			// The representative FUNDED the obligation: the refund
+			// restores the representative's funding position (payable →
+			// payable between the two subledger identities, same
+			// account, same currency, exact amount).
+			$payerRep = isset( $data['payer_rep'] ) ? (int) $data['payer_rep'] : 0;
+			if ( $payerRep < 1 ) {
+				throw new \UnexpectedValueException( 'refund journal representative payer id must be a positive id' );
+			}
+
+			return [
+				'currency' => $currency,
+				'memo'     => 'refund_processed refund ' . $refundId . ' obligation ' . $obligationId . ' payer_rep ' . $payerRep,
+				'lines'    => [
+					[
+						'account'         => FinancialChartOfAccounts::BENEFICIARY_PAYABLE,
+						'direction'       => FinancialJournalLine::DIRECTION_DEBIT,
+						'amount'          => $amount,
+						'subledger_type'  => self::$kindSubledgerMap[ $type ],
+						'beneficiary_ref' => (string) $partyId,
+					],
+					[
+						'account'         => FinancialChartOfAccounts::BENEFICIARY_PAYABLE,
+						'direction'       => FinancialJournalLine::DIRECTION_CREDIT,
+						'amount'          => $amount,
+						'subledger_type'  => self::$kindSubledgerMap['representative'],
+						'beneficiary_ref' => (string) $payerRep,
+					],
+				],
+			];
+		}
 
 		return [
 			'currency' => $currency,

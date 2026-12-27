@@ -140,7 +140,7 @@ class CommercialSecurityTests {
 		sma_commercial_seed_user( 20, [ 'representative' ] );
 		sma_commercial_seed_user( 40, [] );
 		sma_commercial_seed_post( 100, 'product', 10 );
-		$GLOBALS['sma_com_options']['representative_permitted_admin_roles'] = [ 'seller' ];
+		$GLOBALS['sma_com_options']['synergy_representative_setting'] = [ 'representative_permitted_admin_roles' => [ [ 'id' => 'seller' ] ] ];
 		$GLOBALS['sma_com_options']['sma_commercial_modules']               = [ 'representatives' => false, 'affiliates' => false, 'marketers' => false ];
 
 		$dispatcher = new RecordingDispatcher();

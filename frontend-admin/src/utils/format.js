@@ -5,15 +5,50 @@
  * format for display.
  */
 
+import i18n from '@i18n';
+
 const FA_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
+
+/**
+ * Presentation locale ('fa' | 'en').
+ *
+ * It is READ from the active i18next language, which is initialized from the
+ * WordPress administration locale — one source, no second state to keep in
+ * sync. `setFormatLocale` stays available as an explicit override for tests.
+ */
+let overrideLocale = '';
+
+/**
+ * @param {String} language 'fa' or 'en'.
+ */
+export function setFormatLocale(language) {
+    overrideLocale = language === 'fa' ? 'fa' : (language === 'en' ? 'en' : '');
+}
+
+/** @returns {String} the active presentation locale. */
+export function getFormatLocale() {
+    if (overrideLocale) {
+        return overrideLocale;
+    }
+    const active = i18n && typeof i18n.language === 'string' ? i18n.language : '';
+    if (!active) {
+        // No i18n boot (pure formatter use): keep the historical Persian
+        // default instead of silently switching every caller to English.
+        return 'fa';
+    }
+    return active === 'fa' ? 'fa' : 'en';
+}
 
 /** Converts ASCII digits in a string to Persian digits. */
 export function toPersianDigits(value) {
     return String(value ?? '').replace(/[0-9]/g, (match) => FA_DIGITS[Number(match)]);
 }
 
-/** Thousands-grouped amount, optionally Persian digits. */
-export function formatNumber(value, { persianDigits = true } = {}) {
+/** Thousands-grouped amount; Persian digits only for the Persian locale. */
+export function formatNumber(value, options = {}) {
+    const persianDigits = options.persianDigits === undefined
+        ? getFormatLocale() === 'fa'
+        : options.persianDigits;
     const numeric = Number(value ?? 0);
     const safe = Number.isFinite(numeric) ? numeric : 0;
     const grouped = safe.toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -25,7 +60,14 @@ export function formatMoney(value, currencySymbol = '', options = {}) {
     return formatNumber(value, options) + (currencySymbol ? ' ' + currencySymbol : '');
 }
 
-/** Jalali (Shamsi) date string from a MySQL/raw datetime string. */
+/**
+ * Date string for display. The Persian interface uses the Jalali (Shamsi)
+ * calendar; the English interface uses the Gregorian calendar.
+ *
+ * @param {String} rawDate MySQL/raw datetime string.
+ * @param {Object} [options] {withTime}.
+ * @returns {String}
+ */
 export function formatJalaliDate(rawDate, { withTime = true } = {}) {
     if (!rawDate) {
         return '—';
@@ -34,10 +76,10 @@ export function formatJalaliDate(rawDate, { withTime = true } = {}) {
     if (Number.isNaN(date.getTime())) {
         return String(rawDate);
     }
+    const persian = getFormatLocale() === 'fa';
     let out = '';
     try {
-        // Intl based Jalali formatting keeps the bundle tiny (no extra runtime).
-        out = new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn', {
+        out = new Intl.DateTimeFormat(persian ? 'fa-IR-u-ca-persian-nu-latn' : 'en-GB', {
             year: 'numeric',
             month: '2-digit',
             day: '2-digit',
@@ -47,7 +89,7 @@ export function formatJalaliDate(rawDate, { withTime = true } = {}) {
                 hour: '2-digit',
                 minute: '2-digit',
             }).format(date);
-            out += ' - ' + toPersianDigits(time);
+            out += ' - ' + (persian ? toPersianDigits(time) : time);
         }
     } catch (intl_unavailable) {
         return String(rawDate);

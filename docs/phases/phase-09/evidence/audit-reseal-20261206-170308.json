@@ -1,0 +1,22 @@
+{
+    "mode": "reseal",
+    "reseal_from": 64,
+    "reseal_rows": 2058,
+    "reseal_probe": [
+        {
+            "id": 65,
+            "event_type": "audit.verified",
+            "detail_json": "{\"ok\":false,\"checked\":64,\"broken_at\":64,\"reason\":\"hash_mismatch\"}",
+            "prev_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "record_hash": "ec72d87d4674b6e9f01b67c9c105ac7e4406eedcb2b0be7374a4415ac35dea7a",
+            "created_at": "2026-12-06 13:05:13"
+        }
+    ],
+    "audit_rows": 2121,
+    "verify": {
+        "ok": true,
+        "checked": 2121,
+        "broken_at": null,
+        "reason": ""
+    }
+}

@@ -1,0 +1,108 @@
+E01 runtime drift timeline evidence (captured 2026-12-23T22:18:26Z)
+--- file timestamps (stat -c '%y %n') ---
+2026-12-08 15:21:16.000000000 +0330 | ../../../wp-includes/version.php
+2026-12-22 21:03:34.303880200 +0330 | ../../../wp-content/plugins/dokan-lite/dokan.php
+2026-12-12 16:08:29.708162600 +0330 | ../../../wp-content/plugins/woocommerce/woocommerce.php
+2026-12-22 19:19:06.891696700 +0330 | docs/phases/phase-10/WP10-1-ENVIRONMENT-INVENTORY.md
+2026-12-23 03:16:33.145692800 +0330 | docs/reports/evidence/wp10-2-2026-12-22/e2e-full-wp10-2.log
+--- WP10-2 full run start marker ---
+PREFLIGHT 2026-12-22T22:37:23Z HTTP=200 maintenance=no
+--- WP10-2 full run end lines ---
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  43-marketer-affiliate-lifecycle-gap      05:31        3        3        -        -        - │
+  │    s.spec.cy.js                                                                                │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  44-representative-own-settings-isol      01:28        2        2        -        -        - │
+  │    ation.spec.cy.js                                                                            │
+  ├────────────────────────────────────────────────────────────────────────────────────────────────┤
+  │ ✔  zz-debug-dialog.spec.cy.js               00:11        1        1        -        -        - │
+  └────────────────────────────────────────────────────────────────────────────────────────────────┘
+    ✔  All specs passed!                      1:07:09      193      189        -        4        -
+
+CYPRESS_EXIT=0 END_UTC=2026-12-22T23:46:33Z
+--- WP10-1 environment inventory mtime (UTC) ---
+2026-12-22 15:49:06.891696700 +0000 | docs/phases/phase-10/WP10-1-ENVIRONMENT-INVENTORY.md
+2026-12-08 11:51:16.000000000 +0000 | ../../../wp-includes/version.php
+2026-12-22 17:33:34.303880200 +0000 | ../../../wp-content/plugins/dokan-lite/dokan.php
+--- WP core and Dokan Lite files newer than WP10-2 run start 2026-12-22 22:37:23 UTC (maxdepth 3) ---
+0
+--- upgrade-temp-backup and upgrade dirs ---
+../../../wp-content/upgrade-temp-backup files=0 mtime=2026-12-23 01:49:55.986752700 +0330
+../../../wp-content/upgrade files=1 mtime=2026-12-22 21:03:49.946962600 +0330
+--- plugin compatibility declarations ---
+11: * Plugin Name:       Synergy Multivendor Agents
+13: * Version:           1.0.1
+14: * Requires at least: 5.2
+15: * Requires PHP:      7.4
+--- WooCommerce plugin header compatibility fields ---
+3: * Plugin Name: WooCommerce
+6: * Version: 10.4.5
+11: * Requires at least: 6.8
+12: * Requires PHP: 7.4
+--- Dokan Lite plugin header compatibility fields ---
+3: * Plugin Name: Dokan
+6: * Version: 5.3.11
+9: * Text Domain: dokan-lite
+10: * Requires Plugins: woocommerce
+11: * WC requires at least: 8.5.0
+12: * WC tested up to: 11.0.1
+13: * Domain Path: /languages/
+--- HPOS / compatibility declarations in our plugin ---
+src/Core/Access/ClientOrderOwnershipResolver.php:19: *     HPOS-safe API). When the order store is not reachable the decision
+src/functions.php:356:     * orders through wc_get_orders(), which works with both HPOS (custom
+src/Portal/ClientOrderService.php:8: *     HPOS-safe API);
+--- HPOS / compatibility declarations in Dokan Lite (read-only, targeted) ---
+../../../wp-content/plugins/dokan-lite/includes/Abilities/Mcp/Status.php:109:        return class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' )
+../../../wp-content/plugins/dokan-lite/includes/Abilities/Mcp/Status.php:110:            && \Automattic\WooCommerce\Utilities\FeaturesUtil::feature_is_enabled( 'mcp_integration' );
+../../../wp-content/plugins/dokan-lite/includes/Abilities/OrderAbilityScope.php:29: *  - List scoping: the WC order data-store (legacy CPT + HPOS) and REST query filters constrain
+../../../wp-content/plugins/dokan-lite/includes/Abilities/OrderAbilityScope.php:124:        // Orders list scoping (Layer 2: legacy CPT + HPOS data stores; Layer 1: REST controller).
+../../../wp-content/plugins/dokan-lite/includes/Abilities/OrderAbilityScope.php:285:     * Scope an order query (Layer 2, legacy CPT or HPOS) to the current vendor's orders.
+../../../wp-content/plugins/dokan-lite/includes/Admin/functions.php:78:    if ( OrderUtil::is_hpos_enabled() ) {
+../../../wp-content/plugins/dokan-lite/includes/Admin/Settings.php:424:                    'desc'    => __( 'Prevent vendors from accessing the wp-admin dashboard area. If HPOS feature is enabled, admin access will be blocked regardless of this setting.', 'dokan-lite' ),
+../../../wp-content/plugins/dokan-lite/includes/Core.php:47:        if ( OrderUtil::is_hpos_enabled() ) {
+../../../wp-content/plugins/dokan-lite/includes/functions.php:1992:        if ( OrderUtil::is_hpos_enabled() ) {
+../../../wp-content/plugins/dokan-lite/includes/Models/DataStore/VendorCustomerStore.php:51:        if ( OrderUtil::is_hpos_enabled() ) {
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:30:        if ( OrderUtil::is_hpos_enabled() ) {
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:31:            // hpos equivalent hooks for `manage_shop_order_posts_custom_column`
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:33:            // hpos equivalent hooks for admin_footer-edit.php
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:35:            // hpos equivalent hooks for restrict_manage_posts
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:37:            // hpos equivalent hooks for manage_edit-shop_order_columns
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:44:            // HPOS equivalent hooks for filtering orders.
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:91:     * @since 3.8.0 Rewritten for HPOS
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:118:     * @since 3.8.0 Rewritten for HPOS
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:155:                } elseif ( OrderUtil::is_hpos_enabled() && 0 !== $order->get_parent_id() ) {
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:205:     * @since 3.8.0 Rewritten for HPOS
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:245:     * @since 3.8.0 Added HPOS support
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:261:                <?php if ( OrderUtil::is_hpos_enabled() ) : ?>
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:262:                // hpos implementation
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:458:     * @since 3.8.0 Rewritten for HPOS
+../../../wp-content/plugins/dokan-lite/includes/Order/Admin/Hooks.php:482:     * @since 3.8.0 Rewritten for HPOS
+--- Dokan integration points in our plugin ---
+--- ctime evidence (UTC) ---
+ctime=2026-12-22 17:13:06.272214200 +0000 mtime=2026-12-08 11:51:16.000000000 +0000 | ../../../wp-includes/version.php
+ctime=2026-12-22 17:13:17.177131500 +0000 mtime=2026-11-16 20:59:04.000000000 +0000 | ../../../wp-settings.php
+ctime=2026-12-22 17:13:05.904669500 +0000 mtime=2026-12-01 02:09:06.000000000 +0000 | ../../../wp-admin/about.php
+ctime=2026-12-22 17:33:34.303880200 +0000 mtime=2026-12-22 17:33:34.303880200 +0000 | ../../../wp-content/plugins/dokan-lite/dokan.php
+ctime=2026-12-22 17:33:36.436411400 +0000 mtime=2026-12-22 17:33:36.436411400 +0000 | ../../../wp-content/plugins/dokan-lite/includes/functions.php
+--- WP core directory mtimes (UTC) ---
+mtime=2026-12-22 17:16:51.654442000 +0000 | ../../../wp-includes
+mtime=2026-12-04 11:34:20.000000000 +0000 | ../../../wp-admin
+mtime=2026-12-22 17:33:40.737975900 +0000 | ../../../wp-content/plugins/dokan-lite
+--- plugin version constant ---
+13: * Version:           1.0.1
+--- Dokan integration references in plugin src ---
+src/Portal/DokanProviderAdapter.php:111:			'vendor_lookup' => function_exists( 'dokan_get_vendor_by_user_id' ) || function_exists( 'dokan_get_vendor' ),
+src/Portal/DokanProviderAdapter.php:112:			'store_lookup'  => function_exists( 'dokan_get_store_info' ),
+src/Portal/DokanProviderAdapter.php:124:			|| function_exists( 'dokan_get_vendor_by_user_id' )
+src/Portal/DokanProviderAdapter.php:125:			|| function_exists( 'dokan_get_store_info' );
+src/Portal/DokanProviderAdapter.php:132:		// Dokan <= 3.x exposed dokan_get_vendor_by_user_id(); Dokan 4.x
+src/Portal/DokanProviderAdapter.php:133:		// replaced it with dokan_get_vendor(), which resolves the same
+src/Portal/DokanProviderAdapter.php:136:		return function_exists( 'dokan_get_store_info' )
+src/Portal/DokanProviderAdapter.php:137:			&& ( function_exists( 'dokan_get_vendor_by_user_id' ) || function_exists( 'dokan_get_vendor' ) );
+src/Portal/DokanProviderAdapter.php:145:		if ( function_exists( 'dokan_get_vendor_by_user_id' ) ) {
+src/Portal/DokanProviderAdapter.php:146:			$vendor = dokan_get_vendor_by_user_id( (int) $userId );
+src/Portal/DokanProviderAdapter.php:157:		// Dokan 4.x: dokan_get_vendor( $user_id ) returns a Vendor object.
+src/Portal/DokanProviderAdapter.php:158:		if ( function_exists( 'dokan_get_vendor' ) ) {
+src/Portal/DokanProviderAdapter.php:159:			$vendor = dokan_get_vendor( (int) $userId );
+src/Portal/DokanProviderAdapter.php:176:		if ( ! function_exists( 'dokan_get_store_info' ) ) {
+src/Portal/DokanProviderAdapter.php:180:		$info = dokan_get_store_info( (int) $vendorId );

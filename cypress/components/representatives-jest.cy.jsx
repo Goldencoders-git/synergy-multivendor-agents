@@ -122,7 +122,9 @@ describe('Representatives list flow (msw integration)', () => {
             body: { code: 'rest_cookie_invalid_nonce', message: 'Cookie nonce is invalid.' },
         };
         mountWithProviders(<MemoryRouter><Representatives /></MemoryRouter>, { router: false });
-        cy.contains('Cookie nonce is invalid.').should('be.visible');
+        // ErrorState's documented security contract: ANY 401 renders the
+        // session-expired guidance, never the raw server message.
+        cy.contains('نشست شما منقضی شده است').should('be.visible');
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             expect(journal.countRest('GET', '/representatives')).to.equal(1);
         });
@@ -156,6 +158,42 @@ describe('Representative detail flow (msw integration)', () => {
         assertCountText('۱۵۵,۰۰۰', 1);      // remain
         // orders deep link preserves the user_id contract
         cy.contains('a', 'مشاهده سفارش‌ها').should('have.attr', 'href', '/commissions/orders?user_id=101');
+    });
+
+    it('the settings panel writes the representative override layer through the defaults route (AUD-06)', () => {
+        mountWithProviders(
+            <MemoryRouter initialEntries={['/representatives/101']}>
+                <Routes>
+                    <Route path="/representatives/:userId" element={<DetailProxy />} />
+                </Routes>
+            </MemoryRouter>,
+            { router: false }
+        );
+
+        cy.contains('h6', 'بازنویسی نماینده').should('be.visible');
+        cy.contains('h6', 'بازنویسی نماینده')
+            .parents('.MuiCard-root')
+            .within(() => {
+                // the stored override layer is loaded into the fields
+                cy.get('input').eq(0).should('have.value', 'پیش‌فرض نماینده');
+                cy.get('input').eq(0).clear().type('برچسب آزمایشی');
+                cy.contains('button', 'ذخیره').click();
+            });
+
+        cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
+            const posted = journal.rest
+                .filter(
+                    (entry) =>
+                        entry.method === 'POST' &&
+                        entry.pathname.includes('/ecosystem/settings/representative-defaults')
+                )
+                .pop();
+            expect(posted, 'the defaults route is called').to.not.equal(undefined);
+            expect(posted.body.scope).to.equal('representatives');
+            expect(posted.body.target_id).to.equal(101);
+            expect(posted.body.values.label).to.equal('برچسب آزمایشی');
+        });
+        cy.contains('با موفقیت ذخیره شد').should('be.visible');
     });
 
     it('a foreign id (404 WP_Error) renders the error state, never a fabricated profile', () => {

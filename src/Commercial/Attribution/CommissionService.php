@@ -94,6 +94,10 @@ use SMA\Commercial\Shared\CommercialGateway;
 use SMA\Commercial\Shared\CommercialResult;
 use SMA\Core\Events\EventDispatcherInterface;
 use SMA\Core\Events\GenericEvent;
+use SMA\Core\Financial\Durable\FinancialChartOfAccounts;
+use SMA\Core\Financial\Durable\FinancialCurrencies;
+use SMA\Core\Financial\Durable\FinancialDbInterface;
+use SMA\Core\Financial\Durable\FinancialJournalLine;
 use SMA\Core\Financial\FinancialEngine;
 use SMA\Core\Financial\FinancialOperationRequest;
 use SMA\Core\Financial\FinancialOperationResult;
@@ -142,18 +146,47 @@ final class CommissionService {
 	private $financialProvider;
 
 	/**
+	 * Durable-db source for the Representative funding control:
+	 * callable(): FinancialDbInterface|null. Used for BOTH the
+	 * representative-scoped advisory lease AND the authoritative posted
+	 * balance read. The wiring layer provides it (the same provider the
+	 * refund allocation lease uses); an unwired/failed boundary makes
+	 * every Representative-FUNDED registration fail closed (typed,
+	 * recoverable) — never unserialized, never ungated.
+	 *
+	 * @var callable|null
+	 */
+	private $leaseProvider;
+
+	/**
+	 * Advisory-lock prefix of the SHARED Representative lease: the
+	 * settlement service's beneficiary-lease name for the
+	 * `representative` subledger identity (SettlementService::
+	 * LEASE_BENEFICIARY_PREFIX . 'representative_' . id). ONE lock per
+	 * representative identity serializes every balance-decreasing
+	 * operation (registration funding, representative-as-beneficiary
+	 * payout, representative debit adjustment). The literal must stay
+	 * byte-equal with SettlementService::LEASE_BENEFICIARY_PREFIX.
+	 */
+	const REP_LEASE_PREFIX = 'sma_settle_ben_representative_';
+
+	/**
 	 * @param EventDispatcherInterface $events
 	 * @param CommercialGateway        $gateway
 	 * @param CommissionCalculator     $calculator
 	 * @param callable|null            $identityProvider  Optional hook-context identity source.
 	 * @param callable|null            $financialProvider Optional engine source (wiring layer).
+	 * @param callable|null            $leaseProvider     Optional durable-db source for the
+	 *                                                    Representative funding control (lease +
+	 *                                                    authoritative balance).
 	 */
-	public function __construct( EventDispatcherInterface $events, CommercialGateway $gateway, CommissionCalculator $calculator, $identityProvider = null, $financialProvider = null ) {
+	public function __construct( EventDispatcherInterface $events, CommercialGateway $gateway, CommissionCalculator $calculator, $identityProvider = null, $financialProvider = null, $leaseProvider = null ) {
 		$this->events           = $events;
 		$this->gateway          = $gateway;
 		$this->calculator       = $calculator;
 		$this->identityProvider = $identityProvider;
 		$this->financialProvider = $financialProvider;
+		$this->leaseProvider    = $leaseProvider;
 	}
 
 	/* ------------------------------------------------------------------
@@ -427,6 +460,132 @@ final class CommissionService {
 			'rule_version'  => AttributionVocabulary::RULE_VERSION,
 		];
 
+		// P7.4 Representative funding model (owner-approved
+		// 2026-11-15): a REPRESENTATIVE-FUNDED registration posts a
+		// funding debit against the representative's payable subledger
+		// and is therefore gated on the representative's posted
+		// available balance, serialized under the SHARED
+		// representative-scoped advisory lease (the same lock the
+		// representative-as-beneficiary payout and the representative
+		// debit adjustment hold — no authorized debit path can
+		// overspend or go negative). Vendor-payer registrations are
+		// platform-funded (expense debit) and keep the established
+		// ungated path.
+		if ( (string) $obligation['payer'] === AgreementVocabulary::PAYER_REPRESENTATIVE ) {
+			return $this->registerRepFunded( $obligationId, $obligation, $identity, $engine, $context );
+		}
+
+		return $this->executeRegistration( $obligationId, $obligation, $identity, $engine, $context );
+	}
+
+	/**
+	 * The Representative-FUNDED registration path: shared lease →
+	 * durable-key probe → funding gate → engine execute → anchor.
+	 *
+	 * Ordering contract (owner-approved §2.7):
+	 *  1. The status checks already ran (a `registered` replay never
+	 *     reaches this method; `calculated` only).
+	 *  2. The Representative lease is acquired BEFORE the durable-key
+	 *     probe and the balance read — the check-then-post span is
+	 *     serialized against every other balance-decreasing operation
+	 *     for the same representative identity.
+	 *  3. A COMMITTED durable registration key is detected BEFORE the
+	 *     funding gate: a crash between the engine commit and the
+	 *     `commitRegistration` anchor left the funding debit posted
+	 *     while the status stayed `calculated` — recovery must anchor,
+	 *     never be refused by its own prior commitment and never
+	 *     consume funding twice.
+	 *  4. The gate applies `postedBalance >= amount` (canonical minor
+	 *     units, exact equality permitted) only on a genuinely new
+	 *     posting; an insufficient balance is a typed, fail-closed
+	 *     refusal — no posting, no status transition, the obligation
+	 *     stays `calculated`.
+	 *
+	 * @param int                        $obligationId
+	 * @param array<string, mixed>       $obligation
+	 * @param FinancialEngine            $engine
+	 * @param array<string, mixed>       $context
+	 * @return CommercialResult
+	 */
+	private function registerRepFunded( $obligationId, array $obligation, $identity, FinancialEngine $engine, array $context ) {
+		$repId = (int) $obligation['payerRep'];
+		if ( $repId < 1 ) {
+			// The pure registration mapper refuses this shape fail-closed
+			// as well; a typed service-level refusal keeps the obligation
+			// recoverable instead of an engine defect.
+			return CommercialResult::fail( AttributionVocabulary::ERR_INVALID_PARTICIPANT, 'payer_rep' );
+		}
+
+		$lease = $this->acquireLease( $repId );
+		if ( $lease['state'] === 'unwired' || $lease['state'] === 'unavailable' ) {
+			// Fail-closed: the funding gate cannot run unserialized (the
+			// balance read is equally unavailable) — a typed, recoverable
+			// refusal, the obligation stays `calculated`.
+			return CommercialResult::fail( AttributionVocabulary::ERR_REP_LEASE_UNAVAILABLE, 'funding_lease' );
+		}
+		if ( $lease['state'] === 'busy' ) {
+			// Another balance-decreasing operation for the SAME
+			// representative holds the lease: typed, recoverable, nothing
+			// recorded.
+			return CommercialResult::fail( AttributionVocabulary::ERR_REP_LEASE_BUSY, 'funding_lease' );
+		}
+
+		try {
+			// (3) Crash-recovery ordering: the committed durable key is
+			// probed BEFORE the gate. Null = the durable boundary cannot
+			// answer (fail closed, recoverable); true = a previous
+			// attempt committed the posting (recovery/duplicate anchor —
+			// skip the gate); false = genuinely new → gate applies.
+			$committed = $this->durableRegistrationCommitted( $obligationId );
+			if ( $committed === null ) {
+				return CommercialResult::fail( AttributionVocabulary::ERR_FINANCIAL_UNAVAILABLE, 'funding_recovery_probe' );
+			}
+			if ( $committed === false ) {
+				// (4) The funding gate: postedBalance >= amount in exact
+				// minor units of the POSTING currency (the engine's
+				// DEFAULT currency — obligations carry no currency of
+				// their own and no implicit conversion exists). The
+				// beneficiary-side availability formula is deliberately
+				// NOT reused: the funding commitment posts at
+				// registration, subtracting allocations again would
+				// double-count it.
+				$balance = $this->repBalanceMinor( $repId );
+				if ( $balance === null ) {
+					return CommercialResult::fail( AttributionVocabulary::ERR_FINANCIAL_UNAVAILABLE, 'funding_balance' );
+				}
+				$amountMinor = FinancialCurrencies::amountMinorUnits( self::postingCurrency(), $context['amount'] );
+				if ( $amountMinor === null ) {
+					return CommercialResult::fail( AttributionVocabulary::ERR_FINANCIAL_UNAVAILABLE, 'funding_amount' );
+				}
+				if ( $balance['negative'] || self::compareMinor( $balance['minor'], $amountMinor ) < 0 ) {
+					// Exact equality is permitted (resulting balance 0);
+					// below it the registration is refused typed with NO
+					// posting and NO status transition.
+					return CommercialResult::fail( AttributionVocabulary::ERR_INSUFFICIENT_REP_FUNDING, 'representative_funding' );
+				}
+			}
+
+			return $this->executeRegistration( $obligationId, $obligation, $identity, $engine, $context );
+		} finally {
+			// Always released — including on exceptions, typed refusals
+			// and recovery paths (a lost connection already released it
+			// server-side: session-scoped lock).
+			$this->releaseLease( $lease['db'], $repId );
+		}
+	}
+
+	/**
+	 * The shared engine-execute + anchor path (vendor-payer and
+	 * rep-funded registrations alike — unchanged established behavior).
+	 *
+	 * @param int                        $obligationId
+	 * @param array<string, mixed>       $obligation
+	 * @param IdentityInterface|null     $identity
+	 * @param FinancialEngine            $engine
+	 * @param array<string, mixed>       $context
+	 * @return CommercialResult
+	 */
+	private function executeRegistration( $obligationId, array $obligation, $identity, FinancialEngine $engine, array $context ) {
 		$result = $engine->execute(
 			new FinancialOperationRequest(
 				$identity,
@@ -490,6 +649,260 @@ final class CommissionService {
 		] );
 
 		return (int) $sequence;
+	}
+
+	/* ------------------------------------------------------------------
+	 * P7.4 Representative funding control (owner-approved 2026-11-15).
+	 * The advisory lease reuses the established GET_LOCK pattern and
+	 * naming; the balance read is the authoritative posted rollup over
+	 * the representative's beneficiary_payable subledger (the SAME
+	 * semantics as SettlementService::beneficiaryBalanceMinor —
+	 * Σ(credit − debit) over POSTED entries, per currency; the
+	 * beneficiary-side allocation formula is deliberately NOT reused:
+	 * the funding commitment is already a posted debit at registration,
+	 * subtracting allocations again would double-count it).
+	 * ----------------------------------------------------------------- */
+
+	/**
+	 * The posting currency: the DEFAULT currency (the engine injects
+	 * exactly this as the posting context's default_currency;
+	 * obligations carry no currency of their own — no implicit
+	 * conversion is ever performed).
+	 *
+	 * @return string
+	 */
+	private static function postingCurrency() {
+		return FinancialCurrencies::DEFAULT_CURRENCY;
+	}
+
+	/**
+	 * Representative lease name: the settlement service's beneficiary
+	 * lease for the representative subledger identity (same literal
+	 * convention; ≤64 chars, oversized names hashed deterministically
+	 * like SettlementService::leaseName).
+	 *
+	 * @param int $repId
+	 * @return string
+	 */
+	private function repLeaseName( $repId ) {
+		$name = self::REP_LEASE_PREFIX . (int) $repId;
+		if ( strlen( $name ) <= 64 ) {
+			return $name;
+		}
+
+		return 'sma_settle_' . md5( $name );
+	}
+
+	/**
+	 * Acquire the shared Representative lease (GET_LOCK, non-blocking,
+	 * session-scoped — the established RefundService/SettlementService
+	 * pattern over the durable-db provider).
+	 *
+	 * @param int $repId
+	 * @return array{state:string, db:FinancialDbInterface|null}
+	 */
+	private function acquireLease( $repId ) {
+		if ( ! is_callable( $this->leaseProvider ) ) {
+			return [ 'state' => 'unwired', 'db' => null ];
+		}
+
+		try {
+			$db = call_user_func( $this->leaseProvider );
+		} catch ( \Throwable $providerFailure ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+
+		try {
+			$rows = $db->query( 'SELECT GET_LOCK( ?, 0 ) AS lock_result', array( $this->repLeaseName( $repId ) ) );
+		} catch ( \Throwable $lockFailure ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+		if ( count( $rows ) !== 1 ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+		$value = $rows[0]['lock_result'];
+
+		return is_numeric( $value ) && (int) $value === 1
+			? [ 'state' => 'held', 'db' => $db ]
+			: [ 'state' => 'busy', 'db' => null ];
+	}
+
+	/**
+	 * Release the lease (best-effort, ALWAYS called in finally). A lost
+	 * connection already released it server-side — the lock dies with
+	 * the session.
+	 *
+	 * @param FinancialDbInterface|null $db
+	 * @param int                       $repId
+	 * @return void
+	 */
+	private function releaseLease( $db, $repId ) {
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return;
+		}
+		try {
+			$db->query( 'SELECT RELEASE_LOCK( ? ) AS lock_result', array( $this->repLeaseName( $repId ) ) );
+		} catch ( \Throwable $ignored ) {
+			// Connection gone: the lease died with it. Never a reason to
+			// crash the typed outcome.
+		}
+	}
+
+	/**
+	 * Whether a COMMITTED durable registration record exists for this
+	 * obligation's exactly-once key (`comm<id>`). This is the
+	 * crash-recovery probe: the engine commits the posting BEFORE the
+	 * `commitRegistration` anchor, so a previously committed posting
+	 * must NEVER be re-gated (its funding debit already reduced the
+	 * balance) — recovery anchors through the engine's DUPLICATED
+	 * outcome instead.
+	 *
+	 * Deliberately RECORDS-ONLY (no Journal join): a committed record
+	 * and its Journal entry commit atomically in the engine, so the
+	 * record is the recovery signal.
+	 *
+	 * @param int $obligationId
+	 * @return bool|null true=committed, false=not committed, null=the
+	 *                   durable boundary cannot answer (fail-closed).
+	 */
+	private function durableRegistrationCommitted( $obligationId ) {
+		if ( ! is_callable( $this->leaseProvider ) ) {
+			return null;
+		}
+
+		try {
+			$db = call_user_func( $this->leaseProvider );
+		} catch ( \Throwable $providerFailure ) {
+			return null;
+		}
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return null;
+		}
+
+		try {
+			$rows = $db->query(
+				'SELECT status FROM ' . $db->prefix() . 'sma_financial_records WHERE idempotency_key = ?',
+				array( self::FIN_OP_KEY_PREFIX . (int) $obligationId )
+			);
+		} catch ( \Throwable $storageFailure ) {
+			return null;
+		}
+		foreach ( $rows as $row ) {
+			if ( isset( $row['status'] ) && (string) $row['status'] === 'committed' ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The authoritative POSTED payable balance of ONE representative in
+	 * the posting currency: Σ(credit − debit) over POSTED Journal lines
+	 * of `beneficiary_payable` under the representative subledger.
+	 * Returns the signed minor-unit structure, or null when the durable
+	 * boundary is unavailable (fail-closed at the caller).
+	 *
+	 * @param int $repId
+	 * @return array{minor:string, negative:bool}|null
+	 */
+	private function repBalanceMinor( $repId ) {
+		if ( ! is_callable( $this->leaseProvider ) ) {
+			return null;
+		}
+
+		try {
+			$db = call_user_func( $this->leaseProvider );
+		} catch ( \Throwable $providerFailure ) {
+			return null;
+		}
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return null;
+		}
+
+		$currency = self::postingCurrency();
+		$exponent = FinancialCurrencies::exponent( $currency );
+		if ( $exponent === null ) {
+			return null;
+		}
+
+		$prefix = $db->prefix();
+		try {
+			$rows = $db->query(
+				'SELECT COALESCE(SUM(CASE WHEN l.direction = \'credit\' THEN l.amount ELSE -l.amount END), 0) AS balance'
+				. ' FROM ' . $prefix . 'sma_financial_journal_lines l'
+				. ' INNER JOIN ' . $prefix . 'sma_financial_journal_entries e ON e.entry_uid = l.entry_uid'
+				. ' WHERE e.status = \'posted\' AND e.currency = ?'
+				. ' AND l.account_code = ?'
+				. ' AND l.subledger_type = ? AND l.beneficiary_ref = ?',
+				[ $currency, FinancialChartOfAccounts::BENEFICIARY_PAYABLE, FinancialJournalLine::SUBLEDGER_REPRESENTATIVE, (string) (int) $repId ]
+			);
+		} catch ( \Throwable $storageFailure ) {
+			return null;
+		}
+		if ( count( $rows ) !== 1 || ! isset( $rows[0]['balance'] ) ) {
+			return null;
+		}
+
+		return self::signedDecimalToMinor( (string) $rows[0]['balance'], $exponent );
+	}
+
+	/**
+	 * Non-negative minor-unit integer-string comparison (exact, no
+	 * floats; the sign is handled by the caller before this runs).
+	 *
+	 * @param string $a Digit-only.
+	 * @param string $b Digit-only.
+	 * @return int -1 | 0 | 1
+	 */
+	private static function compareMinor( $a, $b ) {
+		$a = is_string( $a ) && preg_match( '/^[0-9]+$/', $a ) === 1 ? ltrim( $a, '0' ) : '0';
+		$b = is_string( $b ) && preg_match( '/^[0-9]+$/', $b ) === 1 ? ltrim( $b, '0' ) : '0';
+		if ( $a === '' ) {
+			$a = '0';
+		}
+		if ( $b === '' ) {
+			$b = '0';
+		}
+		$la = strlen( $a );
+		$lb = strlen( $b );
+		if ( $la !== $lb ) {
+			return $la < $lb ? -1 : 1;
+		}
+
+		return $a === $b ? 0 : ( $a < $b ? -1 : 1 );
+	}
+
+	/**
+	 * Signed storage DECIMAL(20,6) → minor units at the currency's
+	 * exponent (exact; sub-minor-unit precision fails closed). Mirrors
+	 * SettlementService::signedDecimalToMinor.
+	 *
+	 * @param string $value
+	 * @param int    $exponent
+	 * @return array{minor:string, negative:bool}|null
+	 */
+	private static function signedDecimalToMinor( $value, $exponent ) {
+		$value = trim( (string) $value );
+		if ( preg_match( '/^(-?)([0-9]+)(?:\.([0-9]{1,6}))?$/', $value, $m ) !== 1 ) {
+			return null;
+		}
+
+		$negative = $m[1] === '-';
+		$fraction = isset( $m[3] ) ? str_pad( $m[3], 6, '0' ) : '000000'; // storage scale 6.
+		$remainder = substr( $fraction, $exponent );
+		if ( trim( $remainder, '0' ) !== '' ) {
+			return null; // sub-minor-unit precision would be lost — fail closed.
+		}
+		$minor = ltrim( $m[2] . substr( $fraction, 0, $exponent ), '0' );
+
+		return [
+			'minor'    => $minor === '' ? '0' : $minor,
+			'negative' => $negative,
+		];
 	}
 
 	/* ------------------------------------------------------------------

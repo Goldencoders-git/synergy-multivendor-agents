@@ -45,6 +45,30 @@
  *    construction (no lease provider) keeps the pre-corrective
  *    behavior — production wiring ALWAYS supplies the lease provider.
  *
+ *  - Representative serialization (P74-D4, owner-approved 2026-11-16):
+ *    a registered-obligation refund whose posting would DEBIT a
+ *    `beneficiary_payable` subledger of type `representative` (the
+ *    obligation's beneficiary identity) additionally runs under the
+ *    SHARED Representative-scoped advisory lease
+ *    (`sma_settle_ben_representative_<repId>`, byte-equal with
+ *    SettlementService / CommissionService / AdjustmentService),
+ *    acquired AFTER the per-obligation lease on the SAME session and
+ *    released FIRST (reverse order), both in finally blocks. The
+ *    lease SERIALIZES the refund against the other Representative
+ *    balance-decreasing operations (rep-funded registration,
+ *    Representative debit adjustment, Representative-beneficiary
+ *    payout); it adds NO balance gate — refund accounting, the
+ *    cumulative refundable guard and the exactly-once posting are
+ *    unchanged. Busy/unavailable (including an unwired lease
+ *    provider) are typed recoverable refusals (`rep_lease_busy` /
+ *    `rep_lease_unavailable`) recorded BEFORE any posting or
+ *    allocation persist. A refund that cannot debit the
+ *    Representative subledger keeps the established single-lease
+ *    behavior. The attribution engine only produces
+ *    affiliate/marketer beneficiary kinds today, so this surface is
+ *    DEFENSIVE reachability (mirrors the representative-beneficiary
+ *    payout surface).
+ *
  *  - `payer=both`: the obligation is NEVER registered (P6 preserved
  *    funding matrix: both_split_unresolved → pending_funding). Its
  *    refund is therefore recorded as an ALLOCATION ONLY (no posting,
@@ -87,6 +111,7 @@ use SMA\Core\Financial\FinancialOperationRequest;
 use SMA\Core\Financial\FinancialOperationResult;
 use SMA\Core\Financial\Durable\FinancialCurrencies;
 use SMA\Core\Financial\Durable\FinancialDbInterface;
+use SMA\Core\Financial\Durable\FinancialJournalLine;
 use SMA\Core\Identity\IdentityInterface;
 
 final class RefundService {
@@ -102,6 +127,17 @@ final class RefundService {
 	const LEASE_PREFIX = 'sma_refund_alloc_';
 	const LEASE_RESULT_BUSY       = 'allocation_busy';
 	const LEASE_RESULT_UNAVAILABLE = 'allocation_lease_unavailable';
+
+	/**
+	 * P74-D4 (owner-approved 2026-11-16): advisory-lock name prefix for
+	 * the SHARED Representative lease — byte-equal with
+	 * SettlementService / CommissionService / AdjustmentService naming,
+	 * so every Representative balance-decreasing operation serializes
+	 * on the SAME per-representative lock.
+	 */
+	const REP_LEASE_PREFIX = 'sma_settle_ben_representative_';
+	const LEASE_RESULT_REP_BUSY        = 'rep_lease_busy';
+	const LEASE_RESULT_REP_UNAVAILABLE = 'rep_lease_unavailable';
 
 	/**
 	 * @var EventDispatcherInterface
@@ -244,6 +280,14 @@ final class RefundService {
 	 * never interleave the read-modify-write of this obligation's
 	 * allocation state.
 	 *
+	 * P74-D4: when the refund posting would debit a Representative
+	 * subledger, the decision body ALSO holds the shared
+	 * Representative-scoped lease — acquired INSIDE this lease on the
+	 * SAME session (deterministic order: obligation first, Representative
+	 * second) and released FIRST (reverse order) by the body's own
+	 * finally, so this outer finally always releases the obligation
+	 * lease LAST.
+	 *
 	 * @param array<string, mixed>  $obligation
 	 * @param array<string, mixed>  $refund
 	 * @param array<int, string>    $refundLines
@@ -266,10 +310,12 @@ final class RefundService {
 		}
 
 		try {
-			return $this->allocateRegisteredRefund( $obligation, $refund, $refundLines );
+			return $this->allocateRegisteredRefund( $obligation, $refund, $refundLines, $lease['db'] );
 		} finally {
 			// Always released — including on exceptions. A lost connection
 			// already released it server-side (session-scoped lock).
+			// Released LAST: the body released the shared Representative
+			// lease FIRST (reverse acquisition order, P74-D4).
 			$this->releaseAllocationLease( $lease['db'], $obligationId );
 		}
 	}
@@ -277,12 +323,31 @@ final class RefundService {
 	/**
 	 * The lease-held registered-obligation decision body.
 	 *
-	 * @param array<string, mixed>  $obligation
-	 * @param array<string, mixed>  $refund
-	 * @param array<int, string>    $refundLines
+	 * P74-D4 (owner-approved 2026-11-16): when the posting would debit a
+	 * Representative subledger (the obligation's beneficiary identity),
+	 * this body additionally holds the SHARED Representative lease —
+	 * acquired on the SAME session as the per-obligation lease
+	 * (deterministic order: obligation lease first, Representative lease
+	 * second), held across the cumulative guard, financial execution and
+	 * allocation recording, and released FIRST in the finally (reverse
+	 * order). Busy/unavailable are typed fail-closed refusals recorded
+	 * BEFORE any posting or allocation persist. The lease SERIALIZES
+	 * only — it adds NO balance restriction: the refund still posts when
+	 * the Representative's posted balance is insufficient.
+	 *
+	 * @param array<string, mixed>       $obligation
+	 * @param array<string, mixed>       $refund
+	 * @param array<int, string>         $refundLines
+	 * @param FinancialDbInterface|null  $db  The ALREADY-HELD allocation
+	 *      lease's session — the Representative lease is acquired on the
+	 *      SAME session (one session holds both named locks). Null =
+	 *      legacy unwired lease construction (see
+	 *      processRegisteredObligation): a Representative-debiting
+	 *      refund then fails closed as `rep_lease_unavailable`; every
+	 *      other refund keeps the pre-corrective behavior.
 	 * @return array<string, mixed>
 	 */
-	private function allocateRegisteredRefund( array $obligation, array $refund, array $refundLines ) {
+	private function allocateRegisteredRefund( array $obligation, array $refund, array $refundLines, $db = null ) {
 		$obligationId = (int) $obligation['id'];
 		$refundId     = (int) $refund['id'];
 		$productId    = (int) $obligation['product'];
@@ -315,90 +380,133 @@ final class RefundService {
 			return [ 'commission' => $obligationId, 'result' => 'zero_allocation' ];
 		}
 
-		// Cumulative guard: never reverse more than the obligation's
-		// not-yet-reversed amount (exact string comparison).
-		$reversed   = $this->reversedTotal( $obligationId );
-		$remaining  = self::subMinor( self::minorUnits( $commAmount ), self::minorUnits( $reversed ) );
-		$allocMinor = self::minorUnits( $allocation );
-		if ( FinancialAmount::compareIntegerStrings( $allocMinor, $remaining ) > 0 ) {
-			$this->appendAllocEntry( $obligationId, [
-				'refund' => $refundId,
-				'amount' => $allocation,
-				'state'  => AttributionVocabulary::REFUND_ALLOC_EXCEEDS,
-				'party'  => (int) $obligation['party'],
-				'at'     => (int) $this->gateway->currentTime(),
-			] );
-
-			return [ 'commission' => $obligationId, 'result' => 'refused_exceeds', 'amount' => $allocation ];
-		}
-
 		// Beneficiary subledger identity from the attribution source.
+		// Hoisted BEFORE the lease acquisition so the shared
+		// Representative lease is only taken for refunds that actually
+		// debit the Representative subledger (P74-D4 scope); the
+		// cumulative guard below still runs INSIDE both leases.
 		$beneficiary = $this->beneficiaryTypeOf( $obligation );
 		if ( $beneficiary === null ) {
 			return [ 'commission' => $obligationId, 'result' => 'invalid_beneficiary' ];
 		}
 
-		$identity = $this->resolveIdentity();
-		if ( $identity === null || ! $identity instanceof IdentityInterface || ! $identity->isLoggedIn() ) {
-			// Hook-context anonymous attempt: typed refusal — recoverable
-			// through the admin REST surface (same as registration).
-			return [ 'commission' => $obligationId, 'result' => 'unauthenticated' ];
+		// P74-D4: Representative-debiting refund → the SHARED
+		// Representative lease, acquired SECOND on the SAME session
+		// (never re-acquired — this operation already holds the
+		// obligation lease and it is a DIFFERENT lock name). Busy /
+		// unavailable are typed fail-closed refusals: nothing posted,
+		// nothing persisted, the obligation lease is still released by
+		// the caller's finally.
+		$repLeaseHeld = false;
+		if ( $beneficiary === FinancialJournalLine::SUBLEDGER_REPRESENTATIVE ) {
+			$repLease = $this->acquireRepresentativeLease( $db, (int) $obligation['party'] );
+			if ( $repLease['state'] === 'busy' ) {
+				return [ 'commission' => $obligationId, 'result' => self::LEASE_RESULT_REP_BUSY ];
+			}
+			if ( $repLease['state'] !== 'held' ) {
+				return [ 'commission' => $obligationId, 'result' => self::LEASE_RESULT_REP_UNAVAILABLE ];
+			}
+			$repLeaseHeld = true;
 		}
 
-		$engine = $this->resolveEngine();
-		if ( $engine === null ) {
-			return [ 'commission' => $obligationId, 'result' => 'financial_boundary_unavailable' ];
-		}
-
-		$result = $engine->execute(
-			new FinancialOperationRequest(
-				$identity,
-				[
-					'obligation_id'   => $obligationId,
-					'order_id'        => (int) $obligation['order'],
-					'refund_id'       => $refundId,
-					'party_id'        => (int) $obligation['party'],
-					'beneficiary_type' => $beneficiary,
-					'amount'          => $allocation,
-				],
-				self::FIN_KEY_PREFIX . $refundId . 'c' . $obligationId
-			),
-			AttributionVocabulary::REFUND_FIN_OP_ID
-		);
-
-		if ( $result->status() === FinancialOperationResult::STATUS_COMMITTED
-			|| $result->status() === FinancialOperationResult::STATUS_DUPLICATED ) {
-			// Committed here, or committed under an earlier request
-			// (in-process duplicate anchor): record the allocation.
-			$this->appendAllocEntry( $obligationId, [
-				'refund' => $refundId,
-				'amount' => $allocation,
-				'state'  => AttributionVocabulary::REFUND_ALLOC_POSTED,
-				'party'  => (int) $obligation['party'],
-				'at'     => (int) $this->gateway->currentTime(),
-			] );
-			if ( $result->status() === FinancialOperationResult::STATUS_COMMITTED ) {
-				$this->annotateHistory( $obligationId, (string) $obligation['status'] );
-				$this->publish( AttributionVocabulary::EVENT_COMMISSION_REFUND_PROCESSED, [
-					'order'      => (int) $obligation['order'],
-					'commission' => $obligationId,
-					'refund'     => $refundId,
-					'party'      => (int) $obligation['party'],
+		try {
+			// Cumulative guard: never reverse more than the obligation's
+			// not-yet-reversed amount (exact string comparison).
+			$reversed   = $this->reversedTotal( $obligationId );
+			$remaining  = self::subMinor( self::minorUnits( $commAmount ), self::minorUnits( $reversed ) );
+			$allocMinor = self::minorUnits( $allocation );
+			if ( FinancialAmount::compareIntegerStrings( $allocMinor, $remaining ) > 0 ) {
+				$this->appendAllocEntry( $obligationId, [
+					'refund' => $refundId,
+					'amount' => $allocation,
+					'state'  => AttributionVocabulary::REFUND_ALLOC_EXCEEDS,
+					'party'  => (int) $obligation['party'],
+					'at'     => (int) $this->gateway->currentTime(),
 				] );
+
+				return [ 'commission' => $obligationId, 'result' => 'refused_exceeds', 'amount' => $allocation ];
 			}
 
+			$identity = $this->resolveIdentity();
+			if ( $identity === null || ! $identity instanceof IdentityInterface || ! $identity->isLoggedIn() ) {
+				// Hook-context anonymous attempt: typed refusal — recoverable
+				// through the admin REST surface (same as registration).
+				return [ 'commission' => $obligationId, 'result' => 'unauthenticated' ];
+			}
+
+			$engine = $this->resolveEngine();
+			if ( $engine === null ) {
+				return [ 'commission' => $obligationId, 'result' => 'financial_boundary_unavailable' ];
+			}
+
+			$result = $engine->execute(
+				new FinancialOperationRequest(
+					$identity,
+					[
+						'obligation_id'   => $obligationId,
+						'order_id'        => (int) $obligation['order'],
+						'refund_id'       => $refundId,
+						'party_id'        => (int) $obligation['party'],
+						'beneficiary_type' => $beneficiary,
+						'amount'          => $allocation,
+						// P7.4 Representative funding model: the reversal side
+						// mirrors the ORIGINAL registration funding — the
+						// obligation's approved payer identity (absent = the
+						// legacy vendor default for historical data; the
+						// operation validator + Journal mapper refuse every
+						// unsupported shape fail-closed).
+						'payer'           => (string) $obligation['payer'],
+						'payer_rep'       => (int) $obligation['payerRep'],
+						'payer_vendor'    => (int) $obligation['payerVendor'],
+					],
+					self::FIN_KEY_PREFIX . $refundId . 'c' . $obligationId
+				),
+				AttributionVocabulary::REFUND_FIN_OP_ID
+			);
+
+			if ( $result->status() === FinancialOperationResult::STATUS_COMMITTED
+				|| $result->status() === FinancialOperationResult::STATUS_DUPLICATED ) {
+				// Committed here, or committed under an earlier request
+				// (in-process duplicate anchor): record the allocation.
+				$this->appendAllocEntry( $obligationId, [
+					'refund' => $refundId,
+					'amount' => $allocation,
+					'state'  => AttributionVocabulary::REFUND_ALLOC_POSTED,
+					'party'  => (int) $obligation['party'],
+					'at'     => (int) $this->gateway->currentTime(),
+				] );
+				if ( $result->status() === FinancialOperationResult::STATUS_COMMITTED ) {
+					$this->annotateHistory( $obligationId, (string) $obligation['status'] );
+					$this->publish( AttributionVocabulary::EVENT_COMMISSION_REFUND_PROCESSED, [
+						'order'      => (int) $obligation['order'],
+						'commission' => $obligationId,
+						'refund'     => $refundId,
+						'party'      => (int) $obligation['party'],
+					] );
+				}
+
+				return [
+					'commission' => $obligationId,
+					'result'     => $result->status() === FinancialOperationResult::STATUS_COMMITTED ? 'reversed' : 'already_reversed',
+					'amount'     => $allocation,
+				];
+			}
+
+			// denied | invalid | failed: recoverable, nothing recorded.
 			return [
 				'commission' => $obligationId,
-				'result'     => $result->status() === FinancialOperationResult::STATUS_COMMITTED ? 'reversed' : 'already_reversed',
-				'amount'     => $allocation,
+				'result'     => 'financial_' . (string) $result->status() . ':' . (string) $result->errorCode(),
 			];
+		} finally {
+			// Representative lease released FIRST (reverse acquisition
+			// order, P74-D4) — on EVERY path, including exceptions. The
+			// obligation lease is released by the caller's finally
+			// (LAST). A lost connection already released both
+			// server-side (session-scoped locks).
+			if ( $repLeaseHeld ) {
+				$this->releaseRepresentativeLease( $db, (int) $obligation['party'] );
+			}
 		}
-
-		// denied | invalid | failed: recoverable, nothing recorded.
-		return [
-			'commission' => $obligationId,
-			'result'     => 'financial_' . (string) $result->status() . ':' . (string) $result->errorCode(),
-		];
 	}
 
 	/**
@@ -603,6 +711,97 @@ final class RefundService {
 			// Connection gone: the lease died with it. Never a reason to
 			// crash the typed outcome.
 		}
+	}
+
+	/**
+	 * Acquire the SHARED Representative lease (P74-D4,
+	 * owner-approved 2026-11-16): the SAME session-scoped
+	 * GET_LOCK(?, 0) advisory lease every other Representative
+	 * balance-decreasing operation holds (rep-funded registration,
+	 * Representative debit adjustment, Representative-beneficiary
+	 * payout), byte-equal name — so a refund that debits the
+	 * Representative subledger can never interleave with them. MUST be
+	 * acquired on the SAME session as the per-obligation allocation
+	 * lease (one session holds both named locks) and only AFTER it
+	 * (deterministic order); never re-acquired while held.
+	 *
+	 * @param FinancialDbInterface|null $db    The allocation lease's
+	 *      session. Null (legacy unwired lease construction) =
+	 *      unavailable — fail-closed, nothing recorded.
+	 * @param int                       $repId
+	 * @return array{state:string}
+	 *      state 'held'        → the lease is HELD (release FIRST in the
+	 *                            body's finally, before the caller
+	 *                            releases the obligation lease);
+	 *      state 'busy'        → another process holds the shared lease
+	 *                            (contention): a typed recoverable
+	 *                            refusal, nothing recorded, never a
+	 *                            blocker for a later legitimate refund;
+	 *      state 'unavailable' → unwired provider, provider failure,
+	 *                            non-port value or lock system failure —
+	 *                            fail-closed: NEVER post the refund
+	 *                            unserialized when serialization was
+	 *                            configured.
+	 */
+	private function acquireRepresentativeLease( $db, $repId ) {
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return [ 'state' => 'unavailable' ];
+		}
+
+		try {
+			$rows = $db->query( 'SELECT GET_LOCK( ?, 0 ) AS lock_result', array( $this->repLeaseName( $repId ) ) );
+		} catch ( \Throwable $lockFailure ) {
+			return [ 'state' => 'unavailable' ];
+		}
+		if ( count( $rows ) !== 1 ) {
+			return [ 'state' => 'unavailable' ];
+		}
+		$value = $rows[0]['lock_result'];
+
+		return is_numeric( $value ) && (int) $value === 1
+			? [ 'state' => 'held' ]
+			: [ 'state' => 'busy' ];
+	}
+
+	/**
+	 * Release the shared Representative lease (best-effort, ALWAYS in
+	 * the body's finally — FIRST, reverse acquisition order). A lost
+	 * connection already released it server-side — the lock dies with
+	 * the session.
+	 *
+	 * @param FinancialDbInterface|null $db
+	 * @param int                       $repId
+	 * @return void
+	 */
+	private function releaseRepresentativeLease( $db, $repId ) {
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return;
+		}
+		try {
+			$db->query( 'SELECT RELEASE_LOCK( ? ) AS lock_result', array( $this->repLeaseName( $repId ) ) );
+		} catch ( \Throwable $ignored ) {
+			// Connection gone: the lease died with it. Never a reason to
+			// crash the typed outcome.
+		}
+	}
+
+	/**
+	 * Advisory-lock name for the shared Representative lease — the
+	 * settlement service's beneficiary lease for the representative
+	 * subledger identity (same literal convention as
+	 * CommissionService/AdjustmentService; ≤64 chars, oversized names
+	 * hashed deterministically like SettlementService::leaseName).
+	 *
+	 * @param int $repId
+	 * @return string
+	 */
+	private function repLeaseName( $repId ) {
+		$name = self::REP_LEASE_PREFIX . (int) $repId;
+		if ( strlen( $name ) <= 64 ) {
+			return $name;
+		}
+
+		return 'sma_settle_' . md5( $name );
 	}
 
 	/**

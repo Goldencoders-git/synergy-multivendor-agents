@@ -96,7 +96,7 @@ describe('Products flow (msw integration)', () => {
         });
     });
 
-    it('edit → confirm posts the stored draft values through synergy/v1/updateproduct (with cache-buster t)', () => {
+    it('edit → confirm posts the stored draft values through synergy/v1/updateproduct as a POST JSON body (D-08)', () => {
         render();
         waitRowsMount();
 
@@ -107,13 +107,15 @@ describe('Products flow (msw integration)', () => {
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             const update = journal.rest.find((entry) => entry.pathname === REST_SYNERGY_PATH + '/updateproduct');
             expect(update).to.exist;
-            expect(update.search.id).to.equal('9002');
+            expect(update.method).to.equal('POST');
+            expect(update.body).to.exist;
+            expect(update.body.id).to.equal('9002');
             // confirming without touching the fields is a no-op echo of the
             // server data (the prefilled draft is exactly what gets written)
-            expect(update.search.price).to.equal('18000000');
-            expect(update.search.sale_price).to.equal('17000000');
-            expect(update.search.is_in_stock).to.equal('0');
-            expect(update.search.t).to.match(/\d+/);
+            expect(update.body.price).to.equal('18000000');
+            expect(update.body.sale_price).to.equal('17000000');
+            expect(update.body.is_in_stock).to.equal('0');
+            expect(update.search.t).to.be.undefined;
         });
         cy.contains('با موفقیت ذخیره شد').should('be.visible');
     });
@@ -136,12 +138,13 @@ describe('Products flow (msw integration)', () => {
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             const update = journal.rest.find((entry) => entry.pathname === REST_SYNERGY_PATH + '/updateproduct');
             expect(update).to.exist;
-            expect(update.search.id).to.equal('9002');
-            expect(update.search.price).to.equal('20000000');
-            expect(update.search.sale_price).to.equal('17000000');
+            expect(update.method).to.equal('POST');
+            expect(update.body.id).to.equal('9002');
+            expect(update.body.price).to.equal('20000000');
+            expect(update.body.sale_price).to.equal('17000000');
             // the toggled stock flag runs the existing Boolean→'1'/'0' contract
-            expect(update.search.is_in_stock).to.equal('1');
-            expect(update.search.t).to.match(/\d+/);
+            expect(update.body.is_in_stock).to.equal('1');
+            expect(update.search.t).to.be.undefined;
         });
         cy.contains('با موفقیت ذخیره شد').should('be.visible');
     });
@@ -173,8 +176,9 @@ describe('Products flow (msw integration)', () => {
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             const bot = journal.rest.find((entry) => entry.pathname === REST_SYNERGY_PATH + '/updateproductbybot');
             expect(bot).to.exist;
-            expect(bot.search.id).to.equal('9002');
-            expect(bot.search.update_by_bot).to.equal('1');
+            expect(bot.method).to.equal('POST');
+            expect(bot.body.id).to.equal('9002');
+            expect(bot.body.update_by_bot).to.equal('1');
         });
         cy.contains('با موفقیت ذخیره شد').should('be.visible');
 
@@ -183,10 +187,11 @@ describe('Products flow (msw integration)', () => {
         cy.get('[role="switch"]').eq(0).click(); // row 9001 (لپ‌تاپ مدل A)
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             const bot = journal.rest.find(
-                (entry) => entry.pathname === REST_SYNERGY_PATH + '/updateproductbybot' && entry.search.id === '9001'
+                (entry) => entry.pathname === REST_SYNERGY_PATH + '/updateproductbybot' && entry.body && entry.body.id === '9001'
             );
             expect(bot).to.exist;
-            expect(bot.search.update_by_bot).to.equal('0');
+            expect(bot.method).to.equal('POST');
+            expect(bot.body.update_by_bot).to.equal('0');
         });
     });
 
@@ -217,7 +222,9 @@ describe('Products flow (msw integration)', () => {
             body: { code: 'rest_cookie_invalid_nonce', message: 'Cookie nonce is invalid.' },
         };
         render();
-        cy.contains('Cookie nonce is invalid.').should('be.visible');
+        // ErrorState's documented security contract: ANY 401 renders the
+        // session-expired guidance, never the raw server message.
+        cy.contains('نشست شما منقضی شده است').should('be.visible');
         cy.contains('button', 'تلاش مجدد').should('be.visible');
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             expect(journal.countRest('GET', '/products')).to.equal(1);

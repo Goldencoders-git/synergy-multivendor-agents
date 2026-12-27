@@ -1,0 +1,285 @@
+PHPUnit unit mode (UTC 2026-12-24T15:34:42Z)
+PHPUnit 9.6.38 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.27
+Configuration: D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\phpunit.xml.dist
+
+Validation (SMA\Tests\Unit\Validation)
+ ✔ Validation catalogue with data set "testProductIdKeepsValidPositiveIntegers" [528.95 ms]
+ ✔ Validation catalogue with data set "testProductIdNormalisesLeadingZerosAndWhitespace" [0.12 ms]
+ ✔ Validation catalogue with data set "testProductIdRejectsNegativeZeroDecimal" [0.12 ms]
+ ✔ Validation catalogue with data set "testProductIdRejectsMalformedAndScientific" [0.13 ms]
+ ✔ Validation catalogue with data set "testProductIdRejectsStructuredTypes" [1.29 ms]
+ ✔ Validation catalogue with data set "testProductIdOverflowClampsToMaxInt" [0.08 ms]
+ ✔ Validation catalogue with data set "testBotProductIdMatchesUpdateProductApiSemantics" [0.86 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceAcceptsValidDefaultLocale" [0.31 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceRejectsInvalidDefaultLocale" [0.98 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceKeepConsistencyBoundaryZero" [0.09 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceHonorsCommaDecimalSiteLocale" [0.24 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceFallsBackWhenSeparatorsBroken" [0.13 ms]
+ ✔ Validation catalogue with data set "testProductIdPaddedZeroChainsAndIdempotence" [0.12 ms]
+ ✔ Validation catalogue with data set "testProductIdControlCharsAndUnicodeDigits" [0.09 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceRejectsNonFiniteFloats" [0.07 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceExtremeButFiniteMagnitudes" [0.13 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceRejectsNonFiniteOverflowStrings" [0.15 ms]
+ ✔ Validation catalogue with data set "testNormalizePriceFractionalBoundaries" [0.22 ms]
+
+Time: 00:00.660, Memory: 6.00 MB
+
+OK (18 tests, 18 assertions)
+exit=0
+--- integration default mode ---
+PHPUnit 9.6.38 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.2.27
+Configuration: D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\phpunit.xml.dist
+
+Capability Grant (SMA\Tests\Integration\CapabilityGrant)
+ ↩ Manage options alone does not grant manage woocommerce [154.64 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\CapabilityGrantTest.php:45
+   │
+
+ ↩ Explicit manage woocommerce holder is untouched [0.81 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\CapabilityGrantTest.php:45
+   │
+
+ ↩ Plugin registers no user has cap callback [0.73 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\CapabilityGrantTest.php:45
+   │
+
+Representative Ajax Extended (SMA\Tests\Integration\RepresentativeAjaxExtended)
+ ↩ Malformed data falls back to self [0.52 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │
+
+ ↩ Whitespace padded digit data resolves to target [0.58 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │
+
+ ↩ Repeated self conversion is idempotent [0.54 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │
+
+ ↩ Denied requests leave target state untouched [0.48 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │
+
+ ↩ Unknown target by admin fails explicitly [0.47 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxExtendedTest.php:50
+   │
+
+Representative Ajax (SMA\Tests\Integration\RepresentativeAjax)
+ ↩ Missing nonce denies and converts nobody [0.47 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │
+
+ ↩ Invalid nonce denies [0.45 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │
+
+ ↩ Foreign action nonce denies [0.47 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │
+
+ ↩ Logged out is denied [0.48 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │
+
+ ↩ Valid self conversion preserves other roles [0.47 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │
+
+ ↩ Non privileged cannot convert others [0.46 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │
+
+ ↩ Edit users holder conversion paths [0.46 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RepresentativeAjaxTest.php:43
+   │
+
+Rest Security Extended (SMA\Tests\Integration\RestSecurityExtended)
+ ↩ Updateproduct rejects malformed ids [0.70 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproduct rejects nonexistent product [0.54 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproduct rejects invalid stock flag [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproduct rejects malformed price [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproduct sale price tri state [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproduct sale price when regular missing [0.48 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproductbybot route gates [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproductbybot validation and meta idempotence [0.49 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Customers route gates and response hygiene [0.49 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproduct rejects wrong http method [0.61 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+ ↩ Updateproduct repeated authorized requests idempotent [0.51 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityExtendedTest.php:44
+   │
+
+Rest Security (SMA\Tests\Integration\RestSecurity)
+ ↩ Updateproduct route rejects anonymous and insufficient roles [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+ ↩ Updateproduct denies cross vendor edit and leaves state intact [0.49 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+ ↩ Updateproduct allows owner edit [0.47 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+ ↩ Updateproduct variation authorization follows parent [0.49 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+ ↩ Updateproduct fails closed for missing parent [0.48 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+ ↩ Getusers requires list users and filters privileged [0.48 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+ ↩ Getcode endpoint is disabled for everyone [0.48 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+ ↩ Verify endpoint is disabled for everyone [0.50 ms]
+   │
+   │ Integration suite requires SMA_TESTS_WP=1 and an isolated WordPress test database (tests/integration/README.md).
+   │
+   │ D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-multivendor-agents\tests\integration\RestSecurityTest.php:40
+   │
+
+Time: 00:01.486, Memory: 8.00 MB
+
+
+OK, but incomplete, skipped, or risky tests!
+Tests: 34, Assertions: 0, Skipped: 34.
+exit=0

@@ -1,7 +1,8 @@
 /**
- * ESLint flat config — Phase 2 React administration app.
- * Scope: frontend-admin sources only (the PHP suites and legacy code are
- * out of JS-lint scope). Rules stay close to react/recommended with hooks.
+ * ESLint flat config — Phase 2 React administration app + Phase 8.2 vendor
+ * portal. Scope: the two frontend source trees only (the PHP suites and
+ * legacy code are out of JS-lint scope). Rules stay close to
+ * react/recommended with hooks.
  */
 
 import js from '@eslint/js';
@@ -17,7 +18,7 @@ export default [
     },
     js.configs.recommended,
     {
-        files: ['frontend-admin/src/**/*.{js,jsx}'],
+        files: ['frontend-admin/src/**/*.{js,jsx}', 'frontend-portal/src/**/*.{js,jsx}'],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: 'module',

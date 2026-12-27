@@ -127,6 +127,20 @@ final class FinancialWpDbAdapter implements FinancialDbInterface {
 	 * @return void
 	 */
 	public function begin() {
+		$wpDb = $this->wpDb;
+		if ( isset( $wpDb->dbh ) && $wpDb->dbh instanceof \mysqli ) {
+			// START TRANSACTION is rejected by the prepared-statement
+			// protocol on MySQL 8+/9 (error 1295); run it directly.
+			try {
+				$ok = $wpDb->dbh->query( 'START TRANSACTION' );
+			} catch ( \mysqli_sql_exception $e ) {
+				throw new FinancialStorageException( 'financial storage begin failed [' . (int) $e->getCode() . ']', FinancialStorageException::OUTCOME_DEFINITE, (int) $e->getCode(), $e );
+			}
+			if ( false === $ok ) {
+				throw new FinancialStorageException( 'financial storage begin failed [' . (int) $wpDb->dbh->errno . ']', FinancialStorageException::OUTCOME_DEFINITE, (int) $wpDb->dbh->errno );
+			}
+			return;
+		}
 		$this->execRaw( 'START TRANSACTION' );
 	}
 

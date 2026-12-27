@@ -9,6 +9,8 @@ use SMA\Core\Plugin\Kernel;
 use SMA\Core\Identity\Roles;
 use SMA\Core\Identity\CurrentUser;
 use SMA\Core\Access\AccessManager;
+use SMA\Core\Access\ClientOrderOwnershipResolver;
+use SMA\Core\Access\VendorProductOwnershipResolver;
 use SMA\Core\Events\EventDispatcher;
 use SMA\Core\Modules\ModuleManager;
 use SMA\Core\Financial\FinancialEngine;
@@ -18,11 +20,17 @@ use SMA\Core\Financial\Durable\FinancialJournalRecovery;
 use SMA\Core\Financial\Durable\FinancialSchemaInstaller;
 use SMA\Core\Financial\Durable\FinancialWpDbAdapter;
 use SMA\Core\Notifications\NotificationEngine;
+use SMA\Core\Notifications\Durable\NotificationRuntime;
+use SMA\Core\Notifications\Durable\NotificationSchemaInstaller;
+use SMA\Core\Notifications\Durable\WpNotificationStore;
 use SMA\Core\Logging\Logger as CoreLogger;
 use SMA\Commercial\Shared\CommercialGateway;
 use SMA\Commercial\Shared\CommercialRestController;
 use SMA\Commercial\Attribution\AttributionModule;
 use SMA\Commercial\Attribution\OrderInstrumentation;
+use SMA\Commercial\Settlement\SettlementModule;
+use SMA\Commercial\Settlement\TestPaymentAdapter;
+use SMA\Commercial\Settlement\PaymentGatewaySettings;
 use SMA\Commercial\Representatives\RepresentativesModule;
 use SMA\Commercial\Affiliates\AffiliatesModule;
 use SMA\Commercial\Marketers\MarketersModule;
@@ -37,7 +45,7 @@ final class Plugin {
      *
      * @var string
      */
-    public $version = '1.0.0';   
+    public $version = '1.0.0';
 
     /**
      * Class constructor
@@ -116,17 +124,50 @@ final class Plugin {
         // Phase 7.1-A: idempotent durable financial schema install/repair
         // (marker-gated: full cost runs only until the version matches).
         add_action( 'init', [ $this, 'repair_financial_schema' ], 15 );
+        // Phase 8.2: durable Principal schema + controlled P0 bootstrap and
+        // legacy mapping. Runs AFTER the financial schema (15) and is
+        // marker-gated: one options read per request once complete.
+        add_action( 'init', [ $this, 'repair_principal_schema' ], 16 );
+        // Phase 9: durable notification schema + approved seed defaults.
+        // Marker-gated exactly like the financial/Principal installers.
+        add_action( 'init', [ $this, 'repair_notification_schema' ], 17 );
+        // Phase 9: asynchronous delivery worker (WP-Cron). The hook itself
+        // is inert unless scheduled; scheduling is guarded per request.
+        add_action( 'sma_notifications_worker', [ $this, 'run_notification_worker' ], 10 );
+        add_action( 'init', [ $this, 'schedule_notification_worker' ], 18 );
         add_action( 'dokan_registration_form_role', array( $this, 'add_representative_checkbox' ) );
         add_action( 'dokan_reg_form_field', array( $this, 'synergy_represetative_form_field' ) );
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_scripts' ], 11 );
         //Filters
         add_action( 'admin_enqueue_scripts', [$this, 'synergy_admin_custom_assets']);
+        // Test-only local WooCommerce gateway (inert unless the dedicated
+        // E2E option is explicitly enabled by the fixture).
+        add_filter( 'woocommerce_payment_gateways', static function ( $gateways ) {
+            if ( '1' !== (string) get_option( 'sma_e2e_mock_gateway_enabled', '0' ) ) {
+                return $gateways;
+            }
+            if ( class_exists( '\\SMA\\Commercial\\TestSupport\\TestCheckoutGateway' ) ) {
+                $gateways[] = 'SMA\\Commercial\\TestSupport\\TestCheckoutGateway';
+            }
+            return $gateways;
+        } );
+        add_action(
+            'woocommerce_blocks_payment_method_type_registration',
+            static function ( $registry ) {
+                if ( '1' !== (string) get_option( 'sma_e2e_mock_gateway_enabled', '0' ) ) {
+                    return;
+                }
+                if ( class_exists( '\\SMA\\Commercial\\TestSupport\\TestCheckoutGatewayIntegration' ) ) {
+                    $registry->register( new \SMA\Commercial\TestSupport\TestCheckoutGatewayIntegration() );
+                }
+            }
+        );
         add_filter('template_include', [$this, 'synergy_check_template']);
         add_filter('document_title',[$this,'synergy_set_title']);
         //Shortcodes
         add_shortcode('synergy-react-app', [ $this, 'synergy_react_app_shortcode' ]);
 
-        
+
     }
 
     public function synergy_react_app_shortcode() {
@@ -160,18 +201,18 @@ final class Plugin {
             ),
             'some_items' => array( 'lorem ipsum', 'dolor sit amet' ),
         );
-        
-       /** 
+
+       /**
 
         * data-default-settings passed as an attribute.
 
         */
-       ?>        
+       ?>
         <div id="synergy-calculator" class="synergy-calculator my-0 w-[100%] h-[400px] bg-[#0e111f]"  data-default-settings="<?php esc_attr_e( wp_json_encode( $settings ) ); ?>">
 			<div class="flex justify-center items-center w-100 h-screen">
 				<img src="<?php echo SYNERGY_REPRESENTATIVE_ASSETS . '/images/loader15.gif' ?>" />
-			</div>			
-		</div> 
+			</div>
+		</div>
         <?php
         $output = ob_get_contents();
         ob_end_clean();
@@ -185,6 +226,28 @@ final class Plugin {
      * @var Kernel|null
      */
     private $kernel = null;
+
+    /**
+     * Synergy My Account portal host (Phase 8.2; P8-D4/D5/D7).
+     *
+     * Constructed after the 16-service kernel boot, NOT as a kernel
+     * service: the boot pin (16 services) and the rest_api_init pin (4x)
+     * stay untouched. Null until instances() runs.
+     *
+     * @var Portal\AgentPortal|null
+     */
+    private $agentPortal = null;
+
+    /**
+     * Synergy client portal host (Phase 8.4; P8-D2).
+     *
+     * Independent of the Representative/Marketer portal so the accepted
+     * 8.2/8.3 identity semantics stay byte-for-byte intact. Constructed
+     * directly (not as a kernel service); null until instances() runs.
+     *
+     * @var Portal\ClientPortal|null
+     */
+    private $clientPortal = null;
 
     /**
      * Create module related class instances via the Core Kernel (Phase 4.1).
@@ -229,8 +292,30 @@ final class Plugin {
             return new UpdateProductByBotApi();
         } );
         // Phase 2: sma-admin/v1 endpoints for the administration app.
-        $kernel->register( 'adminapp.rest_api', function () {
-            return new AdminApp\AdminRestApi();
+        // The resolver closure is lazy: it runs at rest_api_init (after the
+        // mandatory boot and commercial wiring) and returns the live
+        // enrollment service from the module registry for the admin status
+        // route (WP10-2-D02 service-driven lifecycle).
+        $kernel->register( 'adminapp.rest_api', function () use ( $kernel ) {
+            return new AdminApp\AdminRestApi(
+                static function ( $kind ) use ( $kernel ) {
+                    try {
+                        $modules = $kernel->container()->get( 'core.modules' );
+                        if ( ! is_object( $modules ) || ! method_exists( $modules, 'serviceRegistry' ) ) {
+                            return null;
+                        }
+                        if ( 'marketers' === $kind ) {
+                            return $modules->serviceRegistry()->get( \SMA\Commercial\Marketers\MarketersModule::SERVICE_ENROLLMENT );
+                        }
+                        if ( 'affiliates' === $kind ) {
+                            return $modules->serviceRegistry()->get( \SMA\Commercial\Affiliates\AffiliatesModule::SERVICE_ENROLLMENT );
+                        }
+                    } catch ( \Throwable $error ) {
+                        unset( $error );
+                    }
+                    return null;
+                }
+            );
         } );
         // Phase 2: admin page host + scoped enqueue of the React bundle.
         $kernel->register( 'adminapp.assets', function () {
@@ -384,6 +469,16 @@ final class Plugin {
         $kernel->boot();
         $this->kernel = $kernel;
 
+        // Phase 8.1: portal ownership resolvers (P8-D2/D4 foundation).
+        // Additive, fail-closed wiring: the AccessManager denies any
+        // resource type without a resolver, refuses duplicate/built-in
+        // registrations, and resolver failures can never widen access.
+        // A registration problem is logged through the EXISTING Core
+        // logging infrastructure (CV-8.1 Objective A) and never aborts
+        // the boot — the portal foundation must not disturb the
+        // 16-service kernel pin.
+        $this->wire_portal_ownership_resolvers( $kernel );
+
         // Phase 5: Commercial roles & agreement foundations. Appended AFTER
         // the mandatory 16-service boot so every existing registration
         // position and the 16-service pin stay unchanged. The three
@@ -392,6 +487,80 @@ final class Plugin {
         // 'sma_commercial_modules' enables them (default OFF = no module
         // constructs, Module Manager stays EMPTY, no REST routes register).
         $this->commercial_boot( $kernel );
+
+        // Phase 8.2: Synergy My Account portal (P8-D4/D5/D7). Purely
+        // ADDITIVE UI wiring — one endpoint + menu item + scoped assets,
+        // constructed directly (like the commercial modules, NOT as a
+        // kernel service) so the 16-service boot pin and the 4x
+        // rest_api_init pin stay untouched; the portal consumes the
+        // EXISTING sma-commercial/v1 namespace (no new REST namespace)
+        // and reaches Dokan only through Portal\DokanProviderAdapter
+        // (P8-D1/P8-D8).
+        if ( $this->agentPortal === null ) {
+            $this->agentPortal = new Portal\AgentPortal();
+        }
+
+        // Phase 8.4: client portal (P8-D2). Same additive discipline —
+        // one endpoint + menu item + scoped assets. Plain customers are
+        // deliberately NOT reclassified by PortalIdentityResolver; the
+        // client surface has its own resolver and its own single route.
+        if ( $this->clientPortal === null ) {
+            $this->clientPortal = new Portal\ClientPortal();
+        }
+    }
+
+    /**
+     * Phase 8.1 (CV-8.1 Objective A): portal ownership resolver wiring.
+     *
+     * Boot safety first: a wiring failure (container failure, registration
+     * exception) can NEVER abort the boot — unregistered resource types
+     * stay fail-closed DENIED inside the AccessManager, so a wiring
+     * problem only ever narrows access, never widens it.
+     *
+     * The failure is also never silently lost: it is recorded through the
+     * EXISTING Core logging infrastructure (levelled, structured,
+     * scrub-safe; mirrored to PHP error_log only while WP_DEBUG is on),
+     * on a dedicated `core.access` channel, carrying the exception CLASS
+     * name only — raw exception payloads are never expanded into the log
+     * (P4.1 logging rule). Successful registration logs NOTHING (no
+     * operational noise).
+     *
+     * Logging itself is caged: a logger failure is swallowed so the
+     * corrective log can never introduce a boot failure of its own.
+     *
+     * @param object $kernel The booted Core kernel.
+     * @param object $logger Optional logger seam (tests only; production
+     *                       leaves it null and the real `core.access`
+     *                       channel Logger is created here).
+     * @return void
+     */
+    private function wire_portal_ownership_resolvers( $kernel, $logger = null ) {
+        try {
+            $access = $kernel->container()->get( 'core.access' );
+            if ( $access instanceof AccessManager ) {
+                $access->registerResourceOwnershipResolver(
+                    AccessManager::RES_CLIENT_ORDER,
+                    new ClientOrderOwnershipResolver()
+                );
+                $access->registerResourceOwnershipResolver(
+                    AccessManager::RES_VENDOR_PRODUCT,
+                    new VendorProductOwnershipResolver()
+                );
+            }
+        } catch ( \Throwable $resolverFailure ) {
+            // Unregistered types stay denied (fail-closed); no boot impact.
+            try {
+                if ( $logger === null ) {
+                    $logger = new CoreLogger( 'core.access' );
+                }
+                $logger->warning(
+                    'portal ownership resolver wiring failed; unregistered resource types stay denied',
+                    [ 'exception' => get_class( $resolverFailure ) ]
+                );
+            } catch ( \Throwable $loggingFailure ) {
+                // Boot safety beats observability: logging must not fatal.
+            }
+        }
     }
 
     /**
@@ -518,6 +687,80 @@ final class Plugin {
                     $module->refundService()
                 );
             }
+
+            // Phases 7.3 + 7.4: Settlement & Allocation engine (5th
+            // optional module key). P7.3 prepared settlements UP TO the
+            // approval/payment boundary; P7.4 (owner-authorized)
+            // continues that lifecycle: managerial approval,
+            // provider-neutral payment execution through the
+            // PaymentAdapterInterface, payout posting through the
+            // engine's own claim-bound module surface (ONE Journal
+            // entry per logical batch payment, debit
+            // beneficiary_payable / credit platform_cash — the approved
+            // closed chart), bounded safe retry and typed
+            // reconciliation. The payment adapter shipped here is the
+            // isolated, network-free TestPaymentAdapter: there is NO
+            // approved real provider (owner decision + credentials +
+            // configuration pending), so real provider execution is
+            // BLOCKED / NOT EXECUTED. The callback secret option
+            // defaults to '' — every callback is refused (fail-closed).
+            // The durable DB port is wired for the site advisory leases
+            // (P7.2 corrective pattern), the read-only Journal
+            // consistency checks and the payout-posting proof; an
+            // unwired durable boundary makes every settlement decision
+            // fail closed.
+            if ( isset( $state['settlements'] ) && $state['settlements'] === true
+                && $modules->statusOf( SettlementModule::ID ) === null ) {
+                $financial = $kernel->container()->get( 'core.financial' );
+                $access    = $kernel->container()->get( 'core.access' );
+
+                $leaseProvider = static function () {
+                    return new FinancialWpDbAdapter();
+                };
+
+                // Same hook-context identity + financial providers as
+                // the attribution block (the engine's own authorization
+                // resolves the identity; an anonymous context fails
+                // closed — the payout is never posted unauthenticated).
+                $identityProvider = static function () use ( $access ) {
+                    $identity = $access->identity();
+                    return $identity instanceof CurrentUser ? $identity : null;
+                };
+                $financialProvider = static function () use ( $kernel ) {
+                    $engine = $kernel->container()->get( 'core.financial' );
+                    return $engine instanceof FinancialEngine ? $engine : null;
+                };
+
+                // The payment boundary: resolved through the validated
+                // settings layer. The default (and only shipped) adapter is
+                // the isolated TestPaymentAdapter; an unknown/corrupt stored
+                // adapter resolves to NO adapter (fail-closed), never
+                // silently to the test adapter. The callback secret is an
+                // owner configuration option; an empty (default) secret
+                // refuses EVERY callback.
+                $callbackSecret = PaymentGatewaySettings::callbackSecret();
+                // Test-only deterministic outcome control for the isolated
+                // TestPaymentAdapter (empty = default success). Owner-set
+                // option, no REST surface; used by the settlement fixtures.
+                $testScript = apply_filters( 'sma_commercial_payment_test_script', null );
+                if ( null === $testScript ) {
+                    $storedScript = get_option( 'sma_commercial_payment_test_script', '' );
+                    $testScript   = is_string( $storedScript ) && '' !== $storedScript ? $storedScript : null;
+                }
+                $paymentAdapter = PaymentGatewaySettings::configuredAdapter( $testScript );
+
+                $settlementModule = new SettlementModule( $events, $gateway, $leaseProvider, $financialProvider, $identityProvider, $paymentAdapter );
+                $modules->register( $settlementModule );
+                $modules->activate( SettlementModule::ID );
+
+                // The settlement payout financial operation: P4.6 engine
+                // module surface, claim opened + closed in the same
+                // logical block (the attribution pattern; add() does not
+                // close the claim).
+                $registration = $financial->moduleRegistrationSurface( SettlementModule::ID );
+                $registration->add( $settlementModule->payoutOperation() );
+                $financial->closeRegistration();
+            }
         };
 
         // Register + activate the enabled modules for THIS request.
@@ -531,7 +774,89 @@ final class Plugin {
                 $wiring
             );
             $controller->register_routes();
-        } );
+
+            // Phase 8.2: the Synergy portal routes live in the SAME
+            // namespace and the SAME rest_api_init registration (the 4x
+            // pin stays intact). Server-side authorization is re-run per
+            // request by the controller; this registration grants nothing.
+            // Persisted Principals are shared by the portal resolver so a
+            // request can never fall back to a derived identity.
+            $principalRepository = new Core\Principal\WpPrincipalRepository();
+            $principalLifecycle  = new Core\Principal\PrincipalLifecycleService(
+                $principalRepository,
+                null,
+                new CoreLogger( 'core.principal' )
+            );
+            $portal = new Portal\PortalRestController(
+                $gateway,
+                new CoreLogger( 'core.portal' ),
+                null,
+                $principalRepository,
+                $principalLifecycle,
+                // Phase 8.3: read-only durable financial boundary for the
+                // own-beneficiary balance rollup. The provider is lazy so
+                // no write/connection happens at registration time; a
+                // missing/absent durable schema fails closed in the
+                // financial service (`durable_unavailable`), never as an
+                // exception or a fabricated zero.
+                static function () {
+                    return new FinancialWpDbAdapter();
+                }
+            );
+            $portal->register_routes();
+
+            // Phase 8.4: the client route is registered by its OWN
+            // controller inside this same rest_api_init closure, so the
+            // accepted six-route pin on PortalRestController is untouched
+            // and the 4x closure pin stays intact.
+            $clientPortal = new Portal\ClientPortalRestController(
+                new Portal\ClientIdentityResolver( $gateway ),
+                new Portal\ClientOrderService( $gateway )
+            );
+            $clientPortal->register_routes();
+
+            // Phase 9: the existing `GET /portal/notifications` route now
+            // serves the authorized durable read model (ARCHITECTURE §17.3).
+            // Mutations (read/read-all/actions/preferences) are additive on
+            // the same controller; the accepted six-route pin on
+            // PortalRestController is untouched. The Vendor inbox calls the
+            // same Principal-scoped service (P9-PO-23).
+            $notificationService = NotificationRuntime::service( null, $principalRepository, $gateway );
+
+            $notificationPortal = new Portal\PortalNotificationController(
+                $gateway,
+                new CoreLogger( 'core.portal' ),
+                null,
+                $principalRepository,
+                $principalLifecycle,
+                $notificationService
+            );
+            $notificationPortal->register_routes();
+
+            $vendorPortal = new Portal\VendorNotificationController(
+                $gateway,
+                null,
+                $principalRepository,
+                $principalLifecycle,
+                $notificationService
+            );
+			$vendorPortal->register_routes();
+
+			// User Guide addendum: the in-product Help Center routes are
+			// registered by their own controllers inside this same closure.
+			// The administrator guide is admin-gated; the portal guide is
+			// resolved per request from the caller identity.
+			$helpAdmin = new Help\HelpRestController();
+			$helpAdmin->register_routes();
+			$helpPortal = new Help\PortalHelpController( $gateway );
+			$helpPortal->register_routes();
+
+			// Gap-closure mission: Principal / Business Manager panel routes.
+			// Same namespace, same closure; every route re-runs the identity
+			// and Principal pipeline server-side.
+			$principalPortal = new Portal\PrincipalPortalController( $gateway );
+			$principalPortal->register_routes();
+		} );
     }
 
     /**
@@ -621,6 +946,146 @@ final class Plugin {
     }
 
     /**
+     * Install/verify the durable Principal schema and run the CONTROLLED
+     * one-time P0 bootstrap + legacy mapping pass (Phase 8.2; P-01…P-06).
+     *
+     * Marker-gated per request: after the schema marker and the migration
+     * marker match, the per-request cost is two options reads. P0 creation
+     * happens here (installation/migration), never in a request handler.
+     * No administrator association is created automatically (P-04).
+     *
+     * NEVER destructive: CREATE TABLE IF NOT EXISTS only; a failed install
+     * leaves both markers untouched so Principal-scoped operations fail
+     * closed on the next request.
+     *
+     * @since 8.2.0
+     *
+     * @return void
+     */
+    public function repair_principal_schema() {
+        if ( ! function_exists( 'get_current_blog_id' ) ) {
+            return;
+        }
+
+        $siteId = (int) get_current_blog_id();
+        $siteId = $siteId > 0 ? $siteId : 1;
+
+        try {
+            $installer = new Core\Principal\PrincipalSchemaInstaller();
+            if ( ! $installer->isInstalled() && ! $installer->install() ) {
+                // Fail-closed: without storage no Principal resolves.
+                return;
+            }
+
+            $repository = new Core\Principal\WpPrincipalRepository();
+            $lifecycle  = new Core\Principal\PrincipalLifecycleService(
+                $repository,
+                null,
+                new CoreLogger( 'core.principal' )
+            );
+
+            $label  = function_exists( 'get_option' ) ? (string) get_option( 'blogname', '' ) : '';
+            $result = $lifecycle->bootstrapSingleVendor( $siteId, $label, 0 );
+            if ( empty( $result['ok'] ) ) {
+                // Zero/multiple P0: never guess; portal resolution denies.
+                return;
+            }
+
+            if ( $installer->migrationComplete() ) {
+                return;
+            }
+
+            // One-time legacy mapping. A scan that could not enumerate the
+            // legacy store does NOT advance the marker (retried next pass).
+            $mapper  = new Core\Principal\LegacyPrincipalMapper( $repository );
+            $summary = $mapper->scan( $siteId );
+            if ( ! empty( $summary['ok'] ) ) {
+                $installer->markMigrationComplete();
+            }
+        } catch ( \Throwable $principalFailure ) {
+            // Fail-closed; the idempotent pass retries on the next request.
+            return;
+        }
+    }
+
+    /**
+     * Install/repair the durable notification schema and seed the approved
+     * defaults exactly once per schema version (Phase 9; ER-02).
+     *
+     * Additive + idempotent only (CREATE TABLE IF NOT EXISTS / upserts). A
+     * failed install leaves the marker untouched, so notification routes
+     * keep their previous (fail-closed) behaviour until a successful repair.
+     *
+     * @since 9.0.0
+     *
+     * @return void
+     */
+    public function repair_notification_schema() {
+        if ( ! function_exists( 'get_option' ) ) {
+            return;
+        }
+
+        try {
+            $installer = new NotificationSchemaInstaller();
+            if ( ! $installer->isInstalled() && ! $installer->install() ) {
+                return;
+            }
+
+            $seedMarker = (string) get_option( 'sma_notification_seed_version', '' );
+            if ( $seedMarker === (string) NotificationSchemaInstaller::SCHEMA_VERSION ) {
+                return;
+            }
+
+            $store = new WpNotificationStore();
+            if ( method_exists( $store, 'seedDefaults' ) ) {
+                $store->seedDefaults();
+            }
+            update_option( 'sma_notification_seed_version', (string) NotificationSchemaInstaller::SCHEMA_VERSION, false );
+        } catch ( \Throwable $notificationFailure ) {
+            // Fail-closed; retry on the next request (idempotent).
+            return;
+        }
+    }
+
+    /**
+     * Schedule the durable notification worker on WP-Cron (Phase 9; ER-06).
+     *
+     * @since 9.0.0
+     *
+     * @return void
+     */
+    public function schedule_notification_worker() {
+        if ( ! function_exists( 'wp_next_scheduled' ) || ! function_exists( 'wp_schedule_event' ) ) {
+            return;
+        }
+        try {
+            if ( false === wp_next_scheduled( 'sma_notifications_worker' ) ) {
+                wp_schedule_event( time() + 60, 'hourly', 'sma_notifications_worker' );
+            }
+        } catch ( \Throwable $scheduleFailure ) {
+            // Never degrade the request because scheduling failed.
+            return;
+        }
+    }
+
+    /**
+     * Drain the durable notification queue (WP-Cron / CLI entry point).
+     *
+     * @since 9.0.0
+     *
+     * @return void
+     */
+    public function run_notification_worker() {
+        try {
+            $service = NotificationRuntime::service();
+            $service->runWorker( 50 );
+        } catch ( \Throwable $workerFailure ) {
+            // Contained: a worker failure never surfaces as a fatal request.
+            return;
+        }
+    }
+
+    /**
      * P7.1-B Journal recovery integration (init-15).
      *
      * Gates (split from the ledger's): marker '2' + verified Journal
@@ -706,6 +1171,10 @@ final class Plugin {
         // durable mode stays off — fail-closed).
         $this->repair_financial_schema();
 
+        // Phase 8.2: durable Principal schema + controlled P0 bootstrap
+        // and legacy mapping (same idempotent, fail-closed contract).
+        $this->repair_principal_schema();
+
         // Phase 4.1: role registration moved here from the every-request
         // constructor — additive + idempotent, never resets customizations.
         Roles::register();
@@ -748,9 +1217,9 @@ final class Plugin {
      *
      * @return void
      */
-    public function flush_rewrite_rules() {        
+    public function flush_rewrite_rules() {
         flush_rewrite_rules( true );
-    }    
+    }
 
     /**
      * Initialize plugin for localization
@@ -759,7 +1228,11 @@ final class Plugin {
      */
     public function localization_setup() {
         $lang_dir = SYNERGY_REPRESENTATIVE_LANGS . '/';
-        $locale = apply_filters( 'plugin_locale', get_locale(), 'synergy-ma-trans' );
+        // OD-L11: determine_locale() honours the signed-in administrator's
+        // locale in wp-admin (get_locale() always returned the SITE locale,
+        // so an English administrator still saw the Persian menu labels).
+        // On the front end there is no user locale, so the site locale wins.
+        $locale = apply_filters( 'plugin_locale', determine_locale(), 'synergy-ma-trans' );
         $mofile = sprintf( '%1$s-%2$s.mo', 'synergy-ma-trans', $locale );
         $mofile_local   = $lang_dir . $mofile;
         $mofile_global  = WP_LANG_DIR . '/synergy-ma-trans/' . $mofile;
@@ -794,7 +1267,7 @@ final class Plugin {
     {
         global $pagename;
         wp_enqueue_style('representative-css', SYNERGY_REPRESENTATIVE_ASSETS . '/css/representative.css', '', '1.0.0', 'screen');
-        
+
         // if($pagename == 'my-account') {
         //     wp_enqueue_style('training_system_jgrowl_css', SYNERGY_REPRESENTATIVE_ASSETS . '/css/jquery.jgrowl.min.css', false, '1.0.0', 'screen');
         //     wp_enqueue_script('training_system_jgrowl_js', SYNERGY_REPRESENTATIVE_ASSETS . '/js/jquery.jgrowl.min.js');
@@ -804,7 +1277,7 @@ final class Plugin {
         //     wp_enqueue_script('bootstrap-json-js', SYNERGY_REPRESENTATIVE_ASSETS . '/js/jquery.serializejson.min.js');
         //     wp_enqueue_style('synergy_select2_skin', SYNERGY_REPRESENTATIVE_ASSETS . '/css/select2.min.css', false, '1.0.0', 'screen');
         //     wp_enqueue_script('synergy_select2_skin', SYNERGY_REPRESENTATIVE_ASSETS . '/js/select2.full.min.js');
-            
+
         // }
 
         if(in_array($pagename, array('management')) || $this->synergy_check_path()){
@@ -876,7 +1349,7 @@ final class Plugin {
             //$this->remove_all_script_style();
             $script_params = array(
                 'symbol' => __('$', 'synergy-ma-trans'),
-                'message' => __('Synergy Support System', 'synergy-ma-trans'),                
+                'message' => __('Synergy Support System', 'synergy-ma-trans'),
                 'appName' => __('Synergy Support System', 'synergy-ma-trans') . ' - Front',
                 'ajaxUrl' => admin_url('admin-ajax.php'),
                 'sideBarDefault' => true,
@@ -893,7 +1366,7 @@ final class Plugin {
             wp_localize_script( 'synergy-support-js', 'SynergySettings', $script_params );
         }
 
-    }    
+    }
 
     function synergy_admin_custom_assets()
     {
@@ -963,7 +1436,7 @@ final class Plugin {
     }
 
     function synergy_set_title($title){
-        
+
         if ( $this->synergy_check_path('management') || (is_404() && $this->synergy_check_path('management')) ) {
             return __('Synergy Contract Management System', 'synergy-ma-trans');
         }
@@ -983,11 +1456,11 @@ final class Plugin {
     }
 
     public function synergy_check_template($template) {
-            
+
             if (
-                    $this->synergy_check_path('management') || 
+                    $this->synergy_check_path('management') ||
                     $this->synergy_check_path('freelance') ||
-                    $this->synergy_check_path('support') 
+                    $this->synergy_check_path('support')
                     //$this->synergy_check_path('payment')
                 ) {
                 $plugin_template = SYNERGY_REPRESENTATIVE_VIEWS . '/page-app.php'; // Default template
@@ -1003,13 +1476,21 @@ final class Plugin {
         $current_url = home_url(add_query_arg(array(), $wp->request));
         $prefix = home_url().'/' . $path; // Your page
         $prefixExist = strpos($current_url, $prefix) !== false;
-        
+
         return $prefixExist;
-        
+
     }
 
 
     function synergy_represetative_form_field() {
+        // P8-D1: Dokan is OPTIONAL. In production these hooks only fire
+        // while Dokan renders its seller-registration form; the guard
+        // additionally makes the callback safe under ANY load order and
+        // against direct invocation — missing Dokan renders nothing and
+        // can never fatal or disrupt independent functionality.
+        if ( ! function_exists( 'dokan_get_seller_registration_form_data' ) ) {
+            return '';
+        }
         $data       = dokan_get_seller_registration_form_data();
         $role       = isset( $data['role'] ) ? $data['role'] : 'customer';
         $role_style = ( $role === 'customer' ) ? 'display:none' : '';
@@ -1025,8 +1506,20 @@ final class Plugin {
                     <small><?php echo __('Add phone without zero', 'synergy-ma-trans'); ?></small>
                 </p>
                 <?php
-                $show_terms_condition = dokan_get_option( 'enable_tc_on_reg', 'synergy_general' );
-                $terms_condition_url  = dokan_get_terms_condition_url();
+                // CV-8.1 Objective B: EVERY Dokan function this callback
+                // invokes is individually guarded. A partially-available
+                // Dokan (the P8-D1 guard function present, another API
+                // missing) must not fatal either: absent functions fall
+                // back to the exact values the Dokan-present code treats
+                // as "terms disabled" (empty option / empty URL → the
+                // terms block is skipped), so valid Dokan-present
+                // behavior is unchanged.
+                $show_terms_condition = function_exists( 'dokan_get_option' )
+                    ? dokan_get_option( 'enable_tc_on_reg', 'synergy_general' )
+                    : '';
+                $terms_condition_url  = function_exists( 'dokan_get_terms_condition_url' )
+                    ? dokan_get_terms_condition_url()
+                    : '';
 
                 if ( 'on' === $show_terms_condition && $terms_condition_url ) {
                     ?>
@@ -1054,6 +1547,10 @@ final class Plugin {
     }
 
     function add_representative_checkbox() {
+        // P8-D1: Dokan is OPTIONAL (see synergy_represetative_form_field()).
+        if ( ! function_exists( 'dokan_get_seller_registration_form_data' ) ) {
+            return '';
+        }
         $data       = dokan_get_seller_registration_form_data();
         $role       = isset( $data['role'] ) ? $data['role'] : 'customer';
         $check = '';

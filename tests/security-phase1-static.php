@@ -484,8 +484,6 @@ assert_not_contains(
 $repWithdraw = $root . '/src/RepresentativeWithdraw.php';
 
 $repWdHandlers = [
-    'representative_withdraw_delete' => 'synergy_representative_withdraw_nonce',
-    'representative_withdraw_submit' => 'synergy_new_withdraw_request_nonce',
     'admin_representative_withdraw_submit' => 'synergy_representative_withdraw_nonce',
 ];
 foreach ($repWdHandlers as $repWdHandler => $repWdNonceName) {
@@ -503,49 +501,25 @@ foreach ($repWdHandlers as $repWdHandler => $repWdNonceName) {
     ], $failures, $passed);
 }
 
-check_function(
-    'REP-WD-1 representative_withdraw_delete own-pending gate before deletion',
+// PO decision 2026-12-17: the legacy front withdraw handlers were retired
+// with the three legacy Representative withdraw pages. Their presence must
+// not return; the admin decision path below keeps its guards.
+assert_not_contains(
+    'REP-WD-1 retired front withdraw submit handler absent',
     $repWithdraw,
-    'representative_withdraw_delete',
-    [
-        function (string $body): array {
-            $gate = strpos($body, 'wp_verify_nonce(');
-            $mutation = strpos($body, 'delete_post_meta(');
-            return [false !== $gate && false !== $mutation && $gate < $mutation, 'nonce gate does not run before the deletion'];
-        },
-        function (string $body): array {
-            $check = strpos($body, "'rep_withdraw_type'");
-            $mutation = strpos($body, 'delete_post_meta(');
-            return [false !== $check && false !== $mutation && $check < $mutation, 'target post-type check (rep_withdraw_type) not enforced before the deletion'];
-        },
-        function (string $body): array {
-            $check = strpos($body, 'get_current_user_id()');
-            $mutation = strpos($body, 'delete_post_meta(');
-            return [false !== $check && false !== $mutation && $check < $mutation, 'own-authorship check not enforced before the deletion'];
-        },
-    ],
+    '/function\s+representative_withdraw_submit\s*\(/',
+    'retired front withdraw submit handler is present again',
     $failures,
     $passed
 );
-
-check_function(
-    'REP-WD-1 representative_withdraw_submit insert-only',
+assert_not_contains(
+    'REP-WD-1 retired front withdraw delete handler absent',
     $repWithdraw,
-    'representative_withdraw_submit',
-    [
-        function (string $body): array {
-            return [false === strpos($body, 'wp_update_post('), 'caller-supplied id still reaches wp_update_post (arbitrary-post write); the my-account form is insert-only'];
-        },
-        function (string $body): array {
-            $gate = strpos($body, 'wp_verify_nonce(');
-            $mutation = strpos($body, 'update_post_meta(');
-            return [false !== $gate && false !== $mutation && $gate < $mutation, 'nonce gate does not run before the withdraw meta writes'];
-        },
-    ],
+    '/function\s+representative_withdraw_delete\s*\(/',
+    'retired front withdraw delete handler is present again',
     $failures,
     $passed
 );
-
 check_function(
     'REP-WD-1 admin_representative_withdraw_submit capability-gated',
     $repWithdraw,
@@ -853,6 +827,1525 @@ assert_no_credential_literals_in_tree(
     'credential-like literals (WooCommerce key format or JWT-shaped) still present in the tree',
     $root,
     $knownCredentialFingerprints,
+    $failures,
+    $passed
+);
+
+/* ------------------------------------------------------------------ */
+// Phase 7.5 — Security, Configuration, UX & Final QA (2026-11-16).
+//
+// Template/output-security + input-validation regressions for the withdraw
+// surface (P7.5 findings S1–S5). Written RED first: every assertion below
+// failed against the pre-fix sources (unescaped URL-controlled and stored
+// echoes; raw $wpdb->last_error exposure; unguarded non-scalar amount
+// comparison), then the sources were remediated and the section went
+// GREEN on both PHP runtimes. No financial contract is touched: these are
+// legacy Management-surface output/validation hardenings only.
+
+/* PO-LEGACY-01 (2026-12-14): the admin withdraw templates are retired.
+ * PO decision 2026-12-17: the three legacy Representative withdrawal pages
+ * (templates/representative-withdraw-new.php, -list.php, -archive.php) are
+ * RETIRED and deleted too. Their output/validation assertions are replaced
+ * by retirement assertions: the templates must not exist, the front
+ * admin-post handlers must not exist, and the legacy endpoints must not be
+ * registered. The admin decision path keeps its input-validation guard. */
+$wdNewFront    = $root . '/templates/representative-withdraw-new.php';
+$wdListFront   = $root . '/templates/representative-withdraw-list.php';
+$wdArchiveFront = $root . '/templates/representative-withdraw-archive.php';
+$repWithdraw   = $root . '/src/RepresentativeWithdraw.php';
+$repDashboard  = $root . '/src/RepresentativeDashboard.php';
+
+assert_file_absent( 'RETIRE-WD legacy withdraw template removed (new)', $wdNewFront, $failures, $passed );
+assert_file_absent( 'RETIRE-WD legacy withdraw template removed (list)', $wdListFront, $failures, $passed );
+assert_file_absent( 'RETIRE-WD legacy withdraw template removed (archive)', $wdArchiveFront, $failures, $passed );
+assert_not_contains(
+    'RETIRE-WD front withdraw submit hook removed',
+    $repWithdraw,
+    '/admin_post_representative_withdraw_submit/',
+    'retired legacy front withdraw submit hook still present',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'RETIRE-WD front withdraw delete hook removed',
+    $repWithdraw,
+    '/admin_post_representative_withdraw_delete/',
+    'retired legacy front withdraw delete hook still present',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'RETIRE-WD front withdraw submit method removed',
+    $repWithdraw,
+    '/function\s+representative_withdraw_submit\s*\(/',
+    'retired legacy front withdraw submit method still present',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'RETIRE-WD front withdraw delete method removed',
+    $repWithdraw,
+    '/function\s+representative_withdraw_delete\s*\(/',
+    'retired legacy front withdraw delete method still present',
+    $failures,
+    $passed
+);
+foreach ( [
+    'representative-withdraw-list',
+    'representative-withdraw-archive',
+    'representative-withdraw-new',
+] as $i => $wdEndpoint ) {
+    assert_not_contains(
+        'RETIRE-WD legacy withdraw endpoint unregistered (' . ( $i + 1 ) . '/3)',
+        $repDashboard,
+        '/' . preg_quote( $wdEndpoint, '/' ) . '/',
+        'retired legacy withdraw endpoint still registered: ' . $wdEndpoint,
+        $failures,
+        $passed
+    );
+}
+
+// P7.5-S5 — input validation: the withdraw amount must be a scalar numeric
+// string BEFORE the balance comparison (admin decision path kept). The
+// legacy front templates that displayed stored amounts are retired.
+assert_matches(
+    'P7.5-S5 amount scalar-numeric guard in check_synergy_representative_withdraw',
+    $repWithdraw,
+    '/is_scalar\(\s*\$data\[\x27amount\x27\]\s*\)/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P7.5-S5 amount is_numeric guard in check_synergy_representative_withdraw',
+    $repWithdraw,
+    '/is_numeric\(\s*\$wd_amount\s*\)/',
+    $failures,
+    $passed
+);
+/* ------------------------------------------------------------------ */
+// Phase 8.1 — Access & Identity foundation + Dokan-optional guards
+// (P8-D1..D4; 2026-11-17). Written RED-first: the Dokan guard assertions
+// failed against the verified pre-change backup tree (p81-impl-
+// 20261117-214009's parent baseline chain) where the two registration-form
+// callbacks called dokan_* functions unguarded, and the resolver-foundation
+// assertions failed before the AccessManager registry extension existed.
+// Behavioral regression: tests/unit/run-p81-access.php (17 cases, both
+// runtimes, including the REAL SMA\Plugin boot + Dokan-absent/present
+// callback rendering).
+
+$p81Plugin = __DIR__ . '/../src/Plugin.php';
+$p81Access = __DIR__ . '/../src/Core/Access/AccessManager.php';
+$p81ClientOrder = __DIR__ . '/../src/Core/Access/ClientOrderOwnershipResolver.php';
+$p81VendorProduct = __DIR__ . '/../src/Core/Access/VendorProductOwnershipResolver.php';
+$p81Interface = __DIR__ . '/../src/Core/Access/OwnershipResolverInterface.php';
+
+// P8-D1 — both Dokan registration-form callbacks guard the Dokan API and
+// fail-closed to a no-op ('' return) BEFORE any dokan_* call, under ANY
+// load order (assert_order: guard precedes the first dokan call).
+assert_order(
+    'P8-D1 form-field callback guards Dokan before first call',
+    $p81Plugin,
+    'function synergy_represetative_form_field',
+    "function_exists( 'dokan_get_seller_registration_form_data' )",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8-D1 checkbox callback guards Dokan before first call',
+    $p81Plugin,
+    "/function add_representative_checkbox\s*\(\)\s*\{[^{]*function_exists\(\s*'dokan_get_seller_registration_form_data'\s*\)/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8-D1 both callbacks carry the Dokan guard (2 occurrences)',
+    $p81Plugin,
+    "/function_exists\(\s*'dokan_get_seller_registration_form_data'\s*\)/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8-D1 guards fail closed to empty render',
+    $p81Plugin,
+    "/function_exists\(\s*'dokan_get_seller_registration_form_data'\s*\)\s*\)\s*\{\s*return '';/",
+    $failures,
+    $passed
+);
+
+// P8.1 foundation — the AccessManager resolver registry: built-in contract
+// is non-overridable, unregistered types stay denied, dispatch happens
+// only after identity validation.
+assert_matches(
+    'P8.1 AccessManager has the fail-closed resolver registry',
+    $p81Access,
+    '/function registerResourceOwnershipResolver\s*\(/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 built-in withdraw_record contract can NEVER be overridden',
+    $p81Access,
+    '/\$resourceType === self::RES_WITHDRAW_RECORD\s*\)\s*\{\s*return false;/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 duplicate resolver registration refused',
+    $p81Access,
+    '/isset\(\s*\$this->resolvers\[\s*\$resourceType\s*\]\s*\)\s*\)\s*\{\s*return false;/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 portal resource types are contract-declared constants',
+    $p81Access,
+    "/const RES_CLIENT_ORDER = 'client_order';/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 vendor-product resource type declared',
+    $p81Access,
+    "/const RES_VENDOR_PRODUCT = 'vendor_product';/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 resolver dispatch happens only for registered types',
+    $p81Access,
+    '/! isset\(\s*\$this->resolvers\[\s*\$resourceType\s*\]\s*\)/',
+    $failures,
+    $passed
+);
+
+// P8-D2 — the client-order resolver answers ownership ONLY by buyer
+// identity (never capability, never anonymous, no order-link shortcut).
+assert_matches(
+    'P8.1 client-order resolver is the HPOS-safe wc_get_order contract',
+    $p81ClientOrder,
+    '/function_exists\(\s*\'wc_get_order\'\s*\)/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 client-order resolver denies non-buyer identities',
+    $p81ClientOrder,
+    '/not the record owner/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 client-order resolver never guesses without the order API',
+    $p81ClientOrder,
+    '/order store unavailable/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 vendor-product resolver mirrors the approved product contract',
+    $p81VendorProduct,
+    "/\\\$post->post_type !== 'product'/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.1 resolver interface exists as the extension contract',
+    $p81Interface,
+    '/interface OwnershipResolverInterface/',
+    $failures,
+    $passed
+);
+
+// Phase 8.1 boot wiring — the REAL plugin registers the portal resolvers
+// after kernel boot, fail-closed (registration failure never aborts boot).
+assert_order(
+    'P8.1 resolvers wire after the kernel boot in the real plugin',
+    $p81Plugin,
+    '$kernel->boot()',
+    'ClientOrderOwnershipResolver()',
+    $failures,
+    $passed
+);
+
+// CV-8.1 (2026-11-17) — Objective A: wiring failures are observable.
+// The extracted wiring method records a failure through the EXISTING
+// Core logging infrastructure (dedicated core.access channel; exception
+// CLASS only; logging itself caged so it can never break the boot).
+assert_matches(
+    'CV-8.1-A resolver wiring failures are recorded on the core.access logging channel',
+    $p81Plugin,
+    "/new CoreLogger\\(\\s*'core\\.access'\\s*\\)/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'CV-8.1-A the wiring-failure log message states the fail-closed outcome',
+    $p81Plugin,
+    "/portal ownership resolver wiring failed; unregistered resource types stay denied/",
+    $failures,
+    $passed
+);
+
+// CV-8.1 — Objective B: EVERY Dokan function the form-field callback
+// invokes is individually guarded (partial Dokan can no longer fatal).
+assert_matches(
+    'CV-8.1-B dokan_get_option is individually guarded in the form-field callback',
+    $p81Plugin,
+    "/function_exists\\(\\s*'dokan_get_option'\\s*\\)/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'CV-8.1-B dokan_get_terms_condition_url is individually guarded in the form-field callback',
+    $p81Plugin,
+    "/function_exists\\(\\s*'dokan_get_terms_condition_url'\\s*\\)/",
+    $failures,
+    $passed
+);
+
+/* ------------------------------------------------------------------ */
+// Phase 8.2 — Synergy Representative / Marketer portal (P8-D1..P8-D10).
+//
+// Static contract pins for the unified My Account portal. Behavioral
+// regression:
+//   tests/unit/run-p82-portal.php         (29 WP-free cases)
+//   tests/unit/run-p82-dokan-adapter.php  (5 separate-process scenarios)
+//
+// The REJECTED Vendor Portal implementation is pinned OUT here: its source
+// files, its `vendor-portal` slug, its `synergyAgent` capability gate and
+// its `/me/products` vendor-only surface must stay gone.
+$p82Portal     = __DIR__ . '/../src/Portal/AgentPortal.php';
+$p82Assets     = __DIR__ . '/../src/Portal/AgentPortalAssets.php';
+$p82Controller = __DIR__ . '/../src/Portal/PortalRestController.php';
+$p82Principals = __DIR__ . '/../src/Portal/PrincipalResolver.php';
+$p82Identities = __DIR__ . '/../src/Portal/PortalIdentityResolver.php';
+$p82Data       = __DIR__ . '/../src/Portal/PortalDataService.php';
+$p82Adapter    = __DIR__ . '/../src/Portal/DokanProviderAdapter.php';
+$p82Principal  = __DIR__ . '/../src/Portal/PrincipalRef.php';
+$p82AccessMode = __DIR__ . '/../src/Portal/MarketerAccessMode.php';
+$p82Assignments = __DIR__ . '/../src/Portal/CustomerAssignmentService.php';
+
+// Phase 8.3 — read-only own financial visibility (P8-D3).
+$p83Financials = __DIR__ . '/../src/Portal/PortalFinancialService.php';
+$p83Screen     = __DIR__ . '/../frontend-portal/src/screens/FinancialsScreen.jsx';
+$p82Commercial = __DIR__ . '/../src/Commercial/Shared/CommercialRestController.php';
+$p82Plugin     = __DIR__ . '/../src/Plugin.php';
+
+// Phase 8.4 — client own-orders surface (P8-D2).
+$p84Identity   = __DIR__ . '/../src/Portal/ClientIdentityResolver.php';
+$p84Orders     = __DIR__ . '/../src/Portal/ClientOrderService.php';
+$p84Controller = __DIR__ . '/../src/Portal/ClientPortalRestController.php';
+$p84Portal     = __DIR__ . '/../src/Portal/ClientPortal.php';
+$p84Assets     = __DIR__ . '/../src/Portal/ClientPortalAssets.php';
+$p84Dashboard  = __DIR__ . '/../src/RepresentativeDashboard.php';
+$p84Index      = __DIR__ . '/../frontend-portal/src/index.js';
+$p84En         = __DIR__ . '/../frontend-portal/src/i18n/en.json';
+$p84Fa         = __DIR__ . '/../frontend-portal/src/i18n/fa.json';
+
+// Phase 8.5 — Existing notifications display (display-only; no source).
+$p85Service      = __DIR__ . '/../src/Portal/PortalNotificationService.php';
+$p85Controller   = __DIR__ . '/../src/Portal/PortalNotificationController.php';
+$p85Screen       = __DIR__ . '/../frontend-portal/src/screens/NotificationsScreen.jsx';
+$p85Api          = __DIR__ . '/../frontend-portal/src/api.js';
+$p85App          = __DIR__ . '/../frontend-portal/src/app/PortalApp.jsx';
+$p85En           = __DIR__ . '/../frontend-portal/src/i18n/en.json';
+$p85Fa           = __DIR__ . '/../frontend-portal/src/i18n/fa.json';
+
+// Phase 8.6 — hardening.
+$p86Supervision  = __DIR__ . '/../frontend-portal/src/screens/SupervisionScreen.jsx';
+
+// Rejected implementation must not come back.
+assert_file_absent(
+    'P8.2 rejected VendorPortal host is permanently removed',
+    __DIR__ . '/../src/Portal/VendorPortal.php',
+    $failures,
+    $passed
+);
+assert_file_absent(
+    'P8.2 rejected VendorPortal asset layer is permanently removed',
+    __DIR__ . '/../src/Portal/VendorPortalAssets.php',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.2 no legacy vendor-portal endpoint slug remains in the host',
+    $p82Portal,
+    "/'vendor-portal'/",
+    'vendor-portal slug',
+    $failures,
+    $passed
+);
+
+// P8-D4 — neutral endpoint, registered unconditionally (URL parsing is not
+// authorization; the gates live in the menu, the content callback and REST).
+assert_matches(
+    'P8.2 portal endpoint slug is neutral synergy-portal',
+    $p82Portal,
+    "/const ENDPOINT\s*=\s*'synergy-portal';/",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.2 portal menu label is neutral (no Vendor Portal)',
+    $p82Portal,
+    "'Synergy Portal'",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 My Account endpoint registers unconditionally on EP_ROOT|EP_PAGES',
+    $p82Portal,
+    '/add_rewrite_endpoint\(\s*self::ENDPOINT,\s*EP_ROOT \| EP_PAGES\s*\)/',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.2 portal mount node carries the neutral endpoint attribute',
+    $p82Portal,
+    'data-endpoint="<?php echo esc_attr( self::ENDPOINT ); ?>"',
+    $failures,
+    $passed
+);
+
+// P8-D9/P8-D10 — identity is decided by plugin records, never by a
+// capability. `synergyAgent` (and a Dokan `seller` role) is never proof.
+assert_not_contains(
+    'P8.2 portal host never substitutes a capability for an identity',
+    $p82Portal,
+    "/current_user_can\(\s*'synergyAgent'\s*\)/",
+    'capability-as-identity gate',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 menu/content visibility comes from the identity resolver',
+    $p82Portal,
+    '/function isPortalViewer\(\)\s*\{[\s\S]{0,200}?identities->resolve\(\s*\$this->gateway->currentUserId\(\)/',
+    $failures,
+    $passed
+);
+// P8-D5 — the item is APPENDED (legacy ordering preserved, never a
+// replacement of the representative items).
+assert_order(
+    'P8.2 portal menu item is appended after the non-identity early return',
+    $p82Portal,
+    'isPortalViewer()',
+    '$items[ self::ENDPOINT ]',
+    $failures,
+    $passed
+);
+
+// P8.2 keeps the EXISTING commercial namespace; the hosts register no route.
+assert_matches(
+    'P8.2 portal runtime config targets the existing sma-commercial/v1 namespace',
+    $p82Assets,
+    "/rest_url\(\s*'sma-commercial\/v1'\s*\)/",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.2 portal assets load from build/portal-app',
+    $p82Assets,
+    "'/../build/portal-app'",
+    $failures,
+    $passed
+);
+foreach (
+    [
+        'portal host'     => $p82Portal,
+        'portal assets'   => $p82Assets,
+        'principal'       => $p82Principals,
+        'identity'        => $p82Identities,
+        'portal data'     => $p82Data,
+    ] as $p82Label => $p82File
+) {
+    assert_not_contains(
+        'P8.2 ' . $p82Label . ' registers no REST route',
+        $p82File,
+        '/register_rest_route\s*\(/',
+        'register_rest_route',
+        $failures,
+        $passed
+    );
+}
+
+// P8-D8 — Dokan is isolated behind the adapter: no other portal class may
+// call a Dokan function, so a missing/partial Dokan cannot fatal.
+foreach (
+    [
+        'portal host'   => $p82Portal,
+        'portal assets' => $p82Assets,
+        'portal REST'   => $p82Controller,
+        'principal'     => $p82Principals,
+        'identity'      => $p82Identities,
+        'portal data'   => $p82Data,
+    ] as $p82Label => $p82File
+) {
+    assert_not_contains(
+        'P8.2 ' . $p82Label . ' invokes no Dokan function directly',
+        $p82File,
+        '/\bdokan_[a-z_]+/i',
+        'dokan_* call',
+        $failures,
+        $passed
+    );
+}
+// Validation needs the store reader AND a vendor lookup; presence alone is
+// not enough. Dokan 4.x renamed dokan_get_vendor_by_user_id() to
+// dokan_get_vendor(), so either lookup API satisfies the second half — the
+// two-API rule itself is not relaxed.
+assert_matches(
+    'P8.2 Dokan validation requires the store reader and a vendor lookup',
+    $p82Adapter,
+    '/function validationApiComplete\(\)[\s\S]{0,600}?function_exists\( \'dokan_get_store_info\' \)[\s\S]{0,240}?function_exists\( \'dokan_get_vendor_by_user_id\' \)[\s\S]{0,120}?function_exists\( \'dokan_get_vendor\' \)/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 Dokan 4.x vendor lookup falls back to dokan_get_vendor()',
+    $p82Adapter,
+    '/function lookupVendorId\([\s\S]{0,900}?function_exists\( \'dokan_get_vendor\' \)[\s\S]{0,300}?dokan_get_vendor\( \(int\) \$userId \)/',
+    $failures,
+    $passed
+);
+check_function(
+    'P8.2 Dokan vendor validation fails closed',
+    $p82Adapter,
+    'vendorExists',
+    [
+        // A role/capability is never vendor proof.
+        static function (string $body): array {
+            foreach (['seller', 'synergyAgent', 'current_user_can'] as $forbidden) {
+                if (false !== stripos($body, $forbidden)) {
+                    return [false, "role/capability '$forbidden' used as vendor proof"];
+                }
+            }
+            return [true, ''];
+        },
+        // Validity = operational + live WP user + non-empty store payload.
+        static function (string $body): array {
+            foreach (['isOperational()', 'get_userdata', 'storeInfo('] as $required) {
+                if (false === strpos($body, $required)) {
+                    return [false, "vendor validation missing '$required'"];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+
+// P8-D10 — resolution fails closed; a single-vendor Principal is derived
+// from the SITE, never from an administrator account.
+assert_matches(
+    'P8.2 Principal resolution names ambiguous and invalid-vendor denials',
+    $p82Principals,
+    "/const REASON_AMBIGUOUS_PRINCIPAL\s*=\s*'ambiguous_principal';[\s\S]{0,300}?const REASON_INVALID_VENDOR\s*=\s*'invalid_vendor';/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 multiple candidate vendors deny instead of an arbitrary pick',
+    $p82Principals,
+    '/count\(\s*\$vendorIds\s*\)\s*>\s*1/',
+    $failures,
+    $passed
+);
+check_function(
+    'P8.2 single-vendor reference is site-scoped, not administrator-scoped',
+    $p82Principals,
+    'siteId',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, 'get_current_blog_id')) {
+                return [false, 'site id must come from get_current_blog_id()'];
+            }
+            foreach (['current_user', 'administrator', 'get_userdata'] as $forbidden) {
+                if (false !== stripos($body, $forbidden)) {
+                    return [false, "site id must not depend on '$forbidden'"];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.2 Principal reference performs no persistence',
+    $p82Principal,
+    '/\b(wp_insert_post|wp_update_post|update_option|update_user_meta|update_post_meta)\s*\(/',
+    'Principal persistence',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.2 provider vendor id is not serialized to the wire contract',
+    $p82Principal,
+    "/'provider_vendor_id'\s*=>/",
+    'provider_vendor_id wire key',
+    $failures,
+    $passed
+);
+
+// BIZ-D021 enforcement seams: the type defaults to Online (privacy-safe),
+// only a supervising Representative writes it, and every write is audited.
+assert_matches(
+    'P8.2 marketer type defaults to Online when absent',
+    $p82AccessMode,
+    '/return\s+self::MODE_OFFLINE\s*===\s*\$value\s*\?\s*self::MODE_OFFLINE\s*:\s*self::MODE_ONLINE;/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 marketer type change is audited with actor and timestamp',
+    $p82AccessMode,
+    "/'actor'\s*=>\s*\\\$actorId.*?'at'\s*=>\s*\\\$now/s",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 marketer type refuses an administrator actor',
+    $p82AccessMode,
+    "/userCan\s*\(\s*\\\$actorId,\s*'manage_options'\s*\)/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 exactly one current primary customer Marketer is stored',
+    $p82Assignments,
+    "/const META_ASSIGNMENT\s*=\s*'sma_customer_primary_marketer';/",
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.2 customer assignment never mutates orders, attribution or commissions',
+    $p82Assignments,
+    '/\b(wp_insert_post|wp_update_post|wp_insert_comment|insertAttribution|insertCommission|delete_post|wp_delete_post)\s*\(/',
+    'commercial/order mutation in assignment',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 customer assignment records actor + timestamp + reason',
+    $p82Assignments,
+    "/'actor'\s*=>\s*\\\$actorId.*?'at'\s*=>\s*\\\$now.*?'reason'\s*=>/s",
+    $failures,
+    $passed
+);
+
+// Read-only by construction: no portal read class may write. Customer
+// contact data is allowed ONLY through the Offline customers() surface;
+// order-object billing/shipping getters remain forbidden everywhere.
+foreach (
+    [
+        'portal REST'   => $p82Controller,
+        'portal data'   => $p82Data,
+        'principal'     => $p82Principals,
+        'identity'      => $p82Identities,
+        'financials'    => $p83Financials,
+    ] as $p82Label => $p82File
+) {
+    assert_not_contains(
+        'P8.2 ' . $p82Label . ' performs no write',
+        $p82File,
+        '/\b(wp_insert_post|wp_update_post|update_post_meta|update_user_meta|delete_post|wp_delete_post)\s*\(/',
+        'write call in a read-only portal class',
+        $failures,
+        $passed
+    );
+}
+assert_not_contains(
+    'P8.2 portal read classes never call WooCommerce order contact getters',
+    $p82Data,
+    '/get_billing_|get_shipping_/',
+    'order contact getter',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 customer contact reads are gated by the Offline access mode',
+    $p82Data,
+    '/allowsContact\s*\(\s*\$userId\s*\)/',
+    $failures,
+    $passed
+);
+check_function(
+    'P8.2 customers resource is Marketer + Offline only and read-only',
+    $p82Controller,
+    'customers',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, 'ROLE_MARKETER')) {
+                return [false, 'customers must require the Marketer identity'];
+            }
+            if (false === strpos($body, 'contactAccess')) {
+                return [false, 'customers must re-check server-side contact access'];
+            }
+            if (false === strpos($body, '403')) {
+                return [false, 'non-Offline marketers must be denied with 403'];
+            }
+            foreach (['wp_insert', 'update_post_meta', 'update_user_meta'] as $forbidden) {
+                if (false !== strpos($body, $forbidden)) {
+                    return [false, "mutation '$forbidden' in a read-only resource"];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+
+// Seven read-only routes plus the portal withdrawals pair (GET list + POST
+// submit, PO decision 2026-12-17) and marketer self-service access mode
+// (POST, PO decision 2026-12-18), all in the existing namespace, all behind
+// the participant transport gate; no vendor product surface.
+check_function(
+    'P8.3 six READABLE portal routes plus the withdrawals submit route exist',
+    $p82Controller,
+    'routeTable',
+    [
+        static function (string $body): array {
+            if (12 !== substr_count($body, "'/portal/")) {
+                return [false, 'expected 12 portal route entries (10 paths, withdrawals GET+POST, verification GET+POST), found ' . substr_count($body, "'/portal/")];
+            }
+            if (9 !== substr_count($body, 'WP_REST_Server::READABLE')) {
+                return [false, 'expected 9 READABLE portal routes'];
+            }
+            if (3 !== substr_count($body, 'WP_REST_Server::CREATABLE')) {
+                return [false, 'expected exactly 3 CREATABLE portal routes (withdrawals submit, marketer access mode, verification submit)'];
+            }
+            foreach (['/portal/context', '/portal/agreements', '/portal/supervision', '/portal/orders', '/portal/customers', '/portal/financials', '/portal/withdrawals', '/portal/marketer/access-mode', '/portal/verification', '/portal/verification/file'] as $path) {
+                if (false === strpos($body, "'" . $path . "'")) {
+                    return [false, $path . ' route missing'];
+                }
+            }
+            if (false !== strpos($body, '/portal/products')) {
+                return [false, 'rejected /portal/products surface present'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);assert_matches(
+    'P8.2 portal routes stay in the existing sma-commercial/v1 namespace',
+    $p82Controller,
+    "/const NAMESPACE_COMMERCIAL\s*=\s*'sma-commercial\/v1';/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.2 every portal route is gated by the participant transport check',
+    $p82Controller,
+    "/'permission_callback'\s*=> \[ \\\$this, 'require_participant' \]/",
+    $failures,
+    $passed
+);
+check_function(
+    'P8.2 orders resource is Marketer-only and read-only',
+    $p82Controller,
+    'orders',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, 'ROLE_MARKETER')) {
+                return [false, 'orders must require the Marketer identity'];
+            }
+            if (false === strpos($body, '403')) {
+                return [false, 'non-marketers must be denied with 403'];
+            }
+            foreach (['wp_insert', 'update_post_meta', 'update_user_meta'] as $forbidden) {
+                if (false !== strpos($body, $forbidden)) {
+                    return [false, "mutation '$forbidden' in a read-only resource"];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+
+// Phase 8.3 — own financial visibility is a read projection over the
+// already-approved P6/P7 records. The durable payable rollup must come
+// from the ONE approved authority; only confirmed terminal payment states
+// may count as "paid"; a cross-Principal span must fail closed.
+assert_matches(
+    'P8.3 payable uses the approved durable settlement rollup',
+    $p83Financials,
+    '/beneficiaryBalanceMinor\s*\(/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.3 paid counts only confirmed terminal payment states',
+    $p83Financials,
+    "/const PAID_STATES\s*=\s*\[\s*SettlementVocabulary::PAY_CONFIRMED_SUCCESS,\s*SettlementVocabulary::PAY_RECONCILED_CLOSED,/",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.3 cross-Principal financial span fails closed',
+    $p83Financials,
+    "/const STATUS_CROSS_PRINCIPAL\s*=\s*'cross_principal_financials';/",
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.3 financial service performs no payment/settlement mutation',
+    $p83Financials,
+    '/\b(insertPayment|dispatchBatch|approveBatch|rejectBatch|reconcilePayment|retryPayment|updateBatchMeta|updatePaymentMeta|updateCommissionMeta)\s*\(/',
+    'financial mutation',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.3 financial service never reads customer contact getters',
+    $p83Financials,
+    '/get_billing_|get_shipping_/',
+    'order contact getter',
+    $failures,
+    $passed
+);
+check_function(
+    'P8.3 financials callback is party-scoped with no request/user parameter',
+    $p82Controller,
+    'financials',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, "\$this->financials->financials( \$guard['identity'], \$guard['principal'] )")) {
+                return [false, 'beneficiary must come from the guarded identity + Principal only'];
+            }
+            foreach (['get_param', 'get_json_params', '$_GET', '$_POST', '$_REQUEST'] as $forbidden) {
+                if (false !== strpos($body, $forbidden)) {
+                    return [false, "request-derived scope '$forbidden' is forbidden"];
+                }
+            }
+            foreach (['wp_insert', 'update_post_meta', 'update_user_meta', 'insertPayment'] as $forbidden) {
+                if (false !== strpos($body, $forbidden)) {
+                    return [false, "mutation '$forbidden' in a read-only resource"];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.3 durable financial provider is wired lazily into the portal',
+    $p82Plugin,
+    "/new Portal\\\\PortalRestController\([\s\S]{0,900}?new FinancialWpDbAdapter\(\)/",
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.3 financial screen performs no mutation or direct network call',
+    $p83Screen,
+    '/method:\s*[\'"]POST|fetch\s*\(/',
+    'direct network/mutation call',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.3 financial screen renders exact decimal strings without float arithmetic',
+    $p83Screen,
+    '/formatDecimalAmount\s*\(/',
+    $failures,
+    $passed
+);
+
+// Phase 8.4 — client own-orders surface (P8-D2).
+//
+// Audience is data-driven (not a capability), every order is re-verified
+// against the authenticated buyer through the accepted 8.1 ownership
+// contract, and the client payload carries no financial/contact field.
+assert_matches(
+    'P8.4 client identity uses its own client role token',
+    $p84Identity,
+    "/const ROLE_CLIENT\s*=\s*'client';/",
+    $failures,
+    $passed
+);
+check_function(
+    'P8.4 client identity excludes administrator, vendor, representative and marketer',
+    $p84Identity,
+    'resolve',
+    [
+        static function (string $body): array {
+            foreach (["'manage_options'", "'synergyAgent'", "'seller'", 'isRepresentative', 'META_MARKETER'] as $needle) {
+                if (false === strpos($body, $needle)) {
+                    return [false, "audience exclusion '$needle' missing"];
+                }
+            }
+            if (false !== strpos($body, 'userCan( $userId, \'edit_posts\' )')) {
+                return [false, 'client identity must not be inferred from a generic capability'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+check_function(
+    'P8.4 order projection is buyer-scoped and re-checks the 8.1 ownership contract',
+    $p84Orders,
+    'orders',
+    [
+        static function (string $body): array {
+            foreach (["'customer' => \$userId", 'RES_CLIENT_ORDER', 'requireResourceOwnership', 'get_customer_id'] as $needle) {
+                if (false === strpos($body, $needle)) {
+                    return [false, "ownership guard '$needle' missing"];
+                }
+            }
+            foreach (['get_billing_', 'get_shipping_', 'insertCommission', 'insertPayment', 'update_post_meta'] as $forbidden) {
+                if (false !== strpos($body, $forbidden)) {
+                    return [false, "forbidden read/write '$forbidden' in the client projection"];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+check_function(
+    'P8.4 attribution status is factual: conflict records excluded, one distinct status only',
+    $p84Orders,
+    'attributionStatus',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, 'KIND_CONFLICT')) {
+                return [false, 'conflict records must be excluded from the client attribution status'];
+            }
+            if (false === strpos($body, 'ATTR_STATUSES')) {
+                return [false, 'only the closed lifecycle vocabulary may be reported'];
+            }
+            if (false === strpos($body, '1 !== count( $statuses )')) {
+                return [false, 'no record / conflicting statuses must produce null'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.4 client route is one READABLE route in the existing namespace',
+    $p84Controller,
+    "/const NAMESPACE_COMMERCIAL\s*=\s*'sma-commercial\/v1';/",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.4 client route path is /portal/client-orders',
+    $p84Controller,
+    "'/portal/client-orders'",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.4 client route is behind the client customer gate',
+    $p84Controller,
+    "[ \$this, 'require_customer' ]",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.4 client route is READABLE only',
+    $p84Controller,
+    'WP_REST_Server::READABLE',
+    $failures,
+    $passed
+);
+check_function(
+    'P8.4 client callback derives scope from the session only',
+    $p84Controller,
+    'client_orders',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, '$this->current_user_id()')) {
+                return [false, 'the buyer must come from the authenticated session'];
+            }
+            if (false === strpos($body, '$this->orders->orders( $identity )')) {
+                return [false, 'the projection must receive only the resolved identity'];
+            }
+            foreach (['get_param', 'get_json_params', '$_GET', '$_POST', '$_REQUEST'] as $forbidden) {
+                if (false !== strpos($body, $forbidden)) {
+                    return [false, "request-derived scope '$forbidden' is forbidden"];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.4 the accepted six-route portal controller never carries the client route',
+    $p82Controller,
+    "/client-orders/",
+    'client route in PortalRestController',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.4 client host uses the neutral synergy-client endpoint',
+    $p84Portal,
+    "/const ENDPOINT\s*=\s*'synergy-client';/",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.4 client host localizes window.smaClientApp',
+    $p84Portal,
+    "const LOCALIZED_VAR = 'smaClientApp';",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.4 client host mounts into its own root node',
+    $p84Portal,
+    "const MOUNT_ID = 'sma-client-root';",
+    $failures,
+    $passed
+);
+assert_order(
+    'P8.4 the representative CTA is deduplicated by the client flag',
+    $p84Dashboard,
+    'ClientPortal::ctaRendered()',
+    "'/account/become-a-representative-section'",
+    $failures,
+    $passed
+);
+assert_order(
+    'P8.4 client host boots after the accepted Representative portal',
+    $p82Plugin,
+    '$this->agentPortal = new Portal\AgentPortal();',
+    '$this->clientPortal = new Portal\ClientPortal();',
+    $failures,
+    $passed
+);
+assert_order(
+    'P8.4 client REST controller registers inside the existing rest_api_init closure',
+    $p82Plugin,
+    '$portal->register_routes();',
+    'new Portal\ClientPortalRestController(',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.4 client assets reuse the portal build with an RTL mirror',
+    $p84Assets,
+    "'/../build/portal-app'",
+    $failures,
+    $passed
+);
+assert_matches(
+    'P8.4 client assets enqueue the RTL mirror on RTL sites',
+    $p84Assets,
+    "/is_rtl\(\)\s*&&\s*'' !== \\\$dist\['rtl_css'\]/",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P8.4 frontend bundle boots the client root',
+    $p84Index,
+    "getElementById('sma-client-root')",
+    $failures,
+    $passed
+);
+foreach ([
+    'client.title',
+    'client.orders.empty',
+    'client.orders.attributionNone',
+    'attributionStatus.attributed',
+] as $clientKey) {
+    assert_contains_text(
+        'P8.4 client i18n key exists in en: ' . $clientKey,
+        $p84En,
+        '"' . $clientKey . '"',
+        $failures,
+        $passed
+    );
+    assert_contains_text(
+        'P8.4 client i18n key exists in fa: ' . $clientKey,
+        $p84Fa,
+        '"' . $clientKey . '"',
+        $failures,
+        $passed
+    );
+}
+
+// Rejected-defect regression: `/me/products` is gone and `/me/agreements`
+// no longer has an administrator-wide branch.
+assert_not_contains(
+    'P8.2 rejected /me/products route stays removed',
+    $p82Commercial,
+    "/'\/me\/products'/",
+    'vendor product route',
+    $failures,
+    $passed
+);
+check_function(
+    'P8.2 my_agreements denies administrators and stays self-scoped',
+    $p82Commercial,
+    'my_agreements',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, 'manage_options')) {
+                return [false, 'administrator branch must be denied explicitly'];
+            }
+            if (false === strpos($body, '403') || false === strpos($body, '401')) {
+                return [false, 'guest (401) and administrator (403) denials required'];
+            }
+            if (false === strpos($body, 'listAgreements( $actorId )')) {
+                return [false, 'agreements must stay scoped to the current actor'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+
+// Boot discipline: the portal is constructed AFTER the commercial boot and
+// outside the kernel service pin (16 services / 4x rest_api_init intact).
+// The portal routes ride the EXISTING rest_api_init closure.
+assert_order(
+    'P8.2 portal wiring sits after commercial_boot, outside the kernel pin',
+    $p82Plugin,
+    '$this->commercial_boot( $kernel );',
+    'new Portal\AgentPortal()',
+    $failures,
+    $passed
+);
+assert_order(
+    'P8.2 portal REST routes register inside the existing rest_api_init closure',
+    $p82Plugin,
+    "add_action( 'rest_api_init', function () use ( \$kernel, \$gateway, \$wiring ) {",
+    'new Portal\PortalRestController(',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P8.2 the rejected VendorPortal host is never wired',
+    $p82Plugin,
+    '/VendorPortal/',
+    'VendorPortal reference',
+    $failures,
+    $passed
+);
+
+/* ------------------------------------------------------------------ */
+// Phase 9 — Central notification system (durable, authorized). This
+// replaces the retired Phase 8.5 display-only projection. The durable
+// subsystem is Principal-scoped, category-restricted and auditable; the
+// existing `GET /portal/notifications` route now serves the read model.
+
+assert_file_absent(
+    'P9 the retired Phase 8.5 display-only service is removed',
+    $p85Service,
+    $failures,
+    $passed
+);
+
+$p9Durable     = __DIR__ . '/../src/Core/Notifications/Durable';
+$p9Service     = $p9Durable . '/NotificationService.php';
+$p9Read        = $p9Durable . '/NotificationServiceReadTrait.php';
+$p9Schema      = $p9Durable . '/NotificationSchemaInstaller.php';
+$p9StoreConfig = $p9Durable . '/WpNotificationStoreConfigTrait.php';
+$p9Retention   = $p9Durable . '/RetentionResolver.php';
+$p9Authorizer  = $p9Durable . '/NotificationAuthorizer.php';
+$p9Runtime     = $p9Durable . '/NotificationRuntime.php';
+$p9AdminApi    = __DIR__ . '/../src/AdminApp/NotificationAdminApi.php';
+$p9VendorCtl   = __DIR__ . '/../src/Portal/VendorNotificationController.php';
+$p9AdminScreen = __DIR__ . '/../frontend-admin/src/features/Notifications.jsx';
+$p9AdminAssets = __DIR__ . '/../src/AdminApp/AdminAppAssets.php';
+
+foreach (
+    [
+        $p9Service,
+        $p9Read,
+        $p9Schema,
+        $p9Retention,
+        $p9Authorizer,
+        $p9Runtime,
+        $p9AdminApi,
+        $p9VendorCtl,
+        $p9AdminScreen,
+    ] as $p9Component
+) {
+    assert_matches(
+        'P9 durable component is present: ' . basename( $p9Component ),
+        $p9Component,
+        '/\S/',
+        $failures,
+        $passed
+    );
+}
+
+assert_matches(
+    'P9 schema installer creates the durable notification tables',
+    $p9Schema,
+    '/CREATE TABLE IF NOT EXISTS \{\$p\}sma_notifications/',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P9 schema quotes the reserved rank column in both level tables',
+    $p9Schema,
+    '/`rank` INT NOT NULL DEFAULT 0/',
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P9 schema contains no unquoted reserved rank column',
+    $p9Schema,
+    "\n\t\t\t\trank INT NOT NULL DEFAULT 0",
+    'rank is a reserved word in MySQL 8+/9 and must be backtick-quoted',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 importance level ordering quotes the reserved rank column',
+    $p9StoreConfig,
+    'ORDER BY `rank` ASC',
+    $failures,
+    $passed
+);
+assert_matches(
+    'P9 admin app enqueues the bundle from the js/ artifact directory',
+    $p9AdminAssets,
+    '/\'js\'\s*=>\s*\$js_path\s*\?\s*\'js\/\'/',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 authorizer requires an explicit Principal association',
+    $p9Authorizer,
+    'isAuthorized',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 authorizer enforces per-category administrator access',
+    $p9Authorizer,
+    'categoryAccess',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 participant reads exclude denied categories server-side',
+    $p9Read,
+    'exclude_categories',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 participant preference writes require a request-scoped validator',
+    $p9Service,
+    'setParticipantValidator',
+    $failures,
+    $passed
+);
+
+assert_matches(
+    'P9 portal controller reuses the existing sma-commercial/v1 namespace',
+    $p85Controller,
+    "/const NAMESPACE_COMMERCIAL\s*=\s*'sma-commercial\/v1';/",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 portal controller keeps the existing durable GET route',
+    $p85Controller,
+    "'/portal/notifications'",
+    $failures,
+    $passed
+);
+check_function(
+    'P9 portal participant routes are authenticated and additive',
+    $p85Controller,
+    'register_routes',
+    [
+        static function (string $body): array {
+            foreach (
+                [
+                    "'/portal/notifications/(?P<id>\\d+)/read'",
+                    "'/portal/notifications/read-all'",
+                    "'/portal/notifications/preferences'",
+                ] as $route
+            ) {
+                if (false === strpos($body, $route)) {
+                    return [false, 'missing scoped participant route ' . $route];
+                }
+            }
+            if (substr_count($body, "'require_participant'") < 4) {
+                return [false, 'every participant route must use the transport gate'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+check_function(
+    'P9 portal controller derives identity and Principal server-side',
+    $p85Controller,
+    'guard',
+    [
+        static function (string $body): array {
+            foreach (['currentUserId()', 'identities->resolve', 'principals->resolve', 'no_identity', '403'] as $needle) {
+                if (false === strpos($body, $needle)) {
+                    return [false, 'guard must include ' . $needle];
+                }
+            }
+            if (false !== strpos($body, 'get_param')) {
+                return [false, 'guard must never derive scope from the request'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+check_function(
+    'P9 portal read applies only server-derived filters',
+    $p85Controller,
+    'notifications',
+    [
+        static function (string $body): array {
+            foreach (['participantNotifications', 'unread_only', 'category_key', 'search'] as $needle) {
+                if (false === strpos($body, $needle)) {
+                    return [false, 'read callback must include ' . $needle];
+                }
+            }
+            if (false !== strpos($body, 'wp_insert') || false !== strpos($body, 'wp_mail')) {
+                return [false, 'read callback must not mutate or deliver'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P9 the accepted six-route portal controller stays six routes',
+    $p82Controller,
+    "/'\/portal\/notifications'/",
+    'notification route added to the accepted controller',
+    $failures,
+    $passed
+);
+check_function(
+    'P9 notifications section is additive to the accepted context sections',
+    $p82Controller,
+    'context',
+    [
+        static function (string $body): array {
+            if (2 !== substr_count($body, "'notifications'")) {
+                return [false, 'notifications must appear in both role section arrays'];
+            }
+            foreach (['dashboard', 'agreements', 'supervision', 'financials'] as $accepted) {
+                if (false === strpos($body, "'" . $accepted . "'")) {
+                    return [false, 'accepted section missing: ' . $accepted];
+                }
+            }
+            if (false === strpos($body, "'orders'") || false === strpos($body, "'legacy'")) {
+                return [false, 'role-specific accepted sections must remain'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+
+assert_order(
+    'P9 durable synthesis wires after the accepted client portal controller',
+    $p82Plugin,
+    '$clientPortal->register_routes();',
+    'NotificationRuntime::service(',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 plugin wires the portal and vendor durable controllers',
+    $p82Plugin,
+    'new Portal\\VendorNotificationController(',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 plugin schedules the durable notification worker',
+    $p82Plugin,
+    "'sma_notifications_worker'",
+    $failures,
+    $passed
+);
+assert_not_contains(
+    'P9 plugin never pre-registers a notification template/trigger/delivery',
+    $p82Plugin,
+    '/Notification(Template|Trigger|Delivery)\s*\(/',
+    'notification registration object',
+    $failures,
+    $passed
+);
+
+check_function(
+    'P9 admin notification transport requires manage_options',
+    $p9AdminApi,
+    'require_admin',
+    [
+        static function (string $body): array {
+            if (false === strpos($body, 'CAP_MANAGE_OPTIONS')) {
+                return [false, 'admin transport must require manage_options'];
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+check_function(
+    'P9 admin notification callbacks revalidate the Principal association',
+    $p9AdminApi,
+    'guard',
+    [
+        static function (string $body): array {
+            foreach (['get_param', 'findByKey', 'isActive', 'adminAuthorized'] as $needle) {
+                if (false === strpos($body, $needle)) {
+                    return [false, 'admin guard must include ' . $needle];
+                }
+            }
+            return [true, ''];
+        },
+    ],
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 admin Principal keys are strictly bounded',
+    $p9AdminApi,
+    'single_vendor:site:',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 vendor inbox supports the Dokan surface',
+    $p9VendorCtl,
+    'Dokan',
+    $failures,
+    $passed
+);
+
+assert_contains_text(
+    'P9 portal screen reads the durable participant projection',
+    $p85Screen,
+    'api.getNotifications(',
+    $failures,
+    $passed
+);
+foreach (['LoadingState', 'ErrorState', 'DeniedState', 'EmptyState', 'markNotificationRead', 'executeNotificationAction', 'updateNotificationPreferences'] as $needle) {
+    assert_contains_text(
+        'P9 portal screen includes ' . $needle,
+        $p85Screen,
+        $needle,
+        $failures,
+        $passed
+    );
+}
+assert_not_contains(
+    'P9 portal screen performs no direct transport or delivery',
+    $p85Screen,
+    '/\bfetch\s*\(|wp_mail|update_user_meta|update_post_meta/',
+    'direct transport/mutation in the screen',
+    $failures,
+    $passed
+);
+foreach (["'/portal/notifications'", "'/portal/notifications/read-all'", "'/portal/notifications/preferences'"] as $route) {
+    assert_contains_text(
+        'P9 api facade exposes ' . $route,
+        $p85Api,
+        $route,
+        $failures,
+        $passed
+    );
+}
+foreach (['markNotificationRead', 'executeNotificationAction', 'updateNotificationPreferences'] as $fn) {
+    assert_contains_text(
+        'P9 api facade exposes ' . $fn,
+        $p85Api,
+        $fn,
+        $failures,
+        $passed
+    );
+}
+assert_contains_text(
+    'P9 portal app renders the notifications section',
+    $p85App,
+    "section === 'notifications'",
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 admin notification list uses the Principal-scoped endpoint',
+    $p9AdminScreen,
+    'useListNotificationsQuery',
+    $failures,
+    $passed
+);
+assert_contains_text(
+    'P9 admin notification list passes the validated Principal explicitly',
+    $p9AdminScreen,
+    'principal: principalKey',
+    $failures,
+    $passed
+);
+foreach (['nav.notifications', 'notifications.title', 'notifications.unreadOnly', 'notifications.preferencesTitle', 'notifications.markAllRead', 'category_notification.orders', 'importance_notification.critical'] as $key) {
+    assert_contains_text(
+        'P9 notification i18n key exists in en: ' . $key,
+        $p85En,
+        '"' . $key . '"',
+        $failures,
+        $passed
+    );
+    assert_contains_text(
+        'P9 notification i18n key exists in fa: ' . $key,
+        $p85Fa,
+        '"' . $key . '"',
+        $failures,
+        $passed
+    );
+}
+
+/* ------------------------------------------------------------------ */
+// Phase 8.6 — hardening. Focused regression for the Offline access-mode
+// localization fix: every approved Marketer access mode must exist in BOTH
+// catalogs so the supervision screen never falls back to a raw token.
+foreach ( ['access.online', 'access.offline'] as $accessKey ) {
+    assert_contains_text(
+        'P8.6 access-mode i18n key exists in en: ' . $accessKey,
+        $p85En,
+        '"' . $accessKey . '"',
+        $failures,
+        $passed
+    );
+    assert_contains_text(
+        'P8.6 access-mode i18n key exists in fa: ' . $accessKey,
+        $p85Fa,
+        '"' . $accessKey . '"',
+        $failures,
+        $passed
+    );
+}
+assert_contains_text(
+    'P8.6 supervision screen translates the access mode (no raw-token fallback)',
+    $p86Supervision,
+    "t('access.' + data.access_mode",
     $failures,
     $passed
 );

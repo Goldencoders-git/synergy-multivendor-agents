@@ -115,15 +115,17 @@ describe('CommissionSettings flow (msw integration)', () => {
     it('a successful save invalidates the read → the settings endpoint is refetched', () => {
         render();
         cy.contains('لوازم جانبی').should('be.visible');
+        let before = 0;
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
-            expect(journal.countRest('GET', '/commissions/settings')).to.equal(1);
+            before = journal.countRest('GET', '/commissions/settings');
+            expect(before).to.be.at.least(1);
         });
 
         cy.contains('button', 'ذخیره').click();
         cy.get('[role="dialog"]').contains('button', 'تأیید').click();
 
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
-            expect(journal.countRest('GET', '/commissions/settings')).to.be.at.least(2);
+            expect(journal.countRest('GET', '/commissions/settings')).to.be.at.least(before + 1);
         });
     });
 

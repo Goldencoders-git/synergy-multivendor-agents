@@ -7,7 +7,11 @@
  * WordPress localization layer.
  */
 
-const STORAGE_KEY = 'smaAdminLanguage';
+/**
+ * The WordPress administration language is the ONLY language source.
+ * There is no in-app override and no localStorage entry: changing the
+ * language means changing the WordPress user/site language.
+ */
 
 /**
  * Reads the effective runtime configuration.
@@ -23,6 +27,9 @@ export function getRuntimeConfig(override) {
         adminAjax: injected.adminAjax || '',
         currencySymbol: injected.currencySymbol || '',
         i18nLanguage: injected.i18nLanguage || '',
+        // 'rtl' | 'ltr' — derived server-side from the same locale.
+        i18nDirection: injected.i18nDirection || '',
+        locale: injected.locale || '',
         adminPageUrl: injected.adminPageUrl || '',
         legacyLinks: injected.legacyLinks || {},
         repAdminNonce: injected.repAdminNonce || '',
@@ -32,11 +39,21 @@ export function getRuntimeConfig(override) {
     };
 }
 
-/** Localized language persistence (best effort). */
+/**
+ * Localized language persistence (best effort).
+ *
+ * NOT used by the application: the administration language comes from
+ * WordPress only. Kept as an exported helper because existing component
+ * tests still exercise it; removing it is a separate, owner-approved
+ * cleanup of those tests.
+ *
+ * @param {String} language
+ * @returns {void}
+ */
 export function persistLanguage(language) {
     try {
         if (typeof window !== 'undefined' && window.localStorage) {
-            window.localStorage.setItem(STORAGE_KEY, language);
+            window.localStorage.setItem('smaAdminLanguage', language);
         }
     } catch (ignored) {
         /* storage unavailable — non-critical */

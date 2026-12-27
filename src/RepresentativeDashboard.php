@@ -21,9 +21,6 @@ class RepresentativeDashboard {
         add_action( 'woocommerce_account_representative_endpoint', [ $this, 'representative_content' ] );
         add_action( 'woocommerce_account_representative-documents_endpoint', [$this, 'representative_documents_content']);
         if(synergy_is_representative_enabled(get_current_user_id())) {
-            add_action('woocommerce_account_representative-withdraw-list_endpoint', [$this, 'representative_withdraw_list_content']);
-            add_action('woocommerce_account_representative-withdraw-archive_endpoint', [$this, 'representative_withdraw_archive_content']);
-            add_action('woocommerce_account_representative-withdraw-new_endpoint', [$this, 'representative_withdraw_new_content']);
             add_action('woocommerce_account_representative-orders_endpoint', [$this, 'representative_orders_content']);
         }
 
@@ -45,10 +42,6 @@ class RepresentativeDashboard {
         if(current_user_can('synergyAgent')) {
             add_rewrite_endpoint('representative', EP_ROOT | EP_PAGES);
             add_rewrite_endpoint('representative-documents', EP_ROOT | EP_PAGES);
-            // van start selling
-            add_rewrite_endpoint('representative-withdraw-list', EP_ROOT | EP_PAGES);
-            add_rewrite_endpoint('representative-withdraw-archive', EP_ROOT | EP_PAGES);
-            add_rewrite_endpoint('representative-withdraw-new', EP_ROOT | EP_PAGES);
             add_rewrite_endpoint('representative-orders', EP_ROOT | EP_PAGES);
         }
 
@@ -71,9 +64,6 @@ class RepresentativeDashboard {
                 'representative' => __('Representative Dashboard', 'synergy-ma-trans'),
                 'representative-documents' => __('Representative Documents', 'synergy-ma-trans')
             ];
-            if(synergy_is_representative_enabled(get_current_user_id())){
-                $my_items['representative-withdraw-new'] = __('Withdraw request', 'synergy-ma-trans');
-            }
             $my_items = array_slice($items, 0, 0, true) +
                 $my_items +
                 array_slice($items, 0, count($items), true);
@@ -86,9 +76,6 @@ class RepresentativeDashboard {
 
     function synergy_representative_query_vars( $vars ) {
         if(synergy_is_representative_enabled(get_current_user_id())){
-            $vars[] = 'representative/withdraw/archive';
-            $vars[] = 'representative/withdraw/list';
-            $vars[] = 'representative/withdraw/new';
             $vars[] = 'representative/orders';
             $vars[] = 'representative';
             $vars[] = 'representative-documents';
@@ -116,20 +103,8 @@ class RepresentativeDashboard {
         //synergy_representative_get_template( '_transaction_edit' );
     }
 
-    public function representative_withdraw_list_content() {
-        synergy_representative_get_template( 'representative-withdraw-list' );
-    }
-
-    public function representative_withdraw_new_content() {
-        synergy_representative_get_template( 'representative-withdraw-new' );
-    }
-
     public function representative_orders_content() {
         synergy_representative_get_template( 'representative-orders' );
-    }
-
-    public function representative_withdraw_archive_content() {
-        synergy_representative_get_template( 'representative-withdraw-archive' );
     }
 
     /**
@@ -144,21 +119,6 @@ class RepresentativeDashboard {
                     'url' => wc_get_account_endpoint_url('representative-orders'),
                     'icon' => '<i class="fas fa-external-link-alt"></i>',
                     'title' => __('Orders', 'synergy-ma-trans')
-                ],
-                'withdarw-list' => [
-                    'url' => wc_get_account_endpoint_url('representative-withdraw-list'),
-                    'icon' => '<i class="fas fa-external-link-alt"></i>',
-                    'title' => __('Withdraw List', 'synergy-ma-trans')
-                ],
-                'withdarw-archive' => [
-                    'url' => wc_get_account_endpoint_url('representative-withdraw-archive'),
-                    'icon' => '<i class="fas fa-external-link-alt"></i>',
-                    'title' => __('Withdraw Archive', 'synergy-ma-trans')
-                ],
-                'withdraw-new' => [
-                    'url' => wc_get_account_endpoint_url('representative-withdraw-new'),
-                    'icon' => '<i class="fas fa-external-link-alt"></i>',
-                    'title' => __('Withdraw Request', 'synergy-ma-trans')
                 ],
         ];
         if (synergy_is_user_representative( $user_id )){ ?>
@@ -196,6 +156,13 @@ class RepresentativeDashboard {
      * @return void
      */
     public function render_become_a_representative_section() {
+        // Phase 8.4: the client section prints the SAME CTA template.
+        // Suppress the duplicate legacy render on this request only.
+        if ( class_exists( __NAMESPACE__ . '\\Portal\\ClientPortal' )
+            && \SMA\Portal\ClientPortal::ctaRendered() ) {
+            return;
+        }
+
         // If user is already a seller or representative.
         $user_id = get_current_user_id();
         if ( synergy_is_user_seller( $user_id ) || synergy_is_user_representative( $user_id ) || synergy_is_user_representative_active( $user_id ) ) {

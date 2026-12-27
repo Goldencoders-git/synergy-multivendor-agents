@@ -1,0 +1,39 @@
+WP10-4 runtime baseline (UTC 2026-12-24T15:32:02Z)
+--- php/wordpress ---
+wp=7.2
+db_option=64486
+wp_db_version=64486
+mysql=9.1.0
+wc=10.4.5
+dokan=5.3.11
+plugin=1.0.1
+hpos_enabled=yes
+hpos_created=yes
+hpos_sync=no
+active_plugins=dokan-lite/dokan.php,fakerpress/fakerpress.php,synergy-multivendor-agents/synergy-multivendor-agents.php,synergy-order-rules/synergy-order-rules.php,synergy-role-manager/synergy-role-manager.php,synergy-test/synergy-test.php,woocommerce/woocommerce.php,wp-rule-test-page/wp-rule-test-page.php
+mock_gateway=false
+callback_secret=false
+test_script=false
+sellers=3
+--- tooling ---
+php_cli=8.2.27
+php74=7.4.33
+v26.13.1
+12.2.2
+Cypress package version: 15.17.0
+Cypress binary version: 15.17.0
+Electron version: 37.6.0
+Bundled Node version:
+22.19.0
+PHPUnit 9.6.38 by Sebastian Bergmann and contributors.
+
+D:\wamp64\bin\mysql\mysql9.1.0\bin\mysql.exe  Ver 9.1.0 for Win64 on x86_64 (MySQL Community Server - GPL)
+--- web headers ---
+HTTP/1.1 200 OK
+Server: Apache/2.4.62 (Win64) PHP/8.2.27 mod_fcgid/2.3.10-dev
+X-Powered-By: PHP/8.2.27
+--- health ---
+home=200
+rest=200
+maintenance=no
+D:              175G  155G   21G  89% /d

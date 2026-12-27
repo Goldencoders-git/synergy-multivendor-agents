@@ -31,15 +31,16 @@ describe('features/ProductsPage bot flag (cypress component)', () => {
 
     it('toggling writes the updateproductbybot contract with the flipped flag', () => {
         cy.intercept('GET', `${REST_ROOT}/products*`, { statusCode: 200, body: { items: PRODUCTS, total: PRODUCTS.length } }).as('products');
-        cy.intercept('GET', `${REST_SYNERGY}/updateproductbybot*`, { statusCode: 200, body: { status: 'success', message: 'bot updated' } }).as('botWrite');
+        cy.intercept('POST', `${REST_SYNERGY}/updateproductbybot`, { statusCode: 200, body: { status: 'success', message: 'bot updated' } }).as('botWrite');
         mountWithProviders(<ProductsPage />);
         cy.wait('@products');
         // 9002 renders OFF ('0') after the D-4 fix → clicking enables the bot
         cy.get('[role="grid"] .MuiSwitch-input').eq(1).click();
         cy.wait('@botWrite').then((interception) => {
+            expect(interception.request.method).to.eq('POST');
             expect(interception.request.url).to.include('updateproductbybot');
-            expect(interception.request.url).to.include('id=9002');
-            expect(interception.request.url).to.include('update_by_bot=1');
+            // D-08: the write payload is a JSON body, not query params
+            expect(interception.request.body).to.deep.eq({ id: '9002', update_by_bot: '1' });
         });
     });
 });

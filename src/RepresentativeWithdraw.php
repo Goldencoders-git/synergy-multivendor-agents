@@ -21,8 +21,6 @@ class RepresentativeWithdraw
         add_action( 'save_post', [$this, 'save_representative_withdraw_meta_data'] );
         add_action( 'admin_post_admin_representative_withdraw_submit', [$this, 'admin_representative_withdraw_submit'] );
         add_action( 'admin_post_admin_representative_withdraw_delete', [$this, 'admin_representative_withdraw_delete'] );
-        add_action( 'admin_post_representative_withdraw_submit', [$this, 'representative_withdraw_submit'] );
-        add_action( 'admin_post_representative_withdraw_delete', [$this, 'representative_withdraw_delete'] );
         //add_action( 'admin_post_nopriv_wp_meetings_submit', [$this, 'wp_meetings_submit'] );
     }
 
@@ -197,12 +195,20 @@ class RepresentativeWithdraw
             $errors->add('submit', __('Please fill up security correctly !', 'synergy-ma-trans'));
         }
 
-        if(!isset($data['amount']) || empty($data['amount']))
+        // P7.5-S5: the amount must be a scalar numeric value BEFORE any
+        // numeric comparison. Pre-fix, numericity was never checked: on
+        // PHP 7.4 a non-numeric amount was silently accepted (implicit
+        // coercion → 0) and stored as withdraw meta (a later fatal for
+        // number_format() on PHP 8 pages); on PHP 8 rejection was only
+        // accidental string-comparison semantics. Legitimate behavior is
+        // preserved: empty/'0' amounts stay rejected, numeric amounts are
+        // compared to the representative balance exactly as before.
+        $wd_amount = isset( $data['amount'] ) && is_scalar( $data['amount'] ) ? (string) $data['amount'] : '';
+        if ( empty( $wd_amount ) || ! is_numeric( $wd_amount ) )
         {
             $errors->add('amount', __('Please fill up amount correctly !', 'synergy-ma-trans'));
         }
-
-        if($data['amount'] > get_representative_remain(get_current_user_id()))
+        elseif ( $wd_amount > get_representative_remain(get_current_user_id()) )
         {
             $errors->add('amount', __('Your request is more than your balance!', 'synergy-ma-trans'));
         }
@@ -239,7 +245,7 @@ class RepresentativeWithdraw
         // either/or check.
         $admin_wd_nonce = isset( $_POST['synergy_representative_withdraw_nonce'] ) ? sanitize_key( wp_unslash( (string) $_POST['synergy_representative_withdraw_nonce'] ) ) : '';
         if ( '' === $admin_wd_nonce || ! wp_verify_nonce( $admin_wd_nonce, 'synergy_representative_withdraw_nonce' ) ) {
-            $form_url_error = esc_url_raw( wp_unslash( admin_url('admin.php?page=representatives-withdraw-edit') ) );
+            $form_url_error = esc_url_raw( wp_unslash( admin_url('admin.php?page=representatives-withdraw&action=edit') ) );
             $status = 'error';
             add_action('admin_notices', [$this, 'representative_withdraw_submit_error_notice'], 999);
             wp_safe_redirect(
@@ -251,7 +257,7 @@ class RepresentativeWithdraw
         }
 
         $admin_wd_id = ( isset( $_POST['synergy-representative-withdraw'] ) && is_array( $_POST['synergy-representative-withdraw'] ) && isset( $_POST['synergy-representative-withdraw']['id'] ) ) ? (string) $_POST['synergy-representative-withdraw']['id'] : '';
-        $form_url = esc_url_raw( wp_unslash( admin_url('admin.php?page=representatives-withdraw-edit&wid='. $admin_wd_id) ) );
+        $form_url = esc_url_raw( wp_unslash( admin_url('admin.php?page=representatives-withdraw&action=edit&wid='. $admin_wd_id) ) );
         $list_url = $admin_wd_list_url;
         $data = $_POST['synergy-representative-withdraw'];
         if(is_string($data)) {
@@ -373,165 +379,4 @@ class RepresentativeWithdraw
 
     }
 
-    function representative_withdraw_submit(){
-
-        global $wpdb;
-
-        //var_dump($_POST);wp_die();
-
-        $form_url = wc_get_account_endpoint_url('representative-withdraw-new');
-        $list_url = wc_get_account_endpoint_url('representative-withdraw-list');
-        // REP-WD-1 (Phase 1.5, step 7): replace the broken
-        // `!isset() && !wp_verify_nonce()` gate (which accepted any
-        // present-but-invalid nonce) with a correct either/or check.
-        $front_wd_nonce = isset( $_POST['synergy_new_withdraw_request_nonce'] ) ? sanitize_key( wp_unslash( (string) $_POST['synergy_new_withdraw_request_nonce'] ) ) : '';
-        if ( '' === $front_wd_nonce || ! wp_verify_nonce( $front_wd_nonce, 'synergy_new_withdraw_request_nonce' ) ) {
-            $status = 'error';
-            add_action('admin_notices', [$this, 'representative_withdraw_submit_error_notice'], 999);
-            wp_safe_redirect(
-                esc_url_raw(
-                    add_query_arg( 'result', $status, $form_url )
-                )
-            );
-            exit();
-        }
-        $data = $_POST['synergy-representative-withdraw'];
-        if(is_string($data)) {
-            parse_str($_POST['synergy-representative-withdraw'], $data);
-        }
-        // REP-WD-1: the my-account withdraw form is strictly insert-only
-        // (templates/representative-withdraw-new.php never sends an id); any
-        // caller-supplied id is rejected with no write so the former
-        // wp_update_post-on-arbitrary-post primitive cannot be revived via
-        // this endpoint either.
-        if ( isset( $data['id'] ) && '' !== (string) $data['id'] ) {
-            $status = 'error';
-            add_action('admin_notices', [$this, 'representative_withdraw_submit_error_notice'], 999);
-            wp_safe_redirect(
-                esc_url_raw(
-                    add_query_arg( 'result', $status, $form_url )
-                )
-            );
-            exit();
-        }
-        $errors = $this->check_synergy_representative_withdraw($data );
-
-        //var_dump($list_url);wp_die();
-        //var_dump($_POST);wp_die();
-
-
-        if (!$errors->has_errors()) {
-
-            $title = __('Withdraw request','synergy-ma-trans');
-            $content = __('Withdraw request','synergy-ma-trans');
-            //var_dump($data);die();
-            // REP-WD-1: the my-account withdraw form is strictly insert-only
-            // (templates/representative-withdraw-new.php never sends an id);
-            // the former caller-supplied-id branch performed wp_update_post
-            // on an ARBITRARY post id of any type and attached withdraw meta
-            // to it — removed.
-            $wordpress_post = array(
-                'post_title'   => $title,
-                'post_content' => $content,
-                'post_status'  => 'publish',
-                'post_type'    => 'rep_withdraw_type'
-            );
-            $postId = wp_insert_post( $wordpress_post, $errors);
-            if($data['amount']) {
-                update_post_meta($postId, 'representative_withdraw_amount', sanitize_text_field($data['amount']));
-            }
-            update_post_meta($postId, 'representative_withdraw_user', get_current_user_id());
-            update_post_meta($postId, 'representative_withdraw_status', 1);
-
-            if($data['description']) {
-                update_post_meta($postId, 'representative_withdraw_description', sanitize_text_field($data['description']));
-            }
-
-            // code
-
-            $status = 'success';
-
-            wp_safe_redirect(
-                esc_url_raw(
-                    add_query_arg( 'result', $status, $list_url )
-                )
-            );
-
-            exit();
-
-        }
-
-        wp_safe_redirect(
-            esc_url_raw(add_query_arg( 'results', $errors, add_query_arg( 'result', 'error', $form_url ) ))
-        );
-        exit();
-
-    }
-
-    function representative_withdraw_delete(){
-        $list_url = wc_get_account_endpoint_url('representative-withdraw-list');
-        // REP-WD-1 (Phase 1.5, step 7): replace the broken
-        // `!isset() && !wp_verify_nonce()` gate (which accepted any
-        // present-but-invalid nonce) with a correct either/or check.
-        $front_wd_delete_nonce = isset( $_POST['synergy_representative_withdraw_nonce'] ) ? sanitize_key( wp_unslash( (string) $_POST['synergy_representative_withdraw_nonce'] ) ) : '';
-        if ( '' === $front_wd_delete_nonce || ! wp_verify_nonce( $front_wd_delete_nonce, 'synergy_representative_withdraw_nonce' ) ) {
-            $status = 'error';
-            add_action('admin_notices', [$this, 'representative_withdraw_submit_error_notice'], 999);
-            wp_safe_redirect(
-                esc_url_raw(
-                    add_query_arg( 'result', $status, $list_url )
-                )
-            );
-            exit();
-        }
-        if (isset($_POST['synergy-representative-withdraw-delete']) && is_array($_POST['synergy-representative-withdraw-delete']) && isset($_POST['synergy-representative-withdraw-delete']['id']) && is_numeric($_POST['synergy-representative-withdraw-delete']['id'])) {
-
-            $id = absint($_POST['synergy-representative-withdraw-delete']['id']);
-
-            // REP-WD-1: the my-account withdraw list submits deletes ONLY
-            // for the current user's own pending (status 1) rep_withdraw_type
-            // records (templates/representative-withdraw-list.php renders the
-            // delete button only for those rows, author => current user).
-            // Previously ANY post id could be deleted here — the target is
-            // now verified as an own pending withdraw record before any
-            // meta or post deletion.
-            $front_wd_target = get_post( $id );
-            $front_wd_status = ( false !== $front_wd_target ) ? get_post_meta( $id, 'representative_withdraw_status', true ) : '';
-            $front_wd_allowed = ( false !== $front_wd_target
-                && 'rep_withdraw_type' === $front_wd_target->post_type
-                && (int) $front_wd_target->post_author === get_current_user_id()
-                && '1' === (string) $front_wd_status );
-            if ( ! $front_wd_allowed ) {
-                $status = 'error';
-                add_action('admin_notices', [$this, 'representative_withdraw_submit_error_notice'], 999);
-                wp_safe_redirect(
-                    esc_url_raw(
-                        add_query_arg( 'result', $status, $list_url )
-                    )
-                );
-                exit();
-            }
-
-            $metas = get_post_meta($id);
-            foreach ($metas as $key => $val) {
-                delete_post_meta($id, $key);
-            }
-
-            wp_delete_post($id);
-        }
-
-
-
-        wp_safe_redirect(
-            esc_url_raw(
-                add_query_arg('result', 'success', $list_url)
-            )
-        );
-
-
-        exit();
-    }
-	
 }
-
-

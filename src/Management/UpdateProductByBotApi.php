@@ -21,6 +21,7 @@ use WP_REST_Server;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_Error;
+use stdClass;
 
 /**
  * Class UpdateProductByBotApi.
@@ -59,6 +60,33 @@ class UpdateProductByBotApi {
             '/updateproductbybot',
             [
                 'methods'             => WP_REST_Server::READABLE,
+                'callback'            => [ $this, 'get_items' ],
+                'permission_callback' => [ $this, 'check_permission' ],
+                'args'                => [
+                    'id' => [
+                        'required'          => true,
+                        'type'              => 'string',
+                        'description'       => esc_html__( 'ID', 'synergy-ma-trans' ),
+                        'sanitize_callback' => 'sanitize_text_field',
+                    ],
+                    'update_by_bot' => [
+                        'required'          => false,
+                        'type'              => 'string',
+                        'description'       => esc_html__( 'Update by bot', 'synergy-ma-trans' ),
+                        'sanitize_callback' => 'sanitize_text_field',
+                    ],
+                ],
+            ]
+        );
+
+        // D-08: canonical state-changing POST route (JSON body). The legacy
+        // GET route above is kept for existing consumers; both use the same
+        // callback, permission gate, argument validation and handler.
+        register_rest_route(
+            'synergy/v1',
+            '/updateproductbybot',
+            [
+                'methods'             => WP_REST_Server::CREATABLE,
                 'callback'            => [ $this, 'get_items' ],
                 'permission_callback' => [ $this, 'check_permission' ],
                 'args'                => [
@@ -118,7 +146,7 @@ class UpdateProductByBotApi {
      *
      * @return WP_REST_Response|WP_Error
      */
-    public function get_items( WP_REST_Request $request ): WP_REST_Response {
+    public function get_items( WP_REST_Request $request ) {
         $raw_id = $request->get_param( 'id' );
 
         $id = $this->parse_product_id( $raw_id );

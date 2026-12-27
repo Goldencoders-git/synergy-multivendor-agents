@@ -1,0 +1,2 @@
+Bounded debug.log extract (last 400 KB; UTC 2026-12-25T16:21:03Z)
+extract_done=1

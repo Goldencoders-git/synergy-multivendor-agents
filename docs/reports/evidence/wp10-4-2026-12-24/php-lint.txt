@@ -1,0 +1,8 @@
+PHP lint (UTC 2026-12-24T15:32:43Z)
+No syntax errors detected in src/Management/UpdateProductApi.php
+No syntax errors detected in src/Management/UpdateProductByBotApi.php
+No syntax errors detected in tests/live/product-write-fixture.php
+No syntax errors detected in src/Management/UpdateProductApi.php
+No syntax errors detected in src/Management/UpdateProductByBotApi.php
+No syntax errors detected in tests/live/product-write-fixture.php
+node_check_spec02=OK

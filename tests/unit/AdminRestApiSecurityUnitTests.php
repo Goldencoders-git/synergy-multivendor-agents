@@ -144,6 +144,23 @@ final class AdminRestApiSecurityUnitTests {
 		}
 	}
 
+	public function test_validate_withdraw_filter_status_allows_zero_for_the_list_but_nothing_else() {
+		$this->reset();
+		$api = $this->api();
+		if ( ! method_exists( $api, 'validate_withdraw_filter_status' ) ) {
+			self::assert( false, 'validate_withdraw_filter_status must exist (list status=0 must not 400)' );
+		}
+		foreach ( [ 0, 1, 2, 3, 4 ] as $legal ) {
+			self::assert( true === $api->validate_withdraw_filter_status( $legal ), "list status $legal must validate" );
+		}
+		foreach ( [ 5, -1, '1.5', '01', 'all', null, true, [ 0 ], new \stdClass() ] as $illegal ) {
+			self::assert( false === $api->validate_withdraw_filter_status( $illegal ), 'list status ' . json_encode( $illegal ) . ' must NOT validate' );
+		}
+
+		// The write endpoint remains strict: 0 is never a writable status.
+		self::assert( false === $api->validate_withdraw_status( 0 ), 'write status 0 must stay rejected' );
+	}
+
 	public function test_set_withdraw_status_rejects_unknown_target_with_404_and_no_write() {
 		$this->reset();
 		$GLOBALS['sma_admin_sim']['logged_in'] = true;
@@ -178,12 +195,22 @@ final class AdminRestApiSecurityUnitTests {
 		self::assertSame( 55, $payload['id'], 'echoed id' );
 		self::assertSame( 3, $payload['status'], 'echoed status' );
 		self::assertSame( 'Paid', $payload['label'], 'authoritative label' );
-		self::assertSame( 1, count( $GLOBALS['sma_admin_sim']['meta_writes'] ), 'exactly one write' );
+		$writes = $GLOBALS['sma_admin_sim']['meta_writes'];
+		$keys   = array_map( static function ( $write ) { return $write['key']; }, $writes );
 		self::assertSame(
-			[ 'post_id' => 55, 'key' => 'representative_withdraw_status', 'value' => 3 ],
-			$GLOBALS['sma_admin_sim']['meta_writes'][0],
-			'the meta write must target representative_withdraw_status only'
+			[ 'representative_withdraw_status', 'representative_withdraw_decided_by', 'representative_withdraw_decided_at' ],
+			$keys,
+			'the decision writes the status and the decision metadata only (PO-WITHDRAWAL-01)'
 		);
+		self::assertSame( [ 'post_id' => 55, 'key' => 'representative_withdraw_status', 'value' => 3 ], $writes[0], 'status write' );
+		self::assertSame( 0, $writes[1]['value'], 'deciding administrator id' );
+		self::assert( is_string( $writes[2]['value'] ) && '' !== $writes[2]['value'], 'decision time is stored' );
+		foreach ( $keys as $key ) {
+			self::assert(
+				false === strpos( $key, 'amount' ) && false === strpos( $key, 'user' ) && false === strpos( $key, 'description' ),
+				'no immutable field is written: ' . $key
+			);
+		}
 	}
 
 	public function test_set_withdraw_status_rejects_invalid_status_before_any_write() {

@@ -24,10 +24,6 @@ if(current_user_can('synergyAgent')){
             <?php //echo synergy_calculator_get_new_icon() ?>
             <?php _e( 'Orders', 'synergy-ma-trans' ); ?>
         </a>
-        <a title="<?php echo __('Withdraw List', 'synergy-ma-trans')?>" href="<?php echo wc_get_account_endpoint_url('representative-withdraw-list') ?>" class="btn btn-success text-light btn-sm me-1 mb-1">
-            <?php //echo synergy_calculator_get_new_icon() ?>
-            <?php _e( 'Withdraw List', 'synergy-ma-trans' ); ?>
-        </a>
     </div>
 
 <div class="mb-2 pb-2">

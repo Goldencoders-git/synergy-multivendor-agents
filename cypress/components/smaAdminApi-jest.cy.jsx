@@ -140,7 +140,9 @@ describe('smaAdminApi integration (msw)', () => {
             expect(data).to.deep.equal({ success: true, id: 57, status: 4 });
             expect(post.method).to.equal('POST');
             expect(post.pathname).to.equal(REST_ROOT_PATH + '/withdraws/57/status');
-            expect(post.body).to.deep.equal({ status: 4 });
+            // PO-WITHDRAWAL-01: the decision carries an optional reason and
+            // never an amount or an owner.
+            expect(post.body).to.deep.equal({ status: 4, reason: '' });
             expect(post.headers['x-wp-nonce']).to.equal(REST_NONCE);
         });
     });
@@ -184,34 +186,45 @@ describe('smaAdminApi integration (msw)', () => {
         });
     });
 
-    it('updateProduct uses the Phase-1 GET contract with stringified params', () => {
+    it('updateProduct uses the D-08 POST JSON contract with stringified values', () => {
         read('updateProduct', { id: 9001, price: 39000000, salePrice: '', inStock: true }).then(({ data }) => {
             const entry = firstEntry();
             expect(data.status).to.equal('success');
-            expect(entry.method).to.equal('GET');
+            expect(entry.method).to.equal('POST');
             expect(entry.pathname).to.equal(REST_SYNERGY_PATH + '/updateproduct');
             // sale_price empty → omitted (contract value handled upstream)
-            expect(entry.search).to.include({ id: '9001', price: '39000000', is_in_stock: '1' });
-            expect(entry.search).to.not.have.property('sale_price');
+            expect(entry.body).to.deep.equal({ id: '9001', price: '39000000', is_in_stock: '1' });
+            expect(entry.body).to.not.have.property('sale_price');
             expect(entry.headers['x-wp-nonce']).to.equal(REST_NONCE);
         });
     });
 
-    it('updateProduct includes sale_price when provided (+ contract cache-buster t)', () => {
+    it('updateProduct includes sale_price when provided in the POST JSON body', () => {
         read('updateProduct', { id: 9002, price: 17500000, salePrice: 16500000, inStock: false }).then(() => {
-            const search = firstEntry().search;
-            // the `t` cache-buster is part of the Phase-1 contract (GET request)
-            expect(search.t).to.match(/^\d+$/);
-            expect([search.id, search.price, search.sale_price, search.is_in_stock]).to.deep.equal([
-                '9002', '17500000', '16500000', '0',
-            ]);
+            const entry = firstEntry();
+            expect(entry.method).to.equal('POST');
+            expect(entry.search).to.deep.equal({});
+            expect(entry.body).to.deep.equal({
+                id: '9002', price: '17500000', sale_price: '16500000', is_in_stock: '0',
+            });
         });
     });
 
-    it('updateProductByBot sends the enable flag as 1/0 on the bot contract', () => {
+    it('updateProductByBot sends the enable flag as 1/0 in the POST JSON body', () => {
         read('updateProductByBot', { id: 9002, enable: true }).then(() => {
-            expect(firstEntry().pathname).to.equal(REST_SYNERGY_PATH + '/updateproductbybot');
-            expect(firstEntry().search).to.deep.equal({ id: '9002', update_by_bot: '1' });
+            const entry = firstEntry();
+            expect(entry.method).to.equal('POST');
+            expect(entry.pathname).to.equal(REST_SYNERGY_PATH + '/updateproductbybot');
+            expect(entry.search).to.deep.equal({});
+            expect(entry.body).to.deep.equal({ id: '9002', update_by_bot: '1' });
+        });
+    });
+
+    it('updateProductByBot sends the disable flag as 0 in the POST JSON body', () => {
+        read('updateProductByBot', { id: 9002, enable: false }).then(() => {
+            const entry = firstEntry();
+            expect(entry.method).to.equal('POST');
+            expect(entry.body).to.deep.equal({ id: '9002', update_by_bot: '0' });
         });
     });
 

@@ -1,0 +1,43 @@
+Candidate identity verification (UTC 2026-12-24T15:36:08Z)
+--- WP10-3 source manifest check (402 files) ---
+src/Management/UpdateProductApi.php: FAILED
+src/Management/UpdateProductByBotApi.php: FAILED
+sha256sum: WARNING: 2 computed checksums did NOT match
+manifest_rc=1
+ok_count=400
+--- corrective changed-file hashes ---
+src/Management/UpdateProductApi.php: OK
+src/Management/UpdateProductByBotApi.php: OK
+cypress/e2e/02-manager-flows.spec.cy.js: OK
+tests/live/product-write-fixture.php: OK
+rc=0
+--- WP10-3 build artifact/package hashes ---
+build/admin-app/js/sma-admin.d2309fb7ebb0daf2072c.js: OK
+build/admin-app/css/sma-admin.68c109773bf6fa669c9b.css: OK
+build/admin-app/css/sma-admin.rtl.css: OK
+build/portal-app/js/sma-portal.fcf0737935e07ee90864.js: OK
+build/portal-app/css/sma-portal.b1c51be749a1c17075c2.css: OK
+build/portal-app/css/sma-portal.rtl.css: OK
+synergy-multivendor-agents.php: OK
+package.json: OK
+composer.json: OK
+composer.lock: OK
+package-lock.json: OK
+webpack.config.js: OK
+rc=0
+--- changed source files between WP10-3 candidate and final candidate ---
+363,364c363,364
+< 75c3c39d9183d0fca1d55abffda4bc0ed86d0b7b901d1899920247fc29fb0aa4
+< 91c23a55ed8110ba1542fd23041123a654213ab67ad5b1469a370cf465f0eae2
+---
+> 1bc74a00da13d5d55d4825f8c908b677889022be13745d3ee5a91bc56a857d7e
+> 37abb0ab2e5365f4f7530510d2c046784eb9fe12983dd2245ed94707b62faef8
+*src/Management/UpdateProductApi.php old=75c3c39d9183d0fca1d55abffda4bc0ed86d0b7b901d1899920247fc29fb0aa4 new=1bc74a00da13d5d55d4825f8c908b677889022be13745d3ee5a91bc56a857d7e
+*src/Management/UpdateProductByBotApi.php old=91c23a55ed8110ba1542fd23041123a654213ab67ad5b1469a370cf465f0eae2 new=37abb0ab2e5365f4f7530510d2c046784eb9fe12983dd2245ed94707b62faef8
+--- final manifest check ---
+402
+final_manifest_entries=402
+--- plugin/package version ---
+13: * Version:           1.0.1
+14: * Requires at least: 5.2
+15: * Requires PHP:      7.4

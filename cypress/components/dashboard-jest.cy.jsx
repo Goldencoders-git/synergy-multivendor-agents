@@ -90,7 +90,9 @@ describe('Dashboard (msw integration)', () => {
             body: { code: 'rest_cookie_invalid_nonce', message: 'Cookie nonce is invalid.' },
         };
         render();
-        cy.contains('Cookie nonce is invalid.').should('be.visible');
+        // ErrorState's documented security contract: ANY 401 renders the
+        // session-expired guidance, never the raw server message.
+        cy.contains('نشست شما منقضی شده است').should('be.visible');
         cy.wrap(null, { log: false, timeout: 5000 }).should(() => {
             expect(journal.countRest('GET', '/stats/dashboard')).to.equal(1);
         });

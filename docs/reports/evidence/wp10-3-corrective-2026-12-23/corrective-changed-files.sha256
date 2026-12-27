@@ -1,0 +1,4 @@
+1bc74a00da13d5d55d4825f8c908b677889022be13745d3ee5a91bc56a857d7e *src/Management/UpdateProductApi.php
+37abb0ab2e5365f4f7530510d2c046784eb9fe12983dd2245ed94707b62faef8 *src/Management/UpdateProductByBotApi.php
+bfd338f0ccb239e2993c927b4fa0b26a969323338feea3d8d21f76286780cd63 *cypress/e2e/02-manager-flows.spec.cy.js
+2609ba02f1410cb858f73a7655a7bc91331ebb9254c4184f0d356aa585e306fe *tests/live/product-write-fixture.php

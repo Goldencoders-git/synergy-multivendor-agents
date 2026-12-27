@@ -1,0 +1,30 @@
+WP10-4 test results reconciliation (UTC 2026-12-24T15:39:48Z)
+--- Final candidate delta versus WP10-2 full-run candidate ---
+WP10-3 402-file manifest: 400/402 OK; only changed files:
+  src/Management/UpdateProductApi.php
+  src/Management/UpdateProductByBotApi.php
+Build artifacts/package/config: 12/12 OK (unchanged since WP10-2/WP10-3).
+Corrective changed files (endpoints, Spec 02, product-write fixture): 4/4 OK.
+Spec 02 test count changed from 5 (WP10-2 full run) to 9 (final candidate).
+Final candidate full-suite total if rerun would differ from WP10-2 193 tests; no full-suite rerun was performed.
+--- Reused evidence ---
+WP10-2 full run: 45 specs, 193 tests, 189 passed, 0 failed, 4 pending (spec 16 Dokan absent), 0 skipped, exit 0, 1:07:09 (2026-12-22T22:37:23Z-23:46:33Z).
+Corrective Spec 02 (final candidate): 9 tests, 9 passed, 0 failed, 0 pending, 0 skipped, exit 0, 6:39.
+Corrective Spec 03+08 (final candidate): 5 tests, 5 passed, exit 0, 0:43.
+Corrective live curl verification (final candidate): both endpoints 200 JSON success with persisted state; invalid 400/404; guest 401; subscriber 403; no state change.
+Corrective unit/static gates: validation 18/18 both runtimes; admin REST 20/20; Dokan adapter 5/5; static harness 745 both.
+--- WP10-4 final candidate checks ---
+All PHP unit runners (PHP 8.2.27): TOTAL=46 FAIL=0.
+Static harness: 745 assertions passed on PHP 8.2.27 and 7.4.33 (exit 0).
+PHPUnit unit mode: OK (18 tests, 18 assertions); integration default mode: 34 skipped (BLOCKED).
+PHP lint changed PHP files + fixture: no syntax errors on 8.2.27 and 7.4.33; node --check Spec 02 OK.
+Read-only DB probe: journal 122 entries/244 lines balanced 3050.000000/3050.000000; 0 defects; sequence 122; table checks OK; Principals 4, admin associations 2, audit 14.
+Unauthenticated REST probes: 401 on admin stats/dashboard, representatives, help, commercial modules, portal context, portal help, client help.
+Runtime baseline: WP 7.2/64486, WC 10.4.5, Dokan 5.3.11, MySQL 9.1.0, HPOS yes/yes/no, PHP 8.2.27 CLI+web/7.4.33, Node 26.13.1, npm 12.2.2, Cypress 15.17.0, PHPUnit 9.6.38.
+--- Not executed / blocked ---
+Full 45-spec Cypress rerun on final candidate: NOT EXECUTED (reuse assessment; fixture admin credential not available; temporary fixture admin lacks Dokan store metadata required by spec 15).
+Spec 15: not rerun in corrective phase or WP10-4; WP10-2 evidence reused under E01 timeline finding.
+Spec 16 (Dokan absent): 4 pending, BLOCKED (Dokan active; no isolated environment).
+PHPUnit integration: 34 skipped, BLOCKED (no isolated WP+WC+Dokan env).
+Real payment provider: not run (out of scope).
+Final candidate behavior of fixed endpoints: covered by corrective evidence (file hashes identical).

@@ -1,0 +1,53 @@
+{
+  "scrollWidth": 1265,
+  "clientWidth": 1265,
+  "main": {
+    "x": 448,
+    "w": 817,
+    "right": 1265,
+    "minWidth": "0px",
+    "overflowX": "visible",
+    "width": "817px"
+  },
+  "root": {
+    "x": 180,
+    "w": 1085,
+    "right": 1265,
+    "minWidth": "0px",
+    "overflowX": "hidden",
+    "width": "1085px"
+  },
+  "wpbody": {
+    "x": 180,
+    "w": 1085,
+    "right": 1265,
+    "minWidth": "0px",
+    "overflowX": "visible",
+    "width": "1085px"
+  },
+  "drawer": {
+    "x": 180,
+    "w": 268,
+    "right": 448,
+    "minWidth": "0px",
+    "overflowX": "auto",
+    "width": "268px"
+  },
+  "kpiGrid": {
+    "x": 472,
+    "w": 769,
+    "right": 1241,
+    "minWidth": "0px",
+    "overflowX": "visible",
+    "width": "769px"
+  },
+  "kpiCard": null,
+  "dataGrid": {
+    "x": 489,
+    "w": 422,
+    "right": 911,
+    "minWidth": "0px",
+    "overflowX": "hidden",
+    "width": "422px"
+  }
+}

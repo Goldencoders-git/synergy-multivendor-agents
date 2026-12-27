@@ -92,6 +92,11 @@ export function DataTable(props) {
                             /* separate props anymore, see phase-3.1 D-1 fix).  */
                             paginationModel={{ page, pageSize }}
                             pageSizeOptions={[10, 20, 50]}
+                            /* Keep far columns rendered (MUI X v8 buffer is in
+                             * pixels, default 80). The default virtualised the
+                             * actions column of wide RTL tables out of the DOM
+                             * (AUD-07). */
+                            columnBufferPx={2000}
                             onPaginationModelChange={(model) => {
                                 if (model.page !== page && typeof onPageChange === 'function') {
                                     onPageChange(model.page);

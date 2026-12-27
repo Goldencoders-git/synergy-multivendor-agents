@@ -1,0 +1,175 @@
+{
+    "title": "Representative User Guide",
+    "intro": "Your Synergy portal: agreements, supervision of your marketers, your own finances, notifications and the legacy representative pages.",
+    "version": "1.0",
+    "updated": "2026-12-15",
+    "chapters": [
+        {
+            "id": "overview",
+            "title": "Your portal",
+            "summary": "Where the portal is and which sections you see.",
+            "topics": [
+                {
+                    "id": "portal-sections",
+                    "title": "Open the portal and read the overview",
+                    "purpose": "The portal is your own workspace inside WooCommerce My Account. The server gives you only the sections your role has.",
+                    "when": "Use it to review your agreements, marketers, finances and notifications.",
+                    "permissions": "Your account must hold the representative role. Administrators do not use the portal.",
+                    "prerequisites": "Signed in through WooCommerce My Account.",
+                    "steps": [
+                        "Open My Account → Synergy Portal.",
+                        "Read the overview cards: agreements and active agreements.",
+                        "Use the section tabs to move between sections.",
+                        "The business name (Principal) is shown in the header."
+                    ],
+                    "expected": "The portal shows your role, the resolved business and your overview counts.",
+                    "warnings": [
+                        "The portal is read-only for financial data. It never transfers money.",
+                        "Hidden buttons are not a security control. The server re-checks every request."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "You receive the denial message.", "fix": "Your account has no resolved representative identity or business. Contact the administrator." }
+                    ],
+                    "link": { "type": "section", "section": "dashboard", "label": "Open the overview" }
+                }
+            ]
+        },
+        {
+            "id": "agreements",
+            "title": "Your agreements",
+            "summary": "Agreements where you are the party.",
+            "topics": [
+                {
+                    "id": "agreements-view",
+                    "title": "Review your agreements",
+                    "purpose": "See the agreements where you are the party: your representation agreement and any affiliate agreement.",
+                    "when": "Use it to confirm status and validity dates.",
+                    "permissions": "Resolved representative identity in the business scope.",
+                    "prerequisites": "At least one agreement record exists for you.",
+                    "steps": [
+                        "Open the Agreements section.",
+                        "Read the ID, category, status, valid from and valid to columns."
+                    ],
+                    "expected": "Only your own agreements in the current business scope are listed.",
+                    "warnings": [
+                        "Commercial terms are not part of the portal payload.",
+                        "You cannot change an agreement status from the portal; the server keeps status transitions with the authorized parties."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "agreements", "label": "Open Agreements" }
+                }
+            ]
+        },
+        {
+            "id": "supervision",
+            "title": "Your marketers",
+            "summary": "Marketers directly supervised by you.",
+            "topics": [
+                {
+                    "id": "supervision-supervise",
+                    "title": "Manage your supervised marketers",
+                    "purpose": "See the active marketers whose parent representative is you, inside your business scope.",
+                    "when": "Use it to check who is enrolled under you.",
+                    "permissions": "Approved only for a representative with at least one active direct marketer.",
+                    "prerequisites": "At least one active marketer profile lists you as parent.",
+                    "steps": [
+                        "Open the Supervision section.",
+                        "Read each marketer's name and active status."
+                    ],
+                    "expected": "Only active direct marketers in the resolved business are listed.",
+                    "warnings": [
+                        "This list is read-only. Enrollment, parent change and level change are not available here.",
+                        "A marketer who belongs to another business is never shown."
+                    ],
+                    "show_if": "supervises_marketers",
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "supervision", "label": "Open Supervision" }
+                }
+            ]
+        },
+        {
+            "id": "financials",
+            "title": "Your finances",
+            "summary": "Own commissions, payable balance, paid amount, settlement and payment history.",
+            "topics": [
+                {
+                    "id": "financials-view",
+                    "title": "Review your own financial records",
+                    "purpose": "Read your own commissions and settlement history. Amounts are sent exactly by the server; the browser never calculates them.",
+                    "when": "Use it to check what is payable and what was paid.",
+                    "permissions": "Resolved representative identity.",
+                    "prerequisites": "None. An idle account shows a zero balance.",
+                    "steps": [
+                        "Open the Finances section.",
+                        "Read the totals per currency and the payable amount by participation type.",
+                        "Read the commissions, settlement history and payment history tables."
+                    ],
+                    "expected": "Exact server amounts are displayed. The read-only notice is shown.",
+                    "warnings": [
+                        "No payment, approval or settlement action is available here.",
+                        "If records span more than one business, amounts are withheld and only the history of this business is shown."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "Amounts are not shown.", "fix": "Read the notice: the records may span more than one business, or the financial ledger may be temporarily unavailable." }
+                    ],
+                    "link": { "type": "section", "section": "financials", "label": "Open Finances" }
+                }
+            ]
+        },
+        {
+            "id": "withdrawals-documents",
+            "title": "Withdrawals and documents",
+            "summary": "Withdrawals are in the portal; legacy pages cover only the dashboard and documents.",
+            "topics": [
+                {
+                    "id": "legacy-pages",
+                    "title": "Submit and follow your withdrawals",
+                    "purpose": "Use the portal Withdrawals section to submit a request and read your own requests, statuses and decision reasons. The legacy pages are only for the representative dashboard and verification documents.",
+                    "when": "Use it to request a withdrawal or to check a decision.",
+                    "permissions": "Representative role.",
+                    "prerequisites": "Withdrawals are available only when selling is enabled for your account.",
+                    "steps": [
+                        "Open the Withdrawals section in the portal.",
+                        "Read the withdrawable amount, then enter an amount and an optional description and submit the request.",
+                        "Read your current requests and the history or archive for the status and the decision reason.",
+                        "Use the Legacy pages section only for the representative dashboard and documents."
+                    ],
+                    "expected": "The request is saved with status Submitted. Your own requests and their decisions are listed.",
+                    "warnings": [
+                        "Once submitted, the amount and the owner of a withdrawal request cannot be changed by an administrator. Submit a new request instead.",
+                        "A different amount needs a new request. A request can be approved or rejected only by an administrator."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "withdrawals", "label": "Open Withdrawals" }
+                }
+            ]
+        },
+        {
+            "id": "notifications-help",
+            "title": "Notifications and help",
+            "summary": "Your inbox and this guide.",
+            "topics": [
+                {
+                    "id": "notifications",
+                    "title": "Read and manage your notifications",
+                    "purpose": "Read your durable notifications, mark them read and set your own channel preferences.",
+                    "when": "Use it for messages about agreements, finances and account events.",
+                    "permissions": "Resolved representative identity.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open the Notifications section.",
+                        "Open a notification and mark it read, or mark all read.",
+                        "Open Preferences to choose your own channels. Mandatory notifications cannot be disabled."
+                    ],
+                    "expected": "Only your own notifications and your own preference layer are shown.",
+                    "warnings": [
+                        "Administrator restrictions override participant preferences.",
+                        "You cannot read another participant's notifications."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "notifications", "label": "Open Notifications" }
+                }
+            ]
+        }
+    ]
+}

@@ -21,13 +21,15 @@ describe('products search param (Cypress E2E port of scenario 08 #2)', () => {
         // catalogue is up before the search interaction
         cy.wait('@productsRead').its('response.statusCode').should('eq', 200);
 
+        // Register the filtered-read route BEFORE typing so the debounced
+        // request cannot race the intercept registration.
+        cy.intercept('GET', /\/wp-json\/sma-admin\/v1\/products?\?.*search=/).as('searchedRead');
+
         // the MUI TextField labeled جستجو drives the server-side filter
         cy.contains('label', 'جستجو')
             .closest('.MuiFormControl-root')
             .find('input')
-            .type('گوشی');
-
-        cy.intercept('GET', /\/wp-json\/sma-admin\/v1\/products?\?.*search=/).as('searchedRead');
+            .type('P09');
 
         // the typed filter reaches the wire as the search param
         cy.wait('@searchedRead').then((interception) => {

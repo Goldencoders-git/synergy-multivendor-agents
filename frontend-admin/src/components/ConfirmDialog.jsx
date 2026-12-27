@@ -22,12 +22,14 @@ import CircularProgress from '@mui/material/CircularProgress';
  * @param {Function} onClose
  * @param {Boolean} [busy]        When true the confirm button locks.
  * @param {String}  [confirmLabel]
+ * @param {Boolean} [confirmDisabled] Extra confirm lock (e.g. a required
+ *                                     reason field is still empty).
  * @param {React.ReactNode} [children] Optional form content rendered under
  *                                     the message (e.g. the products edit
  *                                     fields — phase-3.1 D-3 fix; the dialog
  *                                     always remained message-only before).
  */
-export function ConfirmDialog({ open, title, message, onConfirm, onClose, busy = false, confirmLabel, children }) {
+export function ConfirmDialog({ open, title, message, onConfirm, onClose, busy = false, confirmLabel, confirmTestId, confirmDisabled = false, children }) {
     const { t } = useTranslation();
     return (
         <Dialog
@@ -50,7 +52,8 @@ export function ConfirmDialog({ open, title, message, onConfirm, onClose, busy =
                     onClick={onConfirm}
                     color="primary"
                     variant="contained"
-                    disabled={busy}
+                    disabled={busy || confirmDisabled}
+                    data-testid={confirmTestId || undefined}
                     startIcon={busy ? <CircularProgress size={16} color="inherit" /> : null}
                 >
                     {busy ? t('app.common.loading') : (confirmLabel || t('app.common.confirm'))}

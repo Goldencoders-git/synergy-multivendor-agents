@@ -218,7 +218,7 @@ class CommissionSuiteTests {
 		sma_commercial_seed_post( 100, 'product', 10 );
 		sma_commercial_seed_post( 101, 'product', 10 );
 		sma_commercial_seed_post( 105, 'product', 11 );
-		$GLOBALS['sma_com_options']['representative_permitted_admin_roles'] = [ 'seller' ];
+		$GLOBALS['sma_com_options']['synergy_representative_setting'] = [ 'representative_permitted_admin_roles' => [ [ 'id' => 'seller' ] ] ];
 		$GLOBALS['sma_com_options']['sma_commercial_modules']               = [
 			'representatives' => false,
 			'affiliates'      => true,

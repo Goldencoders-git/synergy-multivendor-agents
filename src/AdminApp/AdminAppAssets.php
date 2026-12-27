@@ -4,9 +4,11 @@
  * application (Phase 2).
  *
  * Responsibilities, strictly scoped:
- *   1. Register the admin submenu page (page=sma-admin) under the existing
- *      synergy-systems top-level menu, capability-identical to the rest of
- *      the screens (manage_options).
+ *   1. The ONE canonical administration page is `admin.php?page=synergy-systems`
+ *      (PO-ADMIN-NAV-01), registered by RepresentativeAdmin and rendered by
+ *      this class. The historical URL `admin.php?page=sma-admin` stays only
+ *      as a hidden compatibility REDIRECT: no menu row, no second
+ *      application, no second page body.
  *   2. Enqueue the rebuilt React bundle ONLY on that page; artifacts live in
  *      build/admin-app (see webpack.config.js). filemtime() is the cache
  *      buster — nothing in the bundle hardcodes versions.
@@ -34,9 +36,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AdminAppAssets {
 
 	/**
-	 * Admin page slug (registering layer, e.g. admin.php?page=sma-admin).
+	 * The single canonical administration page slug (PO-ADMIN-NAV-01).
 	 */
-	const PAGE_SLUG = 'sma-admin';
+	const CANONICAL_SLUG = 'synergy-systems';
+
+	/**
+	 * The retired application slug. It is NOT a page any more: it exists only
+	 * so an old bookmark or an internal reference cannot answer 403.
+	 */
+	const LEGACY_SLUG = 'sma-admin';
 
 	/**
 	 * Localized JS config variable name.
@@ -47,26 +55,71 @@ class AdminAppAssets {
 	 * Constructor.
 	 */
 	public function __construct() {
-		add_action( 'admin_menu', [ $this, 'register_admin_page' ], 9999 );
+		add_action( 'admin_menu', [ $this, 'register_legacy_redirect_page' ], 9999 );
+		/* The redirect must run BEFORE any admin output, so it hangs on the
+		 * load-* action of the hidden (parentless) page, not on the page
+		 * callback. Header-safe in both cases: the callback has a meta-refresh
+		 * fallback. */
+		add_action( 'load-admin_page_' . self::LEGACY_SLUG, [ $this, 'redirect_legacy_url' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
 	}
 
 	/**
-	 * Registers the admin page under the synergy-systems menu. Silent no-op
-	 * when the parent menu has not been registered by this plugin (there is
-	 * nothing to mount the app under).
+	 * Registers the retired slug as a HIDDEN, parentless admin page whose only
+	 * job is a redirect to the canonical page.
+	 *
+	 * Why not remove it completely: an unregistered `admin.php?page=sma-admin`
+	 * is answered by WordPress with a 403 before any plugin code can react.
+	 * A parentless page is registered in `$_registered_pages` (so no 403) and
+	 * has no menu row (so no second entry point). Why not a submenu of
+	 * `synergy-systems`: that is exactly the duplicate menu entry this
+	 * decision retires.
 	 *
 	 * @return void
 	 */
-	public function register_admin_page(): void {
+	public function register_legacy_redirect_page(): void {
 		add_submenu_page(
-			'synergy-systems',
+			null,
 			__( 'Synergy Admin App', 'synergy-ma-trans' ),
 			__( 'Synergy Admin App', 'synergy-ma-trans' ),
 			'manage_options',
-			self::PAGE_SLUG,
-			[ $this, 'render_app_page' ]
+			self::LEGACY_SLUG,
+			[ $this, 'redirect_to_canonical' ]
 		);
+	}
+
+	/**
+	 * Redirects the retired URL to the canonical entry point (PO-ADMIN-NAV-01).
+	 *
+	 * @return void
+	 */
+	public function redirect_legacy_url(): void {
+		wp_safe_redirect( $this->canonical_url(), 301 );
+		exit;
+	}
+
+	/**
+	 * Header-safe fallback for the redirect (the load-* hook normally handles
+	 * it before any output). Renders no application.
+	 *
+	 * @return void
+	 */
+	public function redirect_to_canonical(): void {
+		$url = esc_url( $this->canonical_url() );
+		printf(
+			'<meta http-equiv="refresh" content="0;url=%1$s" /><p><a href="%1$s">%2$s</a></p>',
+			$url,
+			esc_html__( 'Continue to the administration application', 'synergy-ma-trans' )
+		);
+	}
+
+	/**
+	 * The canonical administration URL.
+	 *
+	 * @return string
+	 */
+	public function canonical_url(): string {
+		return admin_url( 'admin.php?page=' . self::CANONICAL_SLUG );
 	}
 
 	/**
@@ -80,8 +133,18 @@ class AdminAppAssets {
 			esc_html_e( 'You are not allowed to access this page.', 'synergy-ma-trans' );
 			return;
 		}
+
+		// L-02: direction is a property of the ADMINISTRATOR'S locale, never
+		// a constant. Persian → rtl, every other locale → ltr.
+		$locale = $this->admin_locale();
+		$dir    = $this->direction_for_locale( $locale );
 		?>
-		<div id="sma-admin-root" dir="rtl" data-page="<?php echo esc_attr( self::PAGE_SLUG ); ?>"></div>
+		<div
+			id="sma-admin-root"
+			dir="<?php echo esc_attr( $dir ); ?>"
+			lang="<?php echo esc_attr( $locale ); ?>"
+			data-page="<?php echo esc_attr( self::CANONICAL_SLUG ); ?>"
+		></div>
 		<?php
 	}
 
@@ -118,10 +181,10 @@ class AdminAppAssets {
 		wp_localize_script( 'sma-admin-app', self::LOCALIZED_VAR, $this->runtime_config() );
 		wp_enqueue_script( 'sma-admin-app' );
 
-		// RTL mirror: when the admin is RTL, load the generated .rtl mirror
-		// instead of (after) the logical stylesheet — app CSS is authored
-		// logically, rtlcss flips it (keeps the source of truth singular).
-		if ( is_rtl() && '' !== $dist['rtl_css'] ) {
+		// RTL mirror: only when THIS administrator's locale is RTL, load the
+		// generated .rtl mirror after the logical stylesheet — app CSS is
+		// authored logically, rtlcss flips it (source of truth stays single).
+		if ( 'rtl' === $this->direction_for_locale( $this->admin_locale() ) && '' !== $dist['rtl_css'] ) {
 			wp_enqueue_style(
 				'sma-admin-app-rtl',
 				$this->assert_asset_url( $base_url . '/' . $dist['rtl_css'] ),
@@ -142,9 +205,9 @@ class AdminAppAssets {
 		if ( '' === $hook_suffix ) {
 			return false;
 		}
-		// Match any registered parent (the submenu could be moved).
-		return (bool) preg_match( '/_page_' . self::PAGE_SLUG . '$/', $hook_suffix )
-			|| 'toplevel_page_' . self::PAGE_SLUG === $hook_suffix;
+		// The canonical page is the only application page (PO-ADMIN-NAV-01).
+		return 'toplevel_page_' . self::CANONICAL_SLUG === $hook_suffix
+			|| (bool) preg_match( '/_page_' . self::CANONICAL_SLUG . '$/', $hook_suffix );
 	}
 
 	/**
@@ -167,27 +230,56 @@ class AdminAppAssets {
 				ENT_QUOTES,
 				'UTF-8'
 			),
-			'i18nLanguage'  => 'fa',
-			'adminPageUrl'  => esc_url_raw( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ),
-			'legacyLinks'   => $this->legacy_links(),
+			// L-01: the React bundle follows the WordPress administration
+			// language of the signed-in administrator. There is no in-app
+			// language override and no forced Persian.
+			'i18nLanguage'  => $this->i18n_language( $this->admin_locale() ),
+			'i18nDirection' => $this->direction_for_locale( $this->admin_locale() ),
+			'locale'        => $this->admin_locale(),
+			'adminPageUrl'  => esc_url_raw( $this->canonical_url() ),
 			'assetBaseUrl'  => esc_url_raw( SYNERGY_REPRESENTATIVE_URL . '/../build/admin-app/' ),
 			'version'       => (string) $build_hashes['version'],
 		];
 	}
 
 	/**
-	 * Links to the untouched legacy screens (kept reachable during the
-	 * owner's transition; never replaced by the React shell).
+	 * The signed-in administrator's WordPress locale.
 	 *
-	 * @return array[] map of label => URL
+	 * get_user_locale() is the WordPress authority (it honours the user
+	 * profile language, then the site language). is_rtl()/get_locale() are
+	 * deliberately not used: they describe the SITE, not the operator.
+	 *
+	 * @return string e.g. 'fa_IR', 'en_US'.
 	 */
-	private function legacy_links(): array {
-		return [
-			'Representatives'        => admin_url( 'admin.php?page=representatives' ),
-			'Representative verifications' => admin_url( 'admin.php?page=representative-verifications' ),
-			'Representative withdraw' => admin_url( 'admin.php?page=representatives-withdraw' ),
-			'Commisions'             => admin_url( 'admin.php?page=representatives-product-settings' ),
-		];
+	public function admin_locale(): string {
+		if ( function_exists( 'get_user_locale' ) ) {
+			return (string) get_user_locale();
+		}
+		if ( function_exists( 'get_locale' ) ) {
+			return (string) get_locale();
+		}
+
+		return 'en_US';
+	}
+
+	/**
+	 * Maps a WordPress locale to one of the two shipped bundles.
+	 *
+	 * @param string $locale WordPress locale.
+	 * @return string 'fa' or 'en'.
+	 */
+	public function i18n_language( string $locale ): string {
+		return 0 === stripos( $locale, 'fa' ) ? 'fa' : 'en';
+	}
+
+	/**
+	 * Text direction for a locale (Persian is the only RTL bundle).
+	 *
+	 * @param string $locale WordPress locale.
+	 * @return string 'rtl' or 'ltr'.
+	 */
+	public function direction_for_locale( string $locale ): string {
+		return 0 === stripos( $locale, 'fa' ) ? 'rtl' : 'ltr';
 	}
 
 	/* ---------------------------------------------------------------------
@@ -255,7 +347,7 @@ class AdminAppAssets {
 		}
 
 		return [
-			'js'      => $js_path ? basename( $js_path ) : '',
+			'js'      => $js_path ? 'js/' . basename( $js_path ) : '',
 			'css'     => $css_path ? 'css/' . basename( $css_path ) : '',
 			'rtl_css' => $rtl_path ? 'css/' . basename( $rtl_path ) : '',
 			'version' => $this->asset_version( $js_path ),

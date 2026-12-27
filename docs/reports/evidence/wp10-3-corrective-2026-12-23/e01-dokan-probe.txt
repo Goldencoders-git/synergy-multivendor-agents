@@ -1,0 +1,34 @@
+{
+    "dokan_version_const": "5.3.11",
+    "dokan_plugin_file": null,
+    "fn_vendor_by_user": false,
+    "fn_store_info": true,
+    "class_vendor": true,
+    "class_vendor_alt": false,
+    "active_plugins": [
+        "dokan-lite/dokan.php",
+        "fakerpress/fakerpress.php",
+        "synergy-multivendor-agents/synergy-multivendor-agents.php",
+        "synergy-order-rules/synergy-order-rules.php",
+        "synergy-role-manager/synergy-role-manager.php",
+        "synergy-test/synergy-test.php",
+        "woocommerce/woocommerce.php",
+        "wp-rule-test-page/wp-rule-test-page.php"
+    ],
+    "dokan_functions_hint": [],
+    "dokan_plugins": {
+        "dokan-lite/dokan.php": "5.3.11"
+    },
+    "adapter": {
+        "id": "dokan",
+        "is_available": true,
+        "is_operational": true,
+        "capabilities": {
+            "available": true,
+            "operational": true,
+            "vendor_lookup": true,
+            "store_lookup": true
+        }
+    },
+    "surface": "dokan"
+}

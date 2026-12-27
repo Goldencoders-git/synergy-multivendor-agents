@@ -1,0 +1,65 @@
+Cleanup and health verification (UTC 2026-12-25T16:12:55Z)
+--- fixture resets ---
+settlement_fixture_reset=1
+exit=0
+lifecycle_fixture_reset=1
+exit=0
+product_write_fixture_reset=1
+exit=0
+probe_admin_reset=1
+exit=0
+checkout_fixture_reset=1
+exit=0
+--- delete temporary Cypress admin ---
+479
+Success: Removed user 479 from http://projects.test.
+exit=0
+Error: Invalid user ID, email or login: 'sma_rr_temp_admin'
+post_delete_lookup_exit=1
+--- read-only probe after cleanup ---
+Read-only live probe (UTC 2026-12-25T16:13:59Z)
+--- versions ---
+wp=7.2
+db_option=64486
+siteurl=http://projects.test
+home=http://projects.test
+wc=10.4.5
+dokan=5.3.11
+php=8.2.27
+mysql=9.1.0
+hpos_enabled=yes
+hpos_created=yes
+hpos_sync=no
+plugin=1.0.1
+active_plugins=dokan-lite/dokan.php,fakerpress/fakerpress.php,synergy-ai-content-studio/synergy-ai-content-studio.php,synergy-multivendor-agents/synergy-multivendor-agents.php,synergy-order-rules/synergy-order-rules.php,synergy-role-manager/synergy-role-manager.php,synergy-test/synergy-test.php,woocommerce/woocommerce.php,wp-rule-test-page/wp-rule-test-page.php
+--- payment options (values redacted) ---
+adapter_option=<absent>
+callback_secret_configured=no
+test_script=absent
+mock_gateway_enabled=absent
+--- gateway settings view (no secret) ---
+{"adapter":"test_adapter","adapter_available":true,"adapter_label":"Test adapter (isolated, network-free, NOT a real gateway)","adapters":[{"id":"test_adapter","label":"Test adapter (isolated, network-free, NOT a real gateway)","mode":"test","production":false,"description":"Deterministic local test adapter. It performs no network I\/O and cannot prove real gateway connectivity."}],"callback_url":"http:\/\/projects.test\/wp-json\/sma-commercial\/v1\/settlement\/payment\/callback","callback_secret_configured":false,"real_gateway_connected":false}
+resolved_adapter=SMA\Commercial\Settlement\TestPaymentAdapter
+--- financial journal ---
+journal_entries=133
+journal_lines=266
+journal_defects=0
+lines_direction_summary=[{"direction":"debit","c":"133","s":"3325.000000"},{"direction":"credit","c":"133","s":"3325.000000"}]
+posted_entries=133
+<div id="error"><p class="wpdberror"><strong>خطای پایگاه‌دادهٔ وردپرس :</strong> [Table &#039;wordpress_projects.wp_sma_financial_sequences&#039; doesn&#039;t exist]<br /><code>SELECT scope_key, last_sequence FROM wp_sma_financial_sequences ORDER BY scope_key</code></p></div>sequence=[]
+non_posted_entries=0
+--- users ---
+temp_admin_present=no
+fixture_admin_present=yes
+sellers=1
+--- health ---
+maintenance=no
+probe_exit=0
+--- site health (curl, proxy bypassed) ---
+home_http=200
+rest_http=200
+maintenance_check_http=200
+--- maintenance files ---
+ls: cannot access '/d/wamp64/www/wordpressProjects/.maintenance': No such file or directory
+--- debug log bounded tail scan ---
+debug_fatal_scan_done=1

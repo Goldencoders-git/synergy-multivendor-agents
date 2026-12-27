@@ -1,0 +1,8 @@
+Debug log recent fatal extract (UTC 2026-12-24T15:37:47Z)
+[24-Dec-2026 15:37:45 UTC] PHP Warning:  Trying to access array offset on value of type null in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-order-rules\src\SORCart.php on line 424
+[24-Dec-2026 15:37:45 UTC] PHP Warning:  Trying to access array offset on value of type null in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-order-rules\src\SORCart.php on line 425
+[24-Dec-2026 15:37:45 UTC] PHP Warning:  Trying to access array offset on value of type null in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-order-rules\src\SORCart.php on line 426
+[24-Dec-2026 15:37:45 UTC] PHP Warning:  Undefined array key 21 in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-order-rules\src\SORCart.php on line 421
+[24-Dec-2026 15:37:45 UTC] PHP Warning:  Trying to access array offset on value of type null in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-order-rules\src\SORCart.php on line 424
+[24-Dec-2026 15:37:45 UTC] PHP Warning:  Trying to access array offset on value of type null in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-order-rules\src\SORCart.php on line 425
+[24-Dec-2026 15:37:45 UTC] PHP Warning:  Trying to access array offset on value of type null in D:\wamp64\www\wordpressProjects\wp-content\plugins\synergy-order-rules\src\SORCart.php on line 426

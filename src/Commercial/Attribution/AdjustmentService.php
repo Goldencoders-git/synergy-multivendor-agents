@@ -55,7 +55,9 @@ use SMA\Core\Events\GenericEvent;
 use SMA\Core\Financial\FinancialEngine;
 use SMA\Core\Financial\FinancialOperationRequest;
 use SMA\Core\Financial\FinancialOperationResult;
+use SMA\Core\Financial\Durable\FinancialChartOfAccounts;
 use SMA\Core\Financial\Durable\FinancialCurrencies;
+use SMA\Core\Financial\Durable\FinancialDbInterface;
 use SMA\Core\Financial\Durable\FinancialJournalLine;
 use SMA\Core\Identity\IdentityInterface;
 
@@ -65,6 +67,18 @@ final class AdjustmentService {
 
 	/** Admin gate (no new base role; existing RBAC least privilege). */
 	const ADMIN_CAPABILITY = 'manage_options';
+
+	/**
+	 * Advisory-lock prefix of the SHARED Representative lease: the
+	 * settlement service's beneficiary-lease name for the
+	 * `representative` subledger identity (SettlementService::
+	 * LEASE_BENEFICIARY_PREFIX . 'representative_' . id). ONE lock per
+	 * representative identity serializes every balance-decreasing
+	 * operation (registration funding, representative-as-beneficiary
+	 * payout, representative debit adjustment). The literal must stay
+	 * byte-equal with SettlementService::LEASE_BENEFICIARY_PREFIX.
+	 */
+	const REP_LEASE_PREFIX = 'sma_settle_ben_representative_';
 
 	/**
 	 * @var EventDispatcherInterface
@@ -87,16 +101,32 @@ final class AdjustmentService {
 	private $financialProvider;
 
 	/**
+	 * Durable-db source for the Representative debit-adjustment control:
+	 * callable(): FinancialDbInterface|null. Used for BOTH the
+	 * representative-scoped advisory lease AND the authoritative posted
+	 * balance read. An unwired/failed boundary makes every
+	 * Representative DECREASE adjustment fail closed (typed,
+	 * recoverable) — never unserialized, never ungated.
+	 *
+	 * @var callable|null
+	 */
+	private $leaseProvider;
+
+	/**
 	 * @param EventDispatcherInterface $events
 	 * @param CommercialGateway        $gateway
 	 * @param callable|null            $identityProvider
 	 * @param callable|null            $financialProvider
+	 * @param callable|null            $leaseProvider    Durable-db source for the
+	 *                                                   Representative debit gate (shared lease
+	 *                                                   + authoritative balance).
 	 */
-	public function __construct( EventDispatcherInterface $events, CommercialGateway $gateway, $identityProvider = null, $financialProvider = null ) {
+	public function __construct( EventDispatcherInterface $events, CommercialGateway $gateway, $identityProvider = null, $financialProvider = null, $leaseProvider = null ) {
 		$this->events           = $events;
 		$this->gateway          = $gateway;
 		$this->identityProvider = $identityProvider;
 		$this->financialProvider = $financialProvider;
+		$this->leaseProvider    = $leaseProvider;
 	}
 
 	/* ------------------------------------------------------------------
@@ -203,23 +233,90 @@ final class AdjustmentService {
 			isset( $input['reference'] ) ? $input['reference'] : null
 		);
 
-		$result = $engine->execute(
-			new FinancialOperationRequest(
-				$identity,
-				[
-					'beneficiary_type' => $type,
-					'beneficiary'      => $beneficiary,
-					'direction'        => $direction,
-					'amount'           => $amount,
-					'currency'         => $currency,
-					'reason'           => $reason,
-					'source_kind'      => $sourceKind,
-					'source_ref'       => $sourceRef,
-				],
-				$key
-			),
-			AttributionVocabulary::ADJUSTMENT_FIN_OP_ID
-		);
+		// P7.4 Representative funding control (owner-approved
+		// 2026-11-15): a DECREASE (debit) against the REPRESENTATIVE
+		// subledger is permitted ONLY when the representative's posted
+		// available funding covers it — the representative's payable
+		// balance must never become negative through an authorized
+		// debit path. The check-then-post span runs under the SHARED
+		// representative-scoped advisory lease (the same lock the
+		// rep-funded registration and the representative-as-beneficiary
+		// payout hold), so concurrent registration/adjustment/payout
+		// can never overspend the same balance. Credit adjustments and
+		// every other subledger identity keep the established
+		// ungated path.
+		$repGate = $type === FinancialJournalLine::SUBLEDGER_REPRESENTATIVE
+			&& $direction === AttributionVocabulary::ADJUST_DIRECTION_DECREASE;
+		$repLease = null;
+		if ( $repGate ) {
+			$repLease = $this->acquireLease( $beneficiary );
+			if ( $repLease['state'] === 'unwired' || $repLease['state'] === 'unavailable' ) {
+				// Fail-closed: the gate cannot run unserialized (the
+				// balance read is equally unavailable) — typed,
+				// recoverable, nothing recorded.
+				return CommercialResult::fail( AttributionVocabulary::ERR_REP_LEASE_UNAVAILABLE, 'funding_lease' );
+			}
+			if ( $repLease['state'] === 'busy' ) {
+				// Another balance-decreasing operation for the SAME
+				// representative holds the lease: typed, recoverable.
+				return CommercialResult::fail( AttributionVocabulary::ERR_REP_LEASE_BUSY, 'funding_lease' );
+			}
+		}
+
+		try {
+			if ( $repGate ) {
+				// Crash-recovery ordering: a COMMITTED durable adjustment
+				// record is probed BEFORE the gate — an idempotent replay
+				// of an already-posted decrease must return the original
+				// record ('already_recorded'), never be refused by the
+				// balance its own posting already reduced.
+				$committed = $this->durableAdjustmentCommitted( $key );
+				if ( $committed === null ) {
+					return CommercialResult::fail( AttributionVocabulary::ERR_FINANCIAL_UNAVAILABLE, 'funding_recovery_probe' );
+				}
+				if ( $committed === false ) {
+					$balance = $this->repBalanceMinor( $beneficiary, $currency );
+					if ( $balance === null ) {
+						return CommercialResult::fail( AttributionVocabulary::ERR_FINANCIAL_UNAVAILABLE, 'funding_balance' );
+					}
+					$amountMinor = FinancialCurrencies::amountMinorUnits( $currency, $amount );
+					if ( $amountMinor === null ) {
+						return CommercialResult::fail( AttributionVocabulary::ERR_INVALID_AMOUNT, 'amount' );
+					}
+					if ( $balance['negative'] || self::compareMinor( $balance['minor'], $amountMinor ) < 0 ) {
+						// Exact equality is permitted (resulting balance
+						// 0); below it the debit is refused typed with NO
+						// posting.
+						return CommercialResult::fail( AttributionVocabulary::ERR_INSUFFICIENT_REP_FUNDING, 'representative_funding' );
+					}
+				}
+			}
+
+			$result = $engine->execute(
+				new FinancialOperationRequest(
+					$identity,
+					[
+						'beneficiary_type' => $type,
+						'beneficiary'      => $beneficiary,
+						'direction'        => $direction,
+						'amount'           => $amount,
+						'currency'         => $currency,
+						'reason'           => $reason,
+						'source_kind'      => $sourceKind,
+						'source_ref'       => $sourceRef,
+					],
+					$key
+				),
+				AttributionVocabulary::ADJUSTMENT_FIN_OP_ID
+			);
+		} finally {
+			if ( $repLease !== null ) {
+				// Always released — including on exceptions, typed
+				// refusals and recovery paths (a lost connection already
+				// released it server-side: session-scoped lock).
+				$this->releaseLease( $repLease['db'], $beneficiary );
+			}
+		}
 
 		if ( $result->status() === FinancialOperationResult::STATUS_COMMITTED
 			|| $result->status() === FinancialOperationResult::STATUS_DUPLICATED ) {
@@ -378,5 +475,238 @@ final class AdjustmentService {
 		if ( $this->events !== null ) {
 			$this->events->dispatch( new GenericEvent( $name, $payload ) );
 		}
+	}
+
+	/* ------------------------------------------------------------------
+	 * P7.4 Representative funding control (owner-approved 2026-11-15).
+	 * The advisory lease reuses the established GET_LOCK pattern and
+	 * naming; the balance read is the authoritative posted rollup over
+	 * the representative's beneficiary_payable subledger for the
+	 * ADJUSTMENT'S OWN currency (Σ(credit − debit) over POSTED entries
+	 * — the SAME semantics as SettlementService::beneficiaryBalanceMinor).
+	 * ----------------------------------------------------------------- */
+
+	/**
+	 * Representative lease name: the settlement service's beneficiary
+	 * lease for the representative subledger identity (same literal
+	 * convention; ≤64 chars, oversized names hashed deterministically
+	 * like SettlementService::leaseName).
+	 *
+	 * @param int $repId
+	 * @return string
+	 */
+	private function repLeaseName( $repId ) {
+		$name = self::REP_LEASE_PREFIX . (int) $repId;
+		if ( strlen( $name ) <= 64 ) {
+			return $name;
+		}
+
+		return 'sma_settle_' . md5( $name );
+	}
+
+	/**
+	 * Acquire the shared Representative lease (GET_LOCK, non-blocking,
+	 * session-scoped — the established RefundService/SettlementService
+	 * pattern over the durable-db provider).
+	 *
+	 * @param int $repId
+	 * @return array{state:string, db:FinancialDbInterface|null}
+	 */
+	private function acquireLease( $repId ) {
+		if ( ! is_callable( $this->leaseProvider ) ) {
+			return [ 'state' => 'unwired', 'db' => null ];
+		}
+
+		try {
+			$db = call_user_func( $this->leaseProvider );
+		} catch ( \Throwable $providerFailure ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+
+		try {
+			$rows = $db->query( 'SELECT GET_LOCK( ?, 0 ) AS lock_result', array( $this->repLeaseName( $repId ) ) );
+		} catch ( \Throwable $lockFailure ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+		if ( count( $rows ) !== 1 ) {
+			return [ 'state' => 'unavailable', 'db' => null ];
+		}
+		$value = $rows[0]['lock_result'];
+
+		return is_numeric( $value ) && (int) $value === 1
+			? [ 'state' => 'held', 'db' => $db ]
+			: [ 'state' => 'busy', 'db' => null ];
+	}
+
+	/**
+	 * Release the lease (best-effort, ALWAYS called in finally). A lost
+	 * connection already released it server-side — the lock dies with
+	 * the session.
+	 *
+	 * @param FinancialDbInterface|null $db
+	 * @param int                       $repId
+	 * @return void
+	 */
+	private function releaseLease( $db, $repId ) {
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return;
+		}
+		try {
+			$db->query( 'SELECT RELEASE_LOCK( ? ) AS lock_result', array( $this->repLeaseName( $repId ) ) );
+		} catch ( \Throwable $ignored ) {
+			// Connection gone: the lease died with it. Never a reason to
+			// crash the typed outcome.
+		}
+	}
+
+	/**
+	 * Whether a COMMITTED durable adjustment record exists for this
+	 * exactly-once key (`adjust<token>`). Idempotent-replay probe: a
+	 * repeated submission of an ALREADY-POSTED Representative decrease
+	 * returns the original record — it must never be re-gated against
+	 * the balance its own posting already reduced.
+	 *
+	 * @param string $key
+	 * @return bool|null true=committed, false=not committed, null=the
+	 *                   durable boundary cannot answer (fail-closed).
+	 */
+	private function durableAdjustmentCommitted( $key ) {
+		if ( ! is_callable( $this->leaseProvider ) ) {
+			return null;
+		}
+
+		try {
+			$db = call_user_func( $this->leaseProvider );
+		} catch ( \Throwable $providerFailure ) {
+			return null;
+		}
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return null;
+		}
+
+		try {
+			$rows = $db->query(
+				'SELECT status FROM ' . $db->prefix() . 'sma_financial_records WHERE idempotency_key = ?',
+				array( $key )
+			);
+		} catch ( \Throwable $storageFailure ) {
+			return null;
+		}
+		foreach ( $rows as $row ) {
+			if ( isset( $row['status'] ) && (string) $row['status'] === 'committed' ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The authoritative POSTED payable balance of ONE representative in
+	 * the given currency: Σ(credit − debit) over POSTED Journal lines
+	 * of `beneficiary_payable` under the representative subledger.
+	 * Returns the signed minor-unit structure, or null when the durable
+	 * boundary is unavailable (fail-closed at the caller).
+	 *
+	 * @param int    $repId
+	 * @param string $currency The adjustment's own validated currency.
+	 * @return array{minor:string, negative:bool}|null
+	 */
+	private function repBalanceMinor( $repId, $currency ) {
+		if ( ! is_callable( $this->leaseProvider ) ) {
+			return null;
+		}
+
+		try {
+			$db = call_user_func( $this->leaseProvider );
+		} catch ( \Throwable $providerFailure ) {
+			return null;
+		}
+		if ( ! $db instanceof FinancialDbInterface ) {
+			return null;
+		}
+
+		$exponent = FinancialCurrencies::exponent( $currency );
+		if ( $exponent === null ) {
+			return null;
+		}
+
+		$prefix = $db->prefix();
+		try {
+			$rows = $db->query(
+				'SELECT COALESCE(SUM(CASE WHEN l.direction = \'credit\' THEN l.amount ELSE -l.amount END), 0) AS balance'
+				. ' FROM ' . $prefix . 'sma_financial_journal_lines l'
+				. ' INNER JOIN ' . $prefix . 'sma_financial_journal_entries e ON e.entry_uid = l.entry_uid'
+				. ' WHERE e.status = \'posted\' AND e.currency = ?'
+				. ' AND l.account_code = ?'
+				. ' AND l.subledger_type = ? AND l.beneficiary_ref = ?',
+				[ $currency, FinancialChartOfAccounts::BENEFICIARY_PAYABLE, FinancialJournalLine::SUBLEDGER_REPRESENTATIVE, (string) (int) $repId ]
+			);
+		} catch ( \Throwable $storageFailure ) {
+			return null;
+		}
+		if ( count( $rows ) !== 1 || ! isset( $rows[0]['balance'] ) ) {
+			return null;
+		}
+
+		return self::signedDecimalToMinor( (string) $rows[0]['balance'], $exponent );
+	}
+
+	/**
+	 * Non-negative minor-unit integer-string comparison (exact, no
+	 * floats; the sign is handled by the caller before this runs).
+	 *
+	 * @param string $a Digit-only.
+	 * @param string $b Digit-only.
+	 * @return int -1 | 0 | 1
+	 */
+	private static function compareMinor( $a, $b ) {
+		$a = is_string( $a ) && preg_match( '/^[0-9]+$/', $a ) === 1 ? ltrim( $a, '0' ) : '0';
+		$b = is_string( $b ) && preg_match( '/^[0-9]+$/', $b ) === 1 ? ltrim( $b, '0' ) : '0';
+		if ( $a === '' ) {
+			$a = '0';
+		}
+		if ( $b === '' ) {
+			$b = '0';
+		}
+		$la = strlen( $a );
+		$lb = strlen( $b );
+		if ( $la !== $lb ) {
+			return $la < $lb ? -1 : 1;
+		}
+
+		return $a === $b ? 0 : ( $a < $b ? -1 : 1 );
+	}
+
+	/**
+	 * Signed storage DECIMAL(20,6) → minor units at the currency's
+	 * exponent (exact; sub-minor-unit precision fails closed). Mirrors
+	 * SettlementService::signedDecimalToMinor.
+	 *
+	 * @param string $value
+	 * @param int    $exponent
+	 * @return array{minor:string, negative:bool}|null
+	 */
+	private static function signedDecimalToMinor( $value, $exponent ) {
+		$value = trim( (string) $value );
+		if ( preg_match( '/^(-?)([0-9]+)(?:\.([0-9]{1,6}))?$/', $value, $m ) !== 1 ) {
+			return null;
+		}
+
+		$negative = $m[1] === '-';
+		$fraction = isset( $m[3] ) ? str_pad( $m[3], 6, '0' ) : '000000'; // storage scale 6.
+		$remainder = substr( $fraction, $exponent );
+		if ( trim( $remainder, '0' ) !== '' ) {
+			return null; // sub-minor-unit precision would be lost — fail closed.
+		}
+		$minor = ltrim( $m[2] . substr( $fraction, 0, $exponent ), '0' );
+
+		return [
+			'minor'    => $minor === '' ? '0' : $minor,
+			'negative' => $negative,
+		];
 	}
 }

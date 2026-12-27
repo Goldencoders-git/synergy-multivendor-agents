@@ -1,0 +1,198 @@
+{
+    "title": "Business Manager User Guide",
+    "intro": "Your Business Manager panel: the Principal you are bound to, its authorized subordinates, agreements, customers and commissions, plus escalation to the platform office.",
+    "version": "1.0",
+    "updated": "2026-12-15",
+    "chapters": [
+        {
+            "id": "overview",
+            "title": "Your panel",
+            "summary": "How the Business Manager identity works and which sections you see.",
+            "topics": [
+                {
+                    "id": "principal-identity",
+                    "title": "Open the Business Manager panel",
+                    "purpose": "The panel is your own workspace inside WooCommerce My Account. Your identity comes from a stored binding between your user account and one business (Principal).",
+                    "when": "Use it to review the business scope the platform office has bound you to.",
+                    "permissions": "Your user account must be bound to a business by the platform office. Administrator accounts never use this panel.",
+                    "prerequisites": "Signed in through WooCommerce My Account with a bound, non-administrator account.",
+                    "steps": [
+                        "Open My Account → Synergy Portal.",
+                        "Read the header: it shows the business name and the Business Manager role.",
+                        "Read the overview cards to see how many representatives, marketers, affiliates, agreements, customers and commissions are in scope."
+                    ],
+                    "expected": "The panel shows only the business you are bound to. If you are bound to more than one business, the panel is closed until the platform office removes the extra binding.",
+                    "warnings": [
+                        "The binding is stored by the platform office. It is never inferred from a WordPress role or a request value.",
+                        "Hidden buttons are not a security control. The server re-checks the binding on every request."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "You receive the denial message.", "fix": "Your account has no active business binding, or it has more than one. Contact the platform office." }
+                    ],
+                    "link": { "type": "section", "section": "dashboard", "label": "Open the overview" }
+                }
+            ]
+        },
+        {
+            "id": "subordinates",
+            "title": "Your network",
+            "summary": "Representatives, marketers and affiliates inside your business.",
+            "topics": [
+                {
+                    "id": "subordinates-review",
+                    "title": "Review your authorized subordinate entities",
+                    "purpose": "See the active representatives, marketers and affiliates that belong to your business scope.",
+                    "when": "Use it to confirm who is enrolled under your business.",
+                    "permissions": "Active Business Manager binding to this business.",
+                    "prerequisites": "None. An empty list is shown when no subordinate is enrolled.",
+                    "steps": [
+                        "Open the Network section.",
+                        "Read the role, name, status and parent columns.",
+                        "Use the role filter to focus on representatives, marketers or affiliates."
+                    ],
+                    "expected": "Only entities that belong to your business scope are listed. Another business never appears.",
+                    "warnings": [
+                        "This list is read-only. Creating, editing or suspending an entity is not available here; ask the platform office through an escalation request.",
+                        "A marketer of another business is never shown."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "A representative is missing from the list.", "fix": "The representative has no active agreement with your business, or belongs to another business. Send an escalation request." }
+                    ],
+                    "link": { "type": "section", "section": "subordinates", "label": "Open the Network" }
+                }
+            ]
+        },
+        {
+            "id": "agreements",
+            "title": "Agreements",
+            "summary": "Agreements inside your business scope and escalation requests.",
+            "topics": [
+                {
+                    "id": "agreements-review",
+                    "title": "Review agreements of your business",
+                    "purpose": "See the agreements whose vendor belongs to your business scope: representation, marketing and affiliate agreements.",
+                    "when": "Use it to check status, party, validity and history count.",
+                    "permissions": "Active Business Manager binding to this business.",
+                    "prerequisites": "At least one agreement record exists in your business scope.",
+                    "steps": [
+                        "Open the Agreements section.",
+                        "Read the ID, category, party, status, valid from and valid to columns.",
+                        "Compare the history count with the expected number of lifecycle changes."
+                    ],
+                    "expected": "Only agreements in your business scope are listed. Commercial terms are not part of the panel payload.",
+                    "warnings": [
+                        "Agreement conclusion and status changes belong to the contracting parties through their own panels or to the platform office for oversight.",
+                        "Cross-business agreement records are never shown."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "agreements", "label": "Open Agreements" }
+                },
+                {
+                    "id": "escalation-request",
+                    "title": "Send an escalation request",
+                    "purpose": "Route an action that is outside your authority to the platform office as a durable request.",
+                    "when": "Use it when you need a change that this panel does not offer, for example creating an entity or changing an agreement status.",
+                    "permissions": "Active Business Manager binding to this business.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open the Escalations section.",
+                        "Write a short subject and a clear message.",
+                        "Submit the request.",
+                        "Read the request list below the form to see the status."
+                    ],
+                    "expected": "The request is stored with your account and business, and the platform office can list and resolve it. The panel never performs the requested change for you.",
+                    "warnings": [
+                        "An escalation is a request, not an approval. The platform office decides.",
+                        "Do not include passwords or sensitive secrets in the message."
+                    ],
+                    "show_if": "principal_manager",
+                    "troubleshooting": [
+                        { "problem": "The form does not submit.", "fix": "Check that both the subject and the message are filled and the message is not too long." }
+                    ],
+                    "link": { "type": "section", "section": "escalations", "label": "Open Escalations" }
+                }
+            ]
+        },
+        {
+            "id": "customers",
+            "title": "Customers",
+            "summary": "Customers whose orders are attributed inside your business scope.",
+            "topics": [
+                {
+                    "id": "customers-review",
+                    "title": "Review customers in your scope",
+                    "purpose": "See the customers connected to your business through attributed orders, with contact allow-list fields.",
+                    "when": "Use it to follow up on customers in your authorized commercial scope.",
+                    "permissions": "Active Business Manager binding to this business.",
+                    "prerequisites": "At least one attributed order exists in your business scope.",
+                    "steps": [
+                        "Open the Customers section.",
+                        "Read the name, email, phone, order count and last order id columns."
+                    ],
+                    "expected": "Only customers connected to your business appear. No password or password hash is ever returned.",
+                    "warnings": [
+                        "Customers of another business are never shown.",
+                        "This list is read-only; it does not change orders or customer accounts."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "The customer list is empty.", "fix": "No order in your business scope has an active attribution yet." }
+                    ],
+                    "link": { "type": "section", "section": "customers", "label": "Open Customers" }
+                }
+            ]
+        },
+        {
+            "id": "commissions",
+            "title": "Commissions and orders",
+            "summary": "Commission obligations and attributed orders in your business scope.",
+            "topics": [
+                {
+                    "id": "commissions-review",
+                    "title": "Review commissions and attributed orders",
+                    "purpose": "See the commission rows created for orders attributed inside your business scope, with totals per status.",
+                    "when": "Use it to check operational commission records. The panel never pays out or transfers money.",
+                    "permissions": "Active Business Manager binding to this business.",
+                    "prerequisites": "None. An idle business shows an empty table.",
+                    "steps": [
+                        "Open the Commissions section.",
+                        "Read the totals per status.",
+                        "Read each row: commission id, order id, order status, party, type, amount and status."
+                    ],
+                    "expected": "Only commission records tied to orders in your business scope are listed, with amounts exactly as the server stores them.",
+                    "warnings": [
+                        "The browser never calculates, rounds or sums a financial value.",
+                        "Settlement and payment execution remain with the platform office; the panel never executes a payment."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "commissions", "label": "Open Commissions" }
+                }
+            ]
+        },
+        {
+            "id": "help",
+            "title": "Help",
+            "summary": "This guide and search.",
+            "topics": [
+                {
+                    "id": "help-open",
+                    "title": "Open and search this guide",
+                    "purpose": "Read the guide in Persian or English and search inside it.",
+                    "when": "Use it when you need the exact steps for a panel section.",
+                    "permissions": "Active Business Manager identity.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open the Help section.",
+                        "Type a word in the search box to filter chapters and topics.",
+                        "Use the chapter list to jump to a topic."
+                    ],
+                    "expected": "Only the Business Manager guide is served to you.",
+                    "warnings": [
+                        "The guide describes the panel as it exists. Unavailable operations are stated as unavailable."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "help", "label": "Open Help" }
+                }
+            ]
+        }
+    ]
+}

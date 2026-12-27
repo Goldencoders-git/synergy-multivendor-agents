@@ -16,7 +16,16 @@ import GroupsRoundedIcon from '@mui/icons-material/GroupsRounded';
 import PersonSearchRoundedIcon from '@mui/icons-material/PersonSearchRounded';
 import PaidRoundedIcon from '@mui/icons-material/PaidRounded';
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
-import { useFetchDashboardStatsQuery, useListWithdrawsQuery, useListRepresentativesQuery } from '@api/rtk/smaAdminApi';
+import PercentRoundedIcon from '@mui/icons-material/PercentRounded';
+import HubRoundedIcon from '@mui/icons-material/HubRounded';
+import HandshakeRoundedIcon from '@mui/icons-material/HandshakeRounded';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
+import {
+    useFetchDashboardStatsQuery,
+    useListWithdrawsQuery,
+    useListRepresentativesQuery,
+    useFetchEcosystemSummaryQuery,
+} from '@api/rtk/smaAdminApi';
 import { PageHeader } from '@components/PageHeader';
 import { DataTable } from '@components/DataTable';
 import { Money, JalaliDate, WithdrawStatusChip, EmptyState, ErrorState } from '@components/Atom';
@@ -29,6 +38,8 @@ export function Dashboard() {
     const stats = useFetchDashboardStatsQuery();
     const withdraws = useListWithdrawsQuery({ page: 1, per_page: 5 });
     const representatives = useListRepresentativesQuery({ page: 1, per_page: 12 });
+    // Ecosystem-wide reference counts (admin-only, read-only projection).
+    const ecosystem = useFetchEcosystemSummaryQuery();
 
     if (stats.error) {
         return <ErrorState error={normalise(stats.error)} onRetry={stats.refetch} />;
@@ -43,7 +54,7 @@ export function Dashboard() {
                 subtitle={t('app.dashboard.subtitle')}
             />
 
-            <Grid container spacing={2} dir="rtl">
+            <Grid container spacing={2}>
                 <KpiCard
                     icon={<GroupsRoundedIcon color="primary" />}
                     value={formatNumber(data?.representatives?.total ?? 0)}
@@ -71,6 +82,13 @@ export function Dashboard() {
                     linkLabel={t('app.dashboard.openWithdraws')}
                 />
             </Grid>
+
+            <EcosystemOverview
+                data={ecosystem.data}
+                loading={ecosystem.isLoading}
+                error={ecosystem.error ? normalise(ecosystem.error) : null}
+                onRetry={ecosystem.refetch}
+            />
 
             <Grid container spacing={2} sx={{ mt: 1 }}>
                 <Grid item xs={12} md={7}>
@@ -104,6 +122,78 @@ export function Dashboard() {
                 <Grid item xs={12}>
                     <TopRepresentatives rows={representatives.data?.items ?? []} loading={representatives.isLoading} />
                 </Grid>
+            </Grid>
+        </Box>
+    );
+}
+
+function EcosystemOverview({ data, loading, error, onRetry }) {
+    const { t } = useTranslation();
+    if (error) {
+        return (
+            <Card variant="outlined" sx={{ mt: 2 }}>
+                <CardContent>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                        {t('app.dashboard.ecosystemUnavailable')}
+                    </Typography>
+                    <ErrorState error={error} onRetry={onRetry} />
+                </CardContent>
+            </Card>
+        );
+    }
+    if (loading || !data) {
+        return null;
+    }
+
+    const agreements = data.agreements || {};
+    const modules = data.modules || {};
+    const enabledModules = Object.values(modules).filter(Boolean).length;
+    const openWithdraws = Number(data.withdraws?.counts?.[1] ?? 0) + Number(data.withdraws?.counts?.[2] ?? 0);
+
+    return (
+        <Box sx={{ mt: 2 }}>
+            <Typography variant="h6" sx={{ mb: 0.5 }}>
+                {t('app.dashboard.ecosystemTitle')}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+                {t('app.dashboard.ecosystemSubtitle')}
+            </Typography>
+            <Grid container spacing={2} sx={{ mt: 0.5 }}>
+                <KpiCard
+                    icon={<PercentRoundedIcon color="primary" />}
+                    value={formatNumber(agreements.by_status?.active ?? 0)}
+                    label={t('app.dashboard.agreementsActive')}
+                    to="/agreements"
+                    linkLabel={t('app.dashboard.agreementsTotal')}
+                />
+                <KpiCard
+                    icon={<HubRoundedIcon color="info" />}
+                    value={formatNumber(data.marketers?.total ?? 0)}
+                    label={t('app.dashboard.marketersTotal')}
+                    to="/marketers"
+                    linkLabel={t('app.menu.marketers')}
+                />
+                <KpiCard
+                    icon={<HandshakeRoundedIcon color="secondary" />}
+                    value={formatNumber(data.affiliates?.total ?? 0)}
+                    label={t('app.dashboard.affiliatesTotal')}
+                    to="/affiliates"
+                    linkLabel={t('app.menu.affiliates')}
+                />
+                <KpiCard
+                    icon={<AccountBalanceWalletRoundedIcon color="warning" />}
+                    value={formatNumber(openWithdraws)}
+                    label={t('app.dashboard.withdrawOpen')}
+                    to="/withdraws"
+                    linkLabel={t('app.dashboard.openWithdraws')}
+                />
+                <KpiCard
+                    icon={<TuneRoundedIcon color="success" />}
+                    value={formatNumber(enabledModules)}
+                    label={t('app.dashboard.modulesOn')}
+                    to="/modules"
+                    linkLabel={t('app.menu.modules')}
+                />
             </Grid>
         </Box>
     );

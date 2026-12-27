@@ -1,0 +1,16 @@
+wp=7.2
+wc_version=10.4.5
+dokan_version=5.3.11
+sma_plugin_version=1.0.1
+sma_roles_registered_version="1.0.0"
+check wp_actionscheduler_actions=OK
+check wp_actionscheduler_claims=OK
+check wp_actionscheduler_logs=OK
+check wp_actionscheduler_groups=OK
+check wp_sma_financial_journal_entries=OK
+check wp_sma_financial_journal_lines=OK
+check wp_sma_financial_journal_defects=OK
+check wp_sma_financial_idempotency=OK
+check wp_sma_principals=OK
+dokan_seller_users=1
+fixture_admin_exists=yes

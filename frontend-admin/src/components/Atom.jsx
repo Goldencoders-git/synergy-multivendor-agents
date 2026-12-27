@@ -89,11 +89,22 @@ export function ErrorState({ error, onRetry, retryLabel }) {
     const { t } = useTranslation();
     const isSession = error && error.status === 401;
     const isPermission = error && (error.status === 403 || error.shape === 'permission');
-    const message =
-        (error && error.message) ||
-        (isSession ? t('app.common.sessionExpired') :
-            isPermission ? t('app.common.insufficientPermissions') :
-            t('app.common.error'));
+    /* A 401 is always the re-login guidance, even when WordPress supplies an
+     * English server message ("You must be logged in."). The session state is
+     * a security contract, not a transport detail. */
+    /* The commercial controllers answer a disabled module with one English
+     * server sentence ("Commercial module unavailable."). The state is a
+     * product fact the operator can act on, so it is presented in the
+     * interface language with the reason and the next step — it is not a
+     * generic failure and it is not hidden. */
+    const moduleUnavailable = error && /commercial module unavailable/i.test(String(error.message || ''));
+    const message = isSession
+        ? t('app.common.sessionExpired')
+        : moduleUnavailable
+          ? t('app.common.moduleUnavailable')
+          : (error && error.message) ||
+            (isPermission ? t('app.common.insufficientPermissions') :
+                t('app.common.error'));
 
     return (
         <Box
@@ -113,6 +124,11 @@ export function ErrorState({ error, onRetry, retryLabel }) {
             <Typography variant="subtitle1" color="text.secondary" align="center">
                 {message}
             </Typography>
+            {moduleUnavailable ? (
+                <Typography variant="body2" color="text.secondary" align="center">
+                    {t('app.common.moduleUnavailableHint')}
+                </Typography>
+            ) : null}
             {onRetry ? (
                 <Button variant="outlined" size="small" onClick={onRetry}>
                     {retryLabel || t('app.common.retry')}

@@ -3,26 +3,29 @@ import { initReactI18next } from 'react-i18next';
 import en from './en.json';
 import fa from './fa.json';
 
-/* Language detection order: explicit config override → persisted choice →
- * the WP admin HTML direction (rtl = fa) → default Persian. */
+/* Language and direction come from ONE source: the WordPress
+ * administration locale, injected at enqueue time
+ * (AdminAppAssets::runtime_config()). There is no persisted in-app
+ * override and no HTML-attribute guessing, because both produced a state
+ * where the copy and the layout disagreed with WordPress. */
 export const RTL_LANGUAGES = ['fa'];
 
-function detectLanguage(config) {
-    const forced = config && config.i18nLanguage;
-    if (forced === 'fa' || forced === 'en') {
-        return forced;
-    }
-    try {
-        const stored = window.localStorage && window.localStorage.getItem('smaAdminLanguage');
-        if (stored === 'fa' || stored === 'en') {
-            return stored;
-        }
-    } catch (storageUnavailable) {
-        /* storage unavailable — fall through */
-        void storageUnavailable;
-    }
-    const dir = (document.documentElement && document.documentElement.getAttribute('dir')) || '';
-    return dir === 'ltr' ? 'en' : 'fa';
+/**
+ * @param {Object} config Runtime config (see utils/config.js).
+ * @returns {'fa'|'en'} Shipped bundle for this administrator.
+ */
+export function detectLanguage(config) {
+    const configured = config && config.i18nLanguage;
+    return configured === 'fa' ? 'fa' : 'en';
+}
+
+/**
+ * @param {Object} config Runtime config.
+ * @returns {'rtl'|'ltr'}
+ */
+export function detectDirection(config) {
+    const configured = config && config.i18nDirection;
+    return configured === 'rtl' ? 'rtl' : 'ltr';
 }
 
 /**
@@ -37,7 +40,7 @@ export function initI18n(config) {
             fa: { translation: fa },
         },
         lng,
-        fallbackLng: 'fa',
+        fallbackLng: 'en',
         interpolation: { escapeValue: false },
         returnObjects: false,
         react: { useSuspense: false },

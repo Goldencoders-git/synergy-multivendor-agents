@@ -235,6 +235,80 @@ final class AffiliateEnrollmentService {
 	}
 
 	/**
+	 * Administrator enrollment status change (OD-M2).
+	 *
+	 * Service path for the administrator status route: administrator
+	 * authority, module state, closed vocabulary and profile existence are
+	 * enforced here; status persistence, the append-only history entry
+	 * (from/to/actor/timestamp) and the status event are written exactly
+	 * like the participant transition path. The administrator may move an
+	 * existing enrollment between any of the four approved statuses. Other
+	 * profile fields stay untouched.
+	 *
+	 * Setting the same status is an idempotent no-op (no new history entry).
+	 *
+	 * @param int    $actorId  Acting administrator.
+	 * @param int    $userId   Target enrolled affiliate.
+	 * @param string $toStatus One of ENROLLMENT_STATUSES.
+	 * @return CommercialResult
+	 */
+	public function adminChangeEnrollmentStatus( $actorId, $userId, $toStatus ) {
+		$actorId  = (int) $actorId;
+		$userId   = (int) $userId;
+		$toStatus = is_string( $toStatus ) ? $toStatus : '';
+
+		if ( ! $this->isEnabled() ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_MODULE_DISABLED, AgreementVocabulary::CATEGORY_AFFILIATES );
+		}
+		if ( ! $this->isAdmin( $actorId ) ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_NOT_AUTHORIZED, 'actor' );
+		}
+		if ( ! AgreementVocabulary::inVocabulary( $toStatus, AgreementVocabulary::ENROLLMENT_STATUSES ) ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_INVALID_STATUS, 'target' );
+		}
+
+		$profile = $this->gateway->enrollmentProfile( $userId, CommercialGateway::META_AFFILIATE );
+		if ( $profile === null ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_NOT_ENROLLED, 'affiliate' );
+		}
+
+		$from = (string) ( $profile['status'] ?? '' );
+		if ( $from === $toStatus ) {
+			return CommercialResult::ok( [
+				'user_id' => $userId,
+				'from'    => $from,
+				'to'      => $toStatus,
+				'changed' => false,
+				'at'      => (int) ( $profile['updated_at'] ?? 0 ),
+			] );
+		}
+
+		$now     = $this->gateway->currentTime();
+		$history = isset( $profile['history'] ) && is_array( $profile['history'] ) ? $profile['history'] : [];
+		$profile['status']     = $toStatus;
+		$profile['updated_at'] = $now;
+		$profile['history']    = AgreementVocabulary::historyEntry( $history, count( $history ) + 1, $now, $from, $toStatus, $actorId );
+		if ( ! $this->gateway->saveEnrollmentProfile( $userId, CommercialGateway::META_AFFILIATE, $profile ) ) {
+			return CommercialResult::fail( AgreementVocabulary::ERR_NOT_ENROLLED, 'persist' );
+		}
+
+		$this->events->dispatch( new GenericEvent( 'commercial.affiliate.enrollment.status_changed', [
+			'user_id' => $userId,
+			'from'    => $from,
+			'to'      => $toStatus,
+			'actor'   => $actorId,
+		] ) );
+
+		return CommercialResult::ok( [
+			'user_id' => $userId,
+			'from'    => $from,
+			'to'      => $toStatus,
+			'changed' => true,
+			'at'      => $now,
+		] );
+	}
+
+	/**
 	 * Is this user an enrolled affiliate in ACTIVE standing? (Used by the
 	 * agreement service for explicit vendor-facing participation gates.)
 	 *

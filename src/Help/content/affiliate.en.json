@@ -1,0 +1,134 @@
+{
+    "title": "Affiliate User Guide",
+    "intro": "Your Synergy portal: your affiliate enrollment, your affiliate agreements, your own commissions and finances, and notifications.",
+    "version": "1.0",
+    "updated": "2026-12-15",
+    "chapters": [
+        {
+            "id": "overview",
+            "title": "Your portal",
+            "summary": "Where the portal is and the sections available to an affiliate.",
+            "topics": [
+                {
+                    "id": "portal-sections",
+                    "title": "Open the portal and read the overview",
+                    "purpose": "The portal is your own workspace inside WooCommerce My Account. Your affiliate identity comes from an active affiliate enrollment.",
+                    "when": "Use it to review your affiliation, agreements, finances and notifications.",
+                    "permissions": "An active affiliate enrollment under a vendor agreement.",
+                    "prerequisites": "Signed in through WooCommerce My Account. The Affiliates module is enabled by the administrator.",
+                    "steps": [
+                        "Open My Account → Synergy Portal.",
+                        "Read the overview cards: agreements and active agreements.",
+                        "Use the section tabs: Overview, Agreements, Supervision, Finances, Notifications, Help."
+                    ],
+                    "expected": "The portal shows the affiliate role, the resolved business and your counts.",
+                    "warnings": [
+                        "The portal is read-only for financial data. It never transfers money.",
+                        "An affiliate is a distinct identity from a representative or a marketer. You see only the affiliate sections."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "You receive the denial message.", "fix": "Your affiliate enrollment is not active or has no active agreement with a resolved vendor. Contact the administrator." }
+                    ],
+                    "link": { "type": "section", "section": "dashboard", "label": "Open the overview" }
+                }
+            ]
+        },
+        {
+            "id": "agreements",
+            "title": "Your affiliation",
+            "summary": "Affiliate agreements where you are the party.",
+            "topics": [
+                {
+                    "id": "agreements-view",
+                    "title": "Review your affiliate agreements",
+                    "purpose": "See the affiliate agreements with the vendors that authorized your participation.",
+                    "when": "Use it to confirm which vendors authorized you and the status of each agreement.",
+                    "permissions": "Resolved affiliate identity in the business scope.",
+                    "prerequisites": "At least one affiliate agreement exists for you.",
+                    "steps": [
+                        "Open the Agreements section.",
+                        "Read the ID, category, status, valid from and valid to columns."
+                    ],
+                    "expected": "Only your own affiliate agreements in the current business scope are listed.",
+                    "warnings": [
+                        "Commercial terms are not part of the portal payload.",
+                        "Participation needs explicit vendor authorization. You cannot self-authorize an agreement with a vendor from the portal."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "agreements", "label": "Open Agreements" }
+                },
+                {
+                    "id": "active-affiliations",
+                    "title": "See your active affiliations",
+                    "purpose": "See the vendors whose affiliate agreement is active.",
+                    "when": "Use it to confirm which business relationships are currently active.",
+                    "permissions": "Resolved affiliate identity.",
+                    "prerequisites": "At least one active affiliate agreement.",
+                    "steps": [
+                        "Open the Supervision section.",
+                        "Read the list of active affiliations."
+                    ],
+                    "expected": "Only active affiliations in the resolved business are shown.",
+                    "warnings": [
+                        "A terminated or suspended agreement is not listed as an active affiliation."
+                    ],
+                    "show_if": "active_affiliate",
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "supervision", "label": "Open Supervision" }
+                }
+            ]
+        },
+        {
+            "id": "financials",
+            "title": "Your finances",
+            "summary": "Own affiliate commissions, payable balance and settlement history.",
+            "topics": [
+                {
+                    "id": "financials-view",
+                    "title": "Review your own financial records",
+                    "purpose": "Read your own affiliate commissions and settlement history. Amounts come exactly from the server.",
+                    "when": "Use it to check what is payable and what was paid.",
+                    "permissions": "Resolved affiliate identity.",
+                    "prerequisites": "None. An idle account shows a zero balance.",
+                    "steps": [
+                        "Open the Finances section.",
+                        "Read the totals per currency, the payable amount by participation type, and the commissions, settlements and payments tables."
+                    ],
+                    "expected": "Exact server amounts are displayed with the read-only notice.",
+                    "warnings": [
+                        "No payment, approval or settlement action is available here.",
+                        "If records span more than one business, amounts are withheld and only the history of this business is shown."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "financials", "label": "Open Finances" }
+                }
+            ]
+        },
+        {
+            "id": "notifications",
+            "title": "Notifications and help",
+            "summary": "Your inbox and this guide.",
+            "topics": [
+                {
+                    "id": "notifications",
+                    "title": "Read and manage your notifications",
+                    "purpose": "Read your own notifications, mark them read and set your channel preferences.",
+                    "when": "Use it for messages about your affiliation, commissions and account events.",
+                    "permissions": "Resolved affiliate identity.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Open the Notifications section.",
+                        "Mark one or all notifications read.",
+                        "Open Preferences to choose your own channels."
+                    ],
+                    "expected": "Only your own notifications and preferences are shown.",
+                    "warnings": [
+                        "Mandatory notifications cannot be disabled. Administrator restrictions override your preferences."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "notifications", "label": "Open Notifications" }
+                }
+            ]
+        }
+    ]
+}

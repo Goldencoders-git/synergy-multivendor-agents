@@ -82,65 +82,6 @@ if(current_user_can('manage_options')){
                     </span>
                 </div>
             </div>
-            <div class="col-3">
-                <div class="card mt-0 h-100">
-                    <img src="https://placehold.co/300x180" class="card-img-top" alt="Management">
-                    <div class="card-body d-flex flex-column justify-content-between">
-                        <h5 class="card-title">Contracts Management</h5>
-                        <p class="card-text">Contracts Management</p>
-                        <a href="/management" class="btn btn-success">Contracts Management</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-3">
-                <div class="card mt-0 h-100">
-                    <img src="https://placehold.co/300x180" class="card-img-top" alt="Freelance Management">
-                    <div class="card-body d-flex flex-column justify-content-between">
-                        <h5 class="card-title">Freelance Management</h5>
-                        <p class="card-text">Freelance Management</p>
-                        <a href="/freelance" class="btn btn-success">Freelance Management</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-3">
-                <div class="card mt-0 h-100">
-                    <img src="https://placehold.co/300x180" class="card-img-top" alt="Payment Management">
-                    <div class="card-body d-flex flex-column justify-content-between">
-                        <h5 class="card-title">Payment System</h5>
-                        <p class="card-text">Payment System</p>
-                        <a href="/payment" class="btn btn-success">Payment System</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12">       
-                <div class="card w-100 mt-2" style="max-width: 100% !important">             
-                    <h5 class="text-dark"><?php echo __('App Ideas','synergy-ma-trans') ?></h5>                     
-                    <div class="card-body bg-dark text-light p-4" style="max-width: 100% !important;direction: ltr;">
-                        <ol class="d-flex ps-0 pe-5 ms-0 me-5 flex-wrap rounded">          
-                            <li class="w-25 text-success">Learning Managemet</li>
-                            <li class="w-25 text-success">WooCommerce Dashboard</li>         
-                            <li class="w-25 text-success">User Access Management</li>
-                            <li class="w-25 text-success">User Commissions</li>
-                            <li class="w-25 text-success">Order Rules Management</li>
-                            <li class="w-25 text-success">Shop Management</li>
-                            <li class="w-25 text-success">Marketing Management</li>
-                            <li class="w-25 text-success">User Wallet</li>
-                            <li class="w-25 text-success">Widget Management</li>
-                            <li class="w-25 text-warning">Warehouse Management</li>
-                            <li class="w-25 text-warning">Distribution Management</li>
-                            <li class="w-25 text-warning">Resource Management</li>
-                            <li class="w-25 text-warning">Accounting Management</li>
-                            <li class="w-25 text-info">Customer Management</li>
-                            <li class="w-25 text-info">Customer R. Management</li>
-                            <li class="w-25 text-info">Social Management</li>
-                            <li class="w-25 text-danger">Exchange</li>
-                            <li class="w-25 text-danger">Swap</li>
-                            <li class="w-25 text-danger">Game</li>
-                            <li class="w-25 text-danger">Gamble</li>   
-                        </ol>                                         
-                    </div>
-                </div>
-            </div>
         </div>  
     </div> 
 </div>

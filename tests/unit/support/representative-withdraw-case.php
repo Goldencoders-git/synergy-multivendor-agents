@@ -245,6 +245,23 @@ require $cfg['plugin'] . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Re
 
 $withdraw = new \SMA\RepresentativeWithdraw();
 $handler  = $cfg['case'];
+
+/* P7.5-S5 behavioral mode: call the pure validation core directly (it does
+ * NOT exit(); results are logged as codes so the parent asserts without
+ * needing a redirect/exit round-trip). Also runnable against a BASELINE
+ * tree ('plugin' points elsewhere) for the red/green demonstration. */
+if ( $handler === 'p75_check_validation' ) {
+	$result = $withdraw->check_synergy_representative_withdraw(
+		isset( $cfg['data'] ) && is_array( $cfg['data'] ) ? $cfg['data'] : []
+	);
+	$codes = [];
+	foreach ( $result->errors as $code => $messages ) {
+		$codes[] = (string) $code;
+	}
+	sma_sim_log_line_wd( [ 'op' => 'p75_validation_result', 'codes' => $codes ] );
+	exit( 0 );
+}
+
 $withdraw->{$handler}();
 
 /* If the handler ever returns without exit()ing, signal that to the parent. */

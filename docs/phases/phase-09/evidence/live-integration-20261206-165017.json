@@ -1,0 +1,1753 @@
+{
+    "started_at": "2026-12-06T13:20:19+00:00",
+    "checks": [
+        {
+            "group": "A",
+            "label": "WordPress core version",
+            "expected": "7.1.5",
+            "actual": "7.1.5",
+            "pass": true
+        },
+        {
+            "group": "A",
+            "label": "PHP version",
+            "expected": "8.2.27",
+            "actual": "8.2.27",
+            "pass": true
+        },
+        {
+            "group": "A",
+            "label": "site url is the test site",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "A",
+            "label": "plugin active",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "A",
+            "label": "WooCommerce active",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "A",
+            "label": "Dokan active",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "A",
+            "label": "MySQL server reachable",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "A",
+            "label": "WPLANG is fa_IR (RTL runtime)",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "B",
+            "label": "installer declares 19 tables",
+            "expected": 19,
+            "actual": 19,
+            "pass": true
+        },
+        {
+            "group": "B",
+            "label": "installer marker present",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "B",
+            "label": "schema version option",
+            "expected": "1",
+            "actual": "1",
+            "pass": true
+        },
+        {
+            "group": "B",
+            "label": "all 19 declared tables exist in MySQL",
+            "expected": "array",
+            "actual": "array",
+            "pass": true
+        },
+        {
+            "group": "B",
+            "label": "no unexpected extra sma_notification tables",
+            "expected": "array",
+            "actual": "array",
+            "pass": true
+        },
+        {
+            "group": "B",
+            "label": "every required live column exists",
+            "expected": "array",
+            "actual": "array",
+            "pass": true
+        },
+        {
+            "group": "C",
+            "label": "3 importance levels seeded",
+            "expected": 3,
+            "actual": 3,
+            "pass": true
+        },
+        {
+            "group": "C",
+            "label": "4 impact levels seeded",
+            "expected": 4,
+            "actual": 4,
+            "pass": true
+        },
+        {
+            "group": "C",
+            "label": "7 categories seeded",
+            "expected": 7,
+            "actual": 7,
+            "pass": true
+        },
+        {
+            "group": "C",
+            "label": "6 localized templates seeded",
+            "expected": 6,
+            "actual": 6,
+            "pass": true
+        },
+        {
+            "group": "C",
+            "label": "5 retention policies seeded",
+            "expected": 5,
+            "actual": 5,
+            "pass": true
+        },
+        {
+            "group": "C",
+            "label": "12-cell retention matrix seeded",
+            "expected": 12,
+            "actual": 12,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "event registry exposes 7 core definitions",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "valid event accepted on live store",
+            "expected": "accepted",
+            "actual": "accepted",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "notification persisted with an id",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "notification readable from MySQL",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "retention policy snapshotted from matrix",
+            "expected": "p30_delete",
+            "actual": "p30_delete",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "retention duration snapshotted (30 days)",
+            "expected": 30,
+            "actual": 30,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "retention action is delete",
+            "expected": "delete",
+            "actual": "delete",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "expiry computed from creation",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "classifications snapshotted",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "English title rendered",
+            "expected": "P9 LIVE order update",
+            "actual": "P9 LIVE order update",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "Persian title rendered",
+            "expected": "P9 LIVE order update",
+            "actual": "P9 LIVE order update",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "principal snapshot persisted",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "at least one authoritative recipient",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "two channel deliveries queued",
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "seeded E2E administrator is a recipient",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "relationship snapshot stored per recipient",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "audience resolved as administrator",
+            "expected": "administrator",
+            "actual": "administrator",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "duplicate event is idempotent",
+            "expected": "duplicate",
+            "actual": "duplicate",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "duplicate returns the same notification",
+            "expected": 158,
+            "actual": 158,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "duplicate created no second row",
+            "expected": 1,
+            "actual": 1,
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "prohibited field rejected live",
+            "expected": "prohibited_field",
+            "actual": "prohibited_field",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "unknown placeholder rejected live",
+            "expected": "unknown_field",
+            "actual": "unknown_field",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "unknown category rejected live",
+            "expected": "category_unavailable",
+            "actual": "category_unavailable",
+            "pass": true
+        },
+        {
+            "group": "D",
+            "label": "rejected events never persist",
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "two delivery rows persisted",
+            "expected": 2,
+            "actual": 2,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "delivery channels are in_app + email",
+            "expected": "array",
+            "actual": "array",
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "queue jobs enqueued for both deliveries",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "queue job keys are deterministic",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "worker processed the queue",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "in-app delivery succeeded",
+            "expected": "delivered",
+            "actual": "pending",
+            "pass": false
+        },
+        {
+            "group": "E",
+            "label": "email delivery succeeded",
+            "expected": "delivered",
+            "actual": "pending",
+            "pass": false
+        },
+        {
+            "group": "E",
+            "label": "email transport actually invoked (intercepted)",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "email addressed to the recipient user",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "email provider recorded on the delivery",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "in-app provider recorded on the delivery",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "delivery attempt history persisted",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "E",
+            "label": "failed email delivery is not marked delivered",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "failure reason recorded on the attempt/delivery",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "E",
+            "label": "bounded retry counter advanced",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "E",
+            "label": "retry cap respected",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "manual retry accepted",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "retry recovered the email delivery",
+            "expected": "delivered",
+            "actual": "pending",
+            "pass": false
+        },
+        {
+            "group": "E",
+            "label": "retry reused the existing queue job (no duplicate job_key)",
+            "expected": 1,
+            "actual": 1,
+            "pass": true
+        },
+        {
+            "group": "E",
+            "label": "revived queue job is completed after the retry",
+            "expected": "completed",
+            "actual": "pending",
+            "pass": false
+        },
+        {
+            "group": "F",
+            "label": "live matrix normal+low policy",
+            "expected": "p30_delete",
+            "actual": "p30_delete",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+low -> p30_delete",
+            "expected": "p30_delete",
+            "actual": "p30_delete",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+low duration",
+            "expected": 30,
+            "actual": 30,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+low action",
+            "expected": "delete",
+            "actual": "delete",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+low expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix normal+medium policy",
+            "expected": "p90_delete",
+            "actual": "p90_delete",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+medium -> p90_delete",
+            "expected": "p90_delete",
+            "actual": "p90_delete",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+medium duration",
+            "expected": 90,
+            "actual": 90,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+medium action",
+            "expected": "delete",
+            "actual": "delete",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+medium expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix normal+high policy",
+            "expected": "p180_archive",
+            "actual": "p180_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+high -> p180_archive",
+            "expected": "p180_archive",
+            "actual": "p180_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+high duration",
+            "expected": 180,
+            "actual": 180,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+high action",
+            "expected": "archive",
+            "actual": "archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+high expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix normal+severe policy",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+severe -> p365_archive",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+severe duration",
+            "expected": 365,
+            "actual": 365,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+severe action",
+            "expected": "archive",
+            "actual": "archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve normal+severe expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix important+low policy",
+            "expected": "p180_archive",
+            "actual": "p180_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+low -> p180_archive",
+            "expected": "p180_archive",
+            "actual": "p180_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+low duration",
+            "expected": 180,
+            "actual": 180,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+low action",
+            "expected": "archive",
+            "actual": "archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+low expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix important+high policy",
+            "expected": "p180_archive",
+            "actual": "p180_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+high -> p180_archive",
+            "expected": "p180_archive",
+            "actual": "p180_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+high duration",
+            "expected": 180,
+            "actual": 180,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+high action",
+            "expected": "archive",
+            "actual": "archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+high expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix important+severe policy",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+severe -> p365_archive",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+severe duration",
+            "expected": 365,
+            "actual": 365,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+severe action",
+            "expected": "archive",
+            "actual": "archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve important+severe expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix critical+low policy",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+low -> p365_archive",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+low duration",
+            "expected": 365,
+            "actual": 365,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+low action",
+            "expected": "archive",
+            "actual": "archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+low expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "live matrix critical+severe policy",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+severe -> p365_archive",
+            "expected": "p365_archive",
+            "actual": "p365_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+severe duration",
+            "expected": 365,
+            "actual": 365,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+severe action",
+            "expected": "archive",
+            "actual": "archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "resolve critical+severe expires is future",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent override wins",
+            "expected": "permanent",
+            "actual": "permanent",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent override has no expiry",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent override action",
+            "expected": "permanent",
+            "actual": "permanent",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent override flagged permanent",
+            "expected": 1,
+            "actual": 1,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "expired ordinary notification deleted",
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "archive band snapshot persisted",
+            "expected": "p180_archive",
+            "actual": "p180_archive",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "archive band duration persisted",
+            "expected": 180,
+            "actual": 180,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "expired important notification archived, not deleted",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "archived status applied",
+            "expected": "archived",
+            "actual": "archived",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent policy snapshotted",
+            "expected": "permanent",
+            "actual": "permanent",
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent notification has no expiry",
+            "expected": null,
+            "actual": null,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent notification flagged permanent",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "permanent notification survives retention run",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "retention snapshot immune to later policy edits",
+            "expected": 30,
+            "actual": 30,
+            "pass": true
+        },
+        {
+            "group": "F",
+            "label": "snapshot expiry immune to later policy edits",
+            "expected": "2027-01-05 13:20:19",
+            "actual": "2027-01-05 13:20:19",
+            "pass": true
+        },
+        {
+            "group": "G",
+            "label": "audit chain verifies clean",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "G",
+            "label": "audit chain length reported",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "G",
+            "label": "latest audit row is hash-chained to its predecessor",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "G",
+            "label": "record hash recomputes exactly",
+            "expected": "8095842b86bae19f126c83a688a0823b9c3e22a66153f964f3fed8bf7887702b",
+            "actual": "8095842b86bae19f126c83a688a0823b9c3e22a66153f964f3fed8bf7887702b",
+            "pass": true
+        },
+        {
+            "group": "G",
+            "label": "tampering is detected",
+            "expected": false,
+            "actual": false,
+            "pass": true
+        },
+        {
+            "group": "G",
+            "label": "broken record is identified",
+            "expected": 1108,
+            "actual": 65,
+            "pass": false
+        },
+        {
+            "group": "G",
+            "label": "chain verifies again after restoring the record",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "G",
+            "label": "verification verdict is itself audited",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "G",
+            "label": "retention never purges audit history",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "G",
+            "label": "audit has no retention columns",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "recipient reads own principal inbox",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "created notification is visible to its recipient",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "non-recipient user sees nothing in the same principal",
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "non-recipient unread count stays zero",
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "foreign principal does not expose this principal inbox",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "authorizer allows the real recipient",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "authorizer denies a non-recipient",
+            "expected": false,
+            "actual": false,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "recipient can mark read",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "read state persisted for the recipient",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "non-recipient cannot mark read",
+            "expected": false,
+            "actual": false,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "mark-all-read is scoped to the principal",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "stranger unread stays zero",
+            "expected": 0,
+            "actual": 0,
+            "pass": true
+        },
+        {
+            "group": "H",
+            "label": "admin category access resolved",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "I",
+            "label": "Dokan detected as active",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "I",
+            "label": "vendor surface resolves to Dokan when present",
+            "expected": "dokan",
+            "actual": "dokan",
+            "pass": true
+        },
+        {
+            "group": "I",
+            "label": "Dokan absent resolves to the Synergy panel",
+            "expected": "synergy",
+            "actual": "synergy",
+            "pass": true
+        },
+        {
+            "group": "I",
+            "label": "absent provider reports not active",
+            "expected": false,
+            "actual": false,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "fa_IR template renders",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "en_US template renders",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "universal allow-list is non-empty",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "prohibited list blocks secrets",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "admin list reads the live store",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "admin configuration exposes 7 categories",
+            "expected": 7,
+            "actual": 7,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "admin configuration exposes 3 importance levels",
+            "expected": 3,
+            "actual": 3,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "admin configuration exposes 4 impact levels",
+            "expected": 4,
+            "actual": 4,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "admin configuration exposes 5 retention policies",
+            "expected": 5,
+            "actual": 5,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "admin configuration exposes 6 templates",
+            "expected": 6,
+            "actual": 6,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "analytics dashboard computed from live rows",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        },
+        {
+            "group": "J",
+            "label": "CSV export produced content",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "J",
+            "label": "bulk preview resolves the real target",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "J",
+            "label": "bulk preview includes in_app channel",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "J",
+            "label": "bulk campaign created as draft",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "J",
+            "label": "campaign status is draft",
+            "expected": "draft",
+            "actual": null,
+            "pass": false
+        },
+        {
+            "group": "J",
+            "label": "bulk campaign executed",
+            "expected": "completed",
+            "actual": null,
+            "pass": false
+        },
+        {
+            "group": "J",
+            "label": "bulk accepted at least one recipient",
+            "expected": true,
+            "actual": false,
+            "pass": false
+        },
+        {
+            "group": "K",
+            "label": "all load events accepted",
+            "expected": 150,
+            "actual": 150,
+            "pass": true
+        },
+        {
+            "group": "K",
+            "label": "publish throughput measured",
+            "expected": true,
+            "actual": true,
+            "pass": true
+        }
+    ],
+    "groups": {
+        "A": 8,
+        "B": 6,
+        "C": 6,
+        "D": 24,
+        "E": 20,
+        "F": 60,
+        "G": 10,
+        "H": 13,
+        "I": 4,
+        "J": 18,
+        "K": 2
+    },
+    "details": {
+        "wp_version": "7.1.5",
+        "mysql_version": "9.1.0",
+        "dokan_active": true,
+        "load": {
+            "events": 150,
+            "publish_seconds": 56.198,
+            "publish_per_second": 2.7,
+            "worker_seconds": 19.08,
+            "retention_seconds": 0.001,
+            "queue_rows_after": 617
+        }
+    },
+    "run": "r20261206132019",
+    "principal_id": 1,
+    "admin_user": 181,
+    "admin_email": "sma-e2e-admin@example.test",
+    "mail_log": [
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 48"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 49"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 50"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 51"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 52"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 53"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 54"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 55"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 56"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 57"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 58"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 59"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 60"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 61"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 62"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 63"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 64"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 65"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 66"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 67"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 68"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 69"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 70"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 71"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 72"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 73"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 74"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 75"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 76"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 77"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 78"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 79"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 80"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 81"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 82"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 83"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 84"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 85"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 86"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 87"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 88"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 89"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 90"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 91"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 92"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 93"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9LIVE-FAIL retry probe"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 94"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 95"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 96"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 97"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 98"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 99"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 100"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 101"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 102"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 103"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 104"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 105"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 106"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 107"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 108"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 109"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 110"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 111"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 112"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 113"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 114"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 115"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 116"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 117"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 118"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 119"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 120"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 121"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 122"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 123"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 124"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 125"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 126"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 127"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 128"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 129"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 130"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 131"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 132"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 133"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 134"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 135"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 136"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 137"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 138"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 139"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 140"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 141"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 142"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 143"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 144"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 145"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 146"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 147"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 148"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 149"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE order update"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9LIVE-FAIL retry probe"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "مهم: P9 LIVE order update"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE order update"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 0"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 1"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 2"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 3"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 4"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 5"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 6"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 7"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 8"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 9"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 10"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 11"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 12"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 13"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 14"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 15"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 16"
+        },
+        {
+            "to": "sma-e2e-admin@example.test",
+            "subject": "P9 LIVE load 17"
+        }
+    ],
+    "mail_fail": false,
+    "summary": {
+        "total": 171,
+        "passed": 154,
+        "failed": 17,
+        "groups": {
+            "A": 8,
+            "B": 6,
+            "C": 6,
+            "D": 24,
+            "E": 20,
+            "F": 60,
+            "G": 10,
+            "H": 13,
+            "I": 4,
+            "J": 18,
+            "K": 2
+        }
+    }
+}

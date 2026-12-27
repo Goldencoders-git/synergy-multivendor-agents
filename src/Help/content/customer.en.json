@@ -1,0 +1,55 @@
+{
+    "title": "Customer User Guide",
+    "intro": "Your Synergy client area: your own orders, their status and attribution, and where to ask to become a representative.",
+    "version": "1.0",
+    "updated": "2026-12-15",
+    "chapters": [
+        {
+            "id": "orders",
+            "title": "Your orders",
+            "summary": "The client portal inside WooCommerce My Account.",
+            "topics": [
+                {
+                    "id": "own-orders",
+                    "title": "Open your orders and read the status",
+                    "purpose": "The client portal shows only your own orders as the buyer. Data is read-only.",
+                    "when": "Use it to see the status of orders you placed and whether an attribution record exists.",
+                    "permissions": "A signed-in WooCommerce customer account that is not an administrator, vendor, representative or marketer.",
+                    "prerequisites": "You have at least one WooCommerce order.",
+                    "steps": [
+                        "Open My Account → My Orders (synergy-client).",
+                        "Read the order ID, order status and attribution column.",
+                        "If the attribution column says there is no attribution record, no attribution exists for that order yet."
+                    ],
+                    "expected": "Only your own orders are listed. No commission, payment, billing, shipping or other customer's data is shown.",
+                    "warnings": [
+                        "The client portal has no payment, refund or order-change action.",
+                        "Attribution status is factual: an absent record is shown as no attribution record, never as a guessed label."
+                    ],
+                    "troubleshooting": [
+                        { "problem": "You receive the denial message.", "fix": "This endpoint and page are for customer accounts only. Administrators, vendors, representatives and marketers have their own panels." }
+                    ],
+                    "link": { "type": "section", "section": "orders", "label": "Open your orders" }
+                },
+                {
+                    "id": "become-representative",
+                    "title": "Become a representative",
+                    "purpose": "The client page also shows the existing call to action to apply as a representative.",
+                    "when": "Use it when you want to ask to become a representative.",
+                    "permissions": "Signed-in customer account.",
+                    "prerequisites": "None.",
+                    "steps": [
+                        "Return to the My Account page.",
+                        "Use the become-a-representative call to action to open the application form."
+                    ],
+                    "expected": "The application form opens. A site administrator reviews submitted verification documents.",
+                    "warnings": [
+                        "Applying does not change your role automatically. The administrator decides verification and access."
+                    ],
+                    "troubleshooting": [],
+                    "link": { "type": "section", "section": "orders", "label": "Back to your orders" }
+                }
+            ]
+        }
+    ]
+}

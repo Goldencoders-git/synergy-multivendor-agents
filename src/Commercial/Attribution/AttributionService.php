@@ -206,7 +206,8 @@ final class AttributionService {
 					$this->appendCommissionHistory(
 						$obligation,
 						AttributionVocabulary::COMM_STATUS_REGISTERED,
-						0
+						0,
+						(int) $refundId
 					);
 					$commissions[] = (int) $id;
 					$this->publish( AttributionVocabulary::EVENT_COMMISSION_REFUND, [
@@ -575,25 +576,54 @@ final class AttributionService {
 	}
 
 	/**
+	 * Append one status/history annotation to a commission obligation.
+	 *
+	 * WP10-2-D03 / R-26 fix: a duplicate refund event (same refund id
+	 * delivered again) MUST NOT append another annotation. The first
+	 * observation of a refund id is recorded (with the refund id as the
+	 * traceability anchor); a replay of the SAME refund id returns false and
+	 * writes nothing. Distinct refund ids still each get their own
+	 * annotation. Historical entries without a refund key (older data) stay
+	 * untouched.
+	 *
 	 * @param array<string, mixed> $obligation
 	 * @param string               $status
 	 * @param int                  $actorId
-	 * @return void
+	 * @param int|null             $refundId Refund traceability anchor, or null.
+	 * @return bool True when a new entry was appended.
 	 */
-	private function appendCommissionHistory( array $obligation, $status, $actorId ) {
-		$actorId = $actorId;
-		$seq = count( $obligation['history'] ) + 1;
+	private function appendCommissionHistory( array $obligation, $status, $actorId, $refundId = null ) {
+		$history = isset( $obligation['history'] ) && is_array( $obligation['history'] ) ? $obligation['history'] : [];
+		if ( $refundId !== null ) {
+			$refundId = (int) $refundId;
+			foreach ( $history as $entry ) {
+				if ( is_array( $entry )
+					&& isset( $entry['refund'] )
+					&& (int) $entry['refund'] === $refundId
+					&& (string) ( $entry['from'] ?? '' ) === (string) $obligation['status']
+					&& (string) ( $entry['to'] ?? '' ) === (string) $status ) {
+					return false;
+				}
+			}
+		}
+
+		$seq = count( $history ) + 1;
 		$history = AttributionVocabulary::historyEntry(
-			$obligation['history'],
+			$history,
 			$seq,
 			$this->gateway->currentTime(),
 			(string) $obligation['status'],
 			(string) $status,
 			$actorId
 		);
+		if ( $refundId !== null ) {
+			$history[ count( $history ) - 1 ]['refund'] = $refundId;
+		}
 		$this->gateway->updateCommissionMeta( (int) $obligation['id'], [
 			CommercialGateway::COMM_META_HISTORY => $history,
 		] );
+
+		return true;
 	}
 
 	/**

@@ -16,9 +16,59 @@ body.wp-admin {
     font-family: var(--sma-font);
 }
 
+/*
+ * The app is hosted INSIDE #wpbody-content. It must never be wider than that
+ * box: a negative inline margin (the previous hack) pushed the document wider
+ * than the viewport in RTL, which produced a horizontal scrollbar and moved
+ * the WordPress admin menu off-screen on 1280px displays. Fill the box and
+ * clip nothing except genuine overflow.
+ */
 #sma-admin-root {
-    margin-inline: -20px -12px; /* absorb wp-admin content paddings */
+    margin-inline: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     min-height: calc(100vh - 32px);
+    box-sizing: border-box;
+}
+
+/* Scoped to the two Synergy app pages only. */
+body.toplevel_page_sma-admin #wpbody-content,
+body.toplevel_page_synergy-systems #wpbody-content {
+    overflow-x: hidden;
+}
+
+/*
+ * A3: anchored navigation and programmatic scrolls must stop BELOW the sticky
+ * shell AppBar, not underneath it. scroll-padding lives on the scrolling
+ * element (html in wp-admin); the value is the 32px admin bar plus the AppBar
+ * height. On the mobile breakpoint WordPress grows the admin bar to 46px.
+ */
+html:has(body.toplevel_page_sma-admin),
+html:has(body.toplevel_page_synergy-systems) {
+    scroll-padding-top: 116px;
+}
+
+@media (max-width: 782px) {
+    html:has(body.toplevel_page_sma-admin),
+    html:has(body.toplevel_page_synergy-systems) {
+        scroll-padding-top: 132px;
+    }
+}
+
+#sma-admin-root [id] {
+    scroll-margin-top: 116px;
+}
+
+@media (max-width: 782px) {
+    #sma-admin-root [id] {
+        scroll-margin-top: 132px;
+    }
+}
+
+body.toplevel_page_sma-admin #wpfooter,
+body.toplevel_page_synergy-systems #wpfooter {
+    display: none;
 }
 
 /* Neutralize WP-admin menu collisions with the hosted app shell scanner. */
@@ -26,8 +76,40 @@ body.wp-admin {
     overflow-x: hidden;
 }
 
+/*
+ * MUI overlays are portaled to <body>, while the WordPress admin bar is a
+ * fixed 32px bar at z-index 99999. Without this, a tall dialog's top edge (and
+ * any menu opened from it) is painted underneath the admin bar and becomes
+ * unclickable. Keep the overlay layers above the admin bar but ordered among
+ * themselves (dialog < menu/popover < snackbar).
+ */
+/* The shell AppBar is position:fixed at viewport top by design; inside
+ * wp-admin the 32px admin bar owns that strip, so offset the shell. */
+body.wp-admin .MuiAppBar-root {
+    top: 32px;
+}
+
+@media (max-width: 782px) {
+    body.wp-admin .MuiAppBar-root {
+        top: 46px;
+    }
+}
+
+body.wp-admin .MuiDialog-root {
+    z-index: 100000;
+}
+
+body.wp-admin .MuiPopover-root,
+body.wp-admin .MuiMenu-root {
+    z-index: 100001;
+}
+
+body.wp-admin .MuiSnackbar-root {
+    z-index: 100002;
+}
+
 @media (max-width: 960px) {
     #sma-admin-root {
-        margin-inline: -12px -10px;
+        margin-inline: 0;
     }
 }
